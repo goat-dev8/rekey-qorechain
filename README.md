@@ -54,6 +54,31 @@ signers walked newest-first through REST on 28 Nov 2026 held a legacy key
 
 ## Deployed contracts — Diana testnet, EVM 9800
 
+## Built with the official starter — `create-qorechain-dapp`
+
+The main app (`web/`) was hand-built before the starter was run, so the
+starter output lives in its own folder, structure kept, exactly as the fest
+FAQ prescribes for an app built before running `create-qorechain-dapp`:
+
+- **Folder:** [`apps/starter`](apps/starter) — the generated
+  `fullstack-web` template (Vite + React + TypeScript + `@qorechain/sdk`),
+  plus the QoreX wiring Rekey added in `src/qorex.ts`.
+- **Command run:** `npx create-qorechain-dapp apps/starter --template fullstack-web --yes --package-manager npm`
+  (create-qorechain-dapp 0.14.0, 30 Nov 2026).
+- **What was added on top of the template:** a "QoreX — hybrid transaction"
+  section — connect QoreX, then send one hybrid-signed transaction through
+  it (a 0.01 QOR self-send via `qorexSignAndBroadcast`; the page shows the
+  tx hash, block and `shield`, which must read `shielded`). The template
+  itself only reads balances and tokenomics. Endpoints default to the public
+  testnet (`https://api-testnet.qore.host`, `https://evm-testnet.qore.host`).
+- **Verification:** `npm run build` in `apps/starter` passes (tsc + vite
+  build). The live hybrid send still needs a QoreX run in a browser — it is
+  a manual step, not yet executed.
+
+Credit: the starter is QoreChain's official template
+(`create-qorechain-dapp`, Apache-2.0), used under the fest rule that kits
+and templates may be used when credited in the README.
+
 Verified live 29 Nov 2026, 20:52–21:08 EET (EVM head 10,984,659 at first
 read; re-confirmed by `scripts/verify-readme.mjs` at head 10,990,159) — see
 [verification](#verification-how-every-number-above-was-checked).

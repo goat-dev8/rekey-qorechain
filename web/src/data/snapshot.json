@@ -1,1 +1,59 @@
-{"blockHeight":10941336,"capturedAt":"2026-11-29T01:12:32Z","capturedFrom":"evm-testnet.qore.host + api-testnet.qore.host (direct curl, 2026-11-29)","evmChainId":9800,"network":"qorechain-diana","popGate":{"address":null,"deployed":false,"note":"Contract written, not yet deployed to Diana at snapshot time. The demo runs against pqcKeyStatus directly until then and says so."},"proofs":[{"hash":"322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D","height":10940416,"kind":"rotation","label":"Rotation tx 322794CE…52492D"}],"registry":{"address":null,"deployed":false,"note":"Contract written, not yet deployed to Diana at snapshot time. Counter reads live from chain once deployed; until then no number is shown.","upgradeCount":null},"rotation":{"code":0,"explorer":"https://explore.qore.network/tx/322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D","fee":"0.06 QOR","gasUsed":437189,"height":10940416,"senderBech32":"qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu","senderHex":"0x4fd1348f5156eb49bd5d4511765317677e3795cc","time":"2026-11-29T00:50:13Z","txHash":"322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D"},"sample":{"legacy":17,"note":"Live sample of recent signers walked newest-first through REST, 2026-11-28. Including the team's own test account: 18 of 192 (9.4%).","source":"REKEY_PLAN.md section 1 (probes A4)","total":190},"sampleAccount":{"algorithmId":1,"algorithmName":"dilithium5","bech32":"qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu","classicalKeySource":"stored","createdAtHeight":10940395,"delegationConsent":null,"delegationNonce":"3","evmWindow":null,"grants":0,"hex":"0x4fd1348f5156eb49bd5d4511765317677e3795cc","keyType":"hybrid","possessionProven":true,"pubkeyLength":2592,"registered":true}}
+{
+  "blockHeight": 10941336,
+  "capturedAt": "2026-11-29T01:12:32Z",
+  "capturedFrom": "evm-testnet.qore.host + api-testnet.qore.host (direct curl, 2026-11-29)",
+  "evmChainId": 9800,
+  "network": "qorechain-diana",
+  "popGate": {
+    "address": "0x19632c1e3da259e19f049ed6a5090f40d7f4e797",
+    "deployed": true,
+    "note": "Deployed to Diana, block 10941351 (deploy tx 0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d). Gate demo reads isProven live from chain."
+  },
+  "proofs": [
+    {
+      "hash": "322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D",
+      "height": 10940416,
+      "kind": "rotation",
+      "label": "Rotation tx 322794CE\u202652492D"
+    }
+  ],
+  "registry": {
+    "address": "0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345",
+    "deployed": true,
+    "note": "Deployed to Diana, block 10941350 (deploy tx 0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17). Counter reads live from chain; 1 account recorded.",
+    "upgradeCount": 1
+  },
+  "rotation": {
+    "code": 0,
+    "explorer": "https://explore.qore.network/tx/322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D",
+    "fee": "0.06 QOR",
+    "gasUsed": 437189,
+    "height": 10940416,
+    "senderBech32": "qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu",
+    "senderHex": "0x4fd1348f5156eb49bd5d4511765317677e3795cc",
+    "time": "2026-11-29T00:50:13Z",
+    "txHash": "322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D"
+  },
+  "sample": {
+    "legacy": 17,
+    "note": "Live sample of recent signers walked newest-first through REST, 2026-11-28. Including the team's own test account: 18 of 192 (9.4%).",
+    "source": "REKEY_PLAN.md section 1 (probes A4)",
+    "total": 190
+  },
+  "sampleAccount": {
+    "algorithmId": 1,
+    "algorithmName": "dilithium5",
+    "bech32": "qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu",
+    "classicalKeySource": "stored",
+    "createdAtHeight": 10940395,
+    "delegationConsent": null,
+    "delegationNonce": "3",
+    "evmWindow": null,
+    "grants": 0,
+    "hex": "0x4fd1348f5156eb49bd5d4511765317677e3795cc",
+    "keyType": "hybrid",
+    "possessionProven": true,
+    "pubkeyLength": 2592,
+    "registered": true
+  }
+}

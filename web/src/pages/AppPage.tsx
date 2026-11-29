@@ -1,15 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { REGISTRY_ADDRESS } from '../config';
-import snapshot from '../data/snapshot.json';
+import { SAMPLE_LEGACY, SAMPLE_TOTAL, SNAPSHOT_CAPTURED_AT } from '../config';
 import { readUpgradeCount } from '../lib/chain';
 import { Tag } from '../components/bits';
 import { Nav } from '../components/Nav';
 import { StatusCheck, UpgradePanel } from '../components/StatusCheck';
 import { Footer } from '../components/Closing';
-
-const SNAP = snapshot as unknown as { capturedAt: string; sample: { legacy: number; total: number } };
 
 export function AppPage() {
   const { address } = useParams();
@@ -48,18 +45,10 @@ export function AppPage() {
             <p className="rk-app__counter-num" data-testid="registry-counter">
               {count !== null ? count.toLocaleString('en-US') : '—'}
             </p>
-            {REGISTRY_ADDRESS === '' ? (
-              <p>
-                <Tag kind="ILLUSTRATION" title="RekeyRegistry is not deployed yet" /> The registry
-                contract is written but not deployed to Diana yet, so no count is shown.
-                The counter is read from chain — never typed — once it is live.
-              </p>
-            ) : (
-              <p><Tag kind="LIVE" title="Read from RekeyRegistry on chain" /> Distinct accounts recorded as upgraded.</p>
-            )}
+            <p><Tag kind="LIVE" title="Read from RekeyRegistry on chain" /> Distinct accounts recorded as upgraded.</p>
             <p className="rk-note">
-              Recorded sample: {SNAP.sample.legacy} of {SNAP.sample.total} recent signers held a
-              legacy key (2026-11-28). Snapshot captured {SNAP.capturedAt}.
+              Recorded sample: {SAMPLE_LEGACY} of {SAMPLE_TOTAL} recent signers held a
+              legacy key (2026-11-28). Snapshot captured {SNAPSHOT_CAPTURED_AT}.
             </p>
           </section>
 

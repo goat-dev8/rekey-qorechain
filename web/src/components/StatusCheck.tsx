@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
-import { EXPLORER_TX, POPGATE_ADDRESS, REGISTRY_ADDRESS, ROTATION_TX, SAMPLE_BECH32 } from '../config';
+import { useRef, useState, type FormEvent } from 'react';
+import { EXPLORER_TX, KEY_BYTES_LEN, ROTATION_GAS_USED, ROTATION_HEIGHT, ROTATION_TX, SAMPLE_BECH32 } from '../config';
 import { addressSchema, hexToBech32, toHexAddress } from '../lib/address';
 import { readAccountExtras, readBlockNumber, readKeyStatus, readPopGate } from '../lib/chain';
 import snapshot from '../data/snapshot.json';
@@ -9,7 +9,7 @@ import { Tag } from './bits';
 // Snapshot typing (committed fallback — never 0/NaN while the API is cold).
 const SNAP = snapshot as unknown as {
   capturedAt: string;
-  sampleAccount: { hex: string; bech32: string; possessionProven: boolean; algorithmId: number; pubkeyLength: number };
+  sampleAccount: { hex: string; bech32: string; registered: boolean; possessionProven: boolean; algorithmId: number; pubkeyLength: number };
 };
 
 /**
@@ -51,16 +51,22 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
   const live = statusQ.data?.status ?? null;
   const isSample = hex === SNAP.sampleAccount.hex;
   // Snapshot fallback for the sample account only, honestly labelled.
+  // `registered` comes from the snapshot's own field — the old code reused
+  // possessionProven for it, which is a different value.
   const shown = live ?? (isSample && statusQ.isError
-    ? { registered: SNAP.sampleAccount.possessionProven, algorithmId: SNAP.sampleAccount.algorithmId, pubkey: new Uint8Array(SNAP.sampleAccount.pubkeyLength), possessionProven: SNAP.sampleAccount.possessionProven }
+    ? { registered: SNAP.sampleAccount.registered, algorithmId: SNAP.sampleAccount.algorithmId, pubkey: new Uint8Array(SNAP.sampleAccount.pubkeyLength), possessionProven: SNAP.sampleAccount.possessionProven }
     : null);
   const source: 'live' | 'snapshot' | null = live ? 'live' : shown ? 'snapshot' : null;
-  const proven = shown ? shown.registered && shown.algorithmId === 1 && shown.possessionProven && shown.pubkey.length === 2592 : null;
+  const proven = shown ? shown.registered && shown.algorithmId === 1 && shown.possessionProven && shown.pubkey.length === KEY_BYTES_LEN : null;
   const gateLive = gateQ.data ?? null;
+  const inputRef = useRef<HTMLInputElement>(null);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(input);
+    // Focus management: on a failed submit, move focus to the field that
+    // needs fixing so keyboard users land on the error.
+    if (!addressSchema.safeParse(input.trim()).success) inputRef.current?.focus();
   }
 
   return (
@@ -70,6 +76,7 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
         <div className="rk-check__row">
           <input
             id="rk-addr"
+            ref={inputRef}
             data-testid="address-input"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -146,29 +153,19 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
 
               <div className="rk-status__gate" data-testid="popgate-demo">
                 <h4>Gate demo</h4>
-                {POPGATE_ADDRESS === '' && (
-                  <>
-                    <p>
-                      The PopGate contract is not deployed yet, so this demo is an{' '}
-                      <Tag kind="ILLUSTRATION" title="Derived from the live pqcKeyStatus read above, not from a deployed gate contract" />{' '}
-                      of what the gate will do: it reads the same four values and refuses unless
-                      they are all proven.
-                    </p>
-                    <p data-testid="popgate-verdict">
-                      {proven === true ? 'Gate would accept this account.' : proven === false ? 'Gate would refuse: “The key was registered without a proof of possession”.' : 'Gate has nothing to check yet.'}
-                    </p>
-                  </>
-                )}
-                {POPGATE_ADDRESS !== '' && gateLive !== null && (
+                {gateLive !== null && (
                   <p data-testid="popgate-verdict">{gateLive ? 'Gate accepts this account.' : 'Gate refuses: “The key was registered without a proof of possession”.'}</p>
                 )}
-                {POPGATE_ADDRESS !== '' && gateLive === null && <p>Reading the gate…</p>}
+                {gateLive === null && !gateQ.isError && <p>Reading the gate…</p>}
+                {gateQ.isError && <p>The gate read failed — the four values above are the chain read; try again.</p>}
               </div>
 
-              {!compact && proven === true && (
+              {/* The rotation record belongs to the sample account only —
+                  the old note showed it for any proven account. */}
+              {!compact && isSample && proven === true && (
                 <p className="rk-note">
                   This account already proves possession. Rotation record:{' '}
-                  <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">tx 322794CE…52492D</a>, height 10940416, gas 437,189.
+                  <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">tx {ROTATION_TX.slice(0, 8)}…{ROTATION_TX.slice(-6)}</a>, height {ROTATION_HEIGHT.toLocaleString('en-US')}, gas {ROTATION_GAS_USED.toLocaleString('en-US')}.
                 </p>
               )}
             </>
@@ -208,7 +205,7 @@ export function UpgradePanel() {
         lost, the account cannot be upgraded by anyone.
       </p>
       <p className="rk-note">
-        Registry: {REGISTRY_ADDRESS === '' ? 'the RekeyRegistry contract is not deployed yet — the counter below stays honest and shows no number until it is.' : 'recorded on chain by RekeyRegistry.'}
+        Registry: recorded on chain by RekeyRegistry — the counter above reads it live.
       </p>
     </div>
   );

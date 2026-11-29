@@ -29,15 +29,18 @@ npm install
 npm run dev        # vite dev server, /rest/* proxied to api-testnet
 npm run build      # tsc + vite build
 npm test           # vitest unit tests
-npm run test:e2e   # playwright (needs `npm run preview` on :4173)
+npm run test:e2e   # playwright (needs `npm run preview` on :4191)
 ```
 
 ## Deploy
 
-Vercel, framework Vite. `vercel.json` rewrites `/rest/*` to
-`https://api-testnet.qore.host/*` (api-testnet has no CORS) and falls back to
-`index.html` for SPA routes. Optional env: `VITE_PROXY_URL` for a custom REST
-proxy base (default `/rest`).
+Vercel, framework Vite. `vercel.json` rewrites `/rest/*` to the Render REST
+proxy (`https://rekey-rest-proxy.onrender.com/rest/*`), NOT directly to
+api-testnet: the proxy carries the allow-list and the rate limiter, so
+browser REST reads must go through it (decision, 2026-11-29 — direct
+api-testnet rewrites bypassed both). The SPA falls back to `index.html`
+for its routes. Optional env: `VITE_PROXY_URL` for a custom REST proxy
+base (default `/rest`).
 
 ## Routes
 

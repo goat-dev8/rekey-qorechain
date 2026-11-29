@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ethers } from 'ethers';
+import { POPGATE_ADDRESS, REGISTRY_ADDRESS } from '../src/config';
 
 const SAMPLE_HEX = '0x4fd1348f5156eb49bd5d4511765317677e3795cc';
 const SAMPLE_BECH = 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu';
@@ -7,6 +8,8 @@ const SAMPLE_BECH = 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu';
 const IFACE = new ethers.Interface([
   'function pqcKeyStatus(address) returns (bool registered, uint8 algorithmId, bytes pubkey, bool possessionProven)',
 ]);
+const GATE_IFACE = new ethers.Interface(['function isProven(address) returns (bool)']);
+const REGISTRY_IFACE = new ethers.Interface(['function upgradeCount() returns (uint256)']);
 
 function provenKeyHex(): string {
   // 2,592 zero bytes stand in for the key in the mocked chain response;
@@ -14,14 +17,25 @@ function provenKeyHex(): string {
   return '0x' + 'ab'.repeat(2592);
 }
 
+/** Route the mocked eth_call by its `to` address, like the real node:
+ *  precompile → pqcKeyStatus 4-tuple, PopGate → isProven bool, Registry →
+ *  upgradeCount uint (1). A single catch-all encoding would silently pass
+ *  the wrong shape to the gate/counter reads. */
 function mockChain(page: Page, proven: boolean) {
-  const encoded = IFACE.encodeFunctionResult('pqcKeyStatus', [true, 1, provenKeyHex(), proven]);
+  const statusEncoded = IFACE.encodeFunctionResult('pqcKeyStatus', [true, 1, provenKeyHex(), proven]);
+  const gateEncoded = GATE_IFACE.encodeFunctionResult('isProven', [proven]);
+  const countEncoded = REGISTRY_IFACE.encodeFunctionResult('upgradeCount', [1]);
   return page.route('https://evm-testnet.qore.host/**', async (route) => {
-    const body = route.request().postDataJSON() as { method?: string };
+    const body = route.request().postDataJSON() as { method?: string; params?: { to?: string }[] };
     if (body?.method === 'eth_blockNumber') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0xa6ee51' }) });
     }
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: encoded }) });
+    const to = body?.params?.[0]?.to?.toLowerCase();
+    const result =
+      to === POPGATE_ADDRESS.toLowerCase() ? gateEncoded
+      : to === REGISTRY_ADDRESS.toLowerCase() ? countEncoded
+      : statusEncoded;
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id: 1, result }) });
   });
 }
 
@@ -38,16 +52,23 @@ function mockRestEmpty(page: Page) {
   });
 }
 
+function mockHealth(page: Page) {
+  return page.route('**/health', async (route) => {
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, service: 'rekey-rest-proxy' }) });
+  });
+}
+
 test.describe('landing', () => {
-  test('renders hero, bytefield, strip, proof and CTA', async ({ page }) => {
+  test('renders proof-first landing: wall, key, story, strip, receipt, closing', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await mockChain(page, true);
     await mockRestEmpty(page);
+    await mockHealth(page);
     await page.goto('/?nolenis');
-    await expect(page.getByRole('heading', { name: 'Turn the key. Prove it.' })).toBeVisible();
-    await expect(page.getByTestId('bytefield')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
+    await expect(page.getByTestId('keyturn')).toBeVisible();
     await expect(page.getByTestId('hero-live-line')).toContainText('Diana testnet');
     // The strip numbers count up from 0 only once 60% in view (see Count in
     // bits.tsx), and toContainText does not scroll — scroll the strip into
@@ -55,11 +76,20 @@ test.describe('landing', () => {
     await page.getByTestId('strip-legacy').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('strip-legacy')).toContainText('17');
     await expect(page.getByTestId('strip-legacy')).toContainText('190');
-    await expect(page.getByTestId('terminal-log')).toBeVisible();
-    await expect(page.getByTestId('cli-receipt')).toBeVisible();
-    // Scoped to the appstrip: the same headline also heads the closing
-    // section (Closing.tsx), so a page-wide getByText is ambiguous.
-    await expect(page.locator('#app-preview').getByText('Check an address. See the proof.')).toBeVisible();
+    // The ByteField lives in the pinned Story now: scroll it into view so
+    // the canvas paints, then check it rendered.
+    await page.getByTestId('story-preview').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('bytefield')).toBeVisible();
+    // Proof wall: registry counter reads live from the mocked chain (1);
+    // the proxy block reads live from the mocked /health.
+    await page.getByTestId('proof-wall').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('registry-counter')).toContainText('1');
+    await expect(page.getByTestId('registry-counter')).toContainText('account upgraded');
+    await expect(page.getByTestId('proxy-status')).toContainText('Live');
+    await expect(page.getByTestId('terminal-log')).toContainText('PROVEN — key is registered with proof of possession.');
+    await expect(page.getByTestId('cli-receipt')).toContainText('Rotation broadcast. Tx hash: 322794CE');
+    // The closing headline is unique on the page now that the appstrip is gone.
+    await expect(page.getByText('Check an address. See the proof.')).toBeVisible();
     // Every asserted string above rendered; no console/page errors.
     expect(errors).toEqual([]);
   });
@@ -83,7 +113,7 @@ test.describe('/app flow with mocked chain', () => {
     await expect(page.getByTestId('status-proven')).toHaveText('true');
     await expect(page.getByTestId('status-pubkey-len')).toHaveText('2592 bytes');
     await expect(page.getByTestId('status-verdict')).toContainText('Proven key');
-    await expect(page.getByTestId('popgate-verdict')).toContainText('Gate would accept');
+    await expect(page.getByTestId('popgate-verdict')).toContainText('Gate accepts');
   });
 
   test('legacy address shows false + upgrade panel', async ({ page }) => {
@@ -121,7 +151,9 @@ test.describe('reduced motion', () => {
     await mockChain(page, true);
     await mockRestEmpty(page);
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Turn the key. Prove it.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
+    await expect(page.getByTestId('keyturn')).toBeVisible();
+    await page.getByTestId('story-preview').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('bytefield')).toBeVisible();
     await expect(page.getByTestId('cli-receipt')).toBeVisible();
     expect(errors).toEqual([]);

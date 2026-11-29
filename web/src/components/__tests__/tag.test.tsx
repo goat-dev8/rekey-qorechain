@@ -39,9 +39,15 @@ describe('committed snapshot fallback', () => {
     expect(acct.pubkeyLength).toBe(2592);
     expect(acct.hex).toBe('0x4fd1348f5156eb49bd5d4511765317677e3795cc');
   });
-  it('marks the registry as not deployed instead of inventing a count', () => {
-    const reg = snap.registry as { deployed: boolean; upgradeCount: unknown };
-    expect(reg.deployed).toBe(false);
-    expect(reg.upgradeCount).toBeNull();
+  it('marks the registry as deployed with the live counter', () => {
+    const reg = snap.registry as { deployed: boolean; upgradeCount: unknown; address: unknown };
+    expect(reg.deployed).toBe(true);
+    expect(reg.upgradeCount).toBe(1);
+    expect(reg.address).toBe('0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345');
+  });
+  it('marks PopGate as deployed', () => {
+    const gate = snap.popGate as { deployed: boolean; address: unknown };
+    expect(gate.deployed).toBe(true);
+    expect(gate.address).toBe('0x19632c1e3da259e19f049ed6a5090f40d7f4e797');
   });
 });

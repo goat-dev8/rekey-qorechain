@@ -1,1 +1,1 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","framework":"vite","rewrites":[{"destination":"https://api-testnet.qore.host/:path*","source":"/rest/:path*"},{"destination":"/index.html","source":"/(.*)"}]}
+{"$schema":"https://openapi.vercel.sh/vercel.json","framework":"vite","rewrites":[{"destination":"https://rekey-rest-proxy.onrender.com/rest/:path*","source":"/rest/:path*"},{"destination":"/index.html","source":"/(.*)"}]}

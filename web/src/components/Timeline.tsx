@@ -49,8 +49,8 @@ export function Timeline() {
           <OldKeyPanel />
           <p className="rk-scene__stat" data-testid="scene1-sample">
             <Count to={SAMPLE_LEGACY} /> of <Count to={SAMPLE_TOTAL} /> recent signers held a
-            legacy key <Tag kind="RECORDED" title="Live sample of recent signers, 2026-11-28" /> — the
-            one sample on this page.
+            legacy key — the one sample on this page.{' '}
+            <Tag kind="RECORDED" title="Live sample of recent signers, 2026-11-28" />
           </p>
         </div>
 
@@ -72,9 +72,11 @@ export function Timeline() {
             {countQ.isPending ? (
               'Reading the counter from RekeyRegistry…'
             ) : count !== null ? (
-              <><Tag kind="LIVE" title="Read from RekeyRegistry on chain" /> RekeyRegistry {short(REGISTRY_ADDRESS)}</>
+              <>RekeyRegistry {short(REGISTRY_ADDRESS)} · read live from the chain{' '}
+                <Tag kind="LIVE" title="Read from RekeyRegistry on chain" /></>
             ) : (
-              <><Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /> The live read failed on this visit — the snapshot value, labelled.</>
+              <>The live read failed on this visit — the snapshot value, labelled.{' '}
+                <Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /></>
             )}
           </p>
           <p className="rk-scene__verdict">

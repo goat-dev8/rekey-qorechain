@@ -128,7 +128,8 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-strip__row { display: flex; flex-wrap: wrap; }
 .rk-strip__item { flex: 1 1 200px; padding: 0 28px; border-left: 1px solid var(--rk-line); min-width: 0; }
 .rk-strip__item:first-child { border-left: none; padding-left: 0; }
-.rk-strip__num { font-size: clamp(40px, 4.5vw, 64px); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0 0 8px; line-height: 1; }
+.rk-strip__num { font-size: clamp(40px, 4.5vw, 64px); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0 0 8px; line-height: 1; white-space: nowrap; }
+.rk-strip__tag { margin-top: 8px; }
 .rk-strip__item p:not(.rk-strip__num) { margin: 0; color: var(--rk-ink-soft); font-size: 15px; }
 
 /* Hero diagram — the rotation in one glance: old key (flat, grey, its

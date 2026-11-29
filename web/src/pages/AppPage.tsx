@@ -76,7 +76,7 @@ export function AppPage() {
           </section>
 
           <section className="rk-faq" aria-label="Questions">
-            <h2 className="rk-h2">Questions a sceptic asks.</h2>
+            <h2 className="rk-h2">{'Questions a\u00a0sceptic asks.'}</h2>
             <details>
               <summary>Why can&rsquo;t this page rotate the key for me?</summary>
               <p>Only the old key&rsquo;s holder can rotate — the rotation message is signed by both the old and the new key (dual-signed), and the transaction itself is hybrid-signed by the old key — and QoreX refuses key management from a website. A page that could replace your key would be a theft vector.</p>

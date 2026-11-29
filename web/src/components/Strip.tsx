@@ -18,15 +18,18 @@ export function Strip() {
       <div className="rk-wrap rk-strip__row">
         <div className="rk-strip__item" data-testid="strip-legacy">
           <p className="rk-strip__num"><Count to={SAMPLE_LEGACY} /> of <Count to={SAMPLE_TOTAL} /></p>
-          <p>legacy keys unproven in the sample <Tag kind="RECORDED" title="Live sample of recent signers, 2026-11-28" /></p>
+          <p>legacy keys unproven in the sample</p>
+          <p className="rk-strip__tag"><Tag kind="RECORDED" title="Live sample of recent signers, 2026-11-28" /></p>
         </div>
         <div className="rk-strip__item" data-testid="strip-bytes">
           <p className="rk-strip__num"><Count to={KEY_BYTES_LEN} /></p>
-          <p>bytes · the ML-DSA-87 public key <Tag kind="RECORDED" title="The proven key is exactly 2,592 bytes" /></p>
+          <p>bytes · the ML-DSA-87 public key</p>
+          <p className="rk-strip__tag"><Tag kind="RECORDED" title="The proven key is exactly 2,592 bytes" /></p>
         </div>
         <div className="rk-strip__item" data-testid="strip-sig">
           <p className="rk-strip__num"><Count to={SIG_BYTES_LEN} /></p>
-          <p>bytes · each rotation signature <Tag kind="RECORDED" title="Both signatures in the rotation tx are 4,627 bytes" /></p>
+          <p>bytes · each rotation signature</p>
+          <p className="rk-strip__tag"><Tag kind="RECORDED" title="Both signatures in the rotation tx are 4,627 bytes" /></p>
         </div>
         <div className="rk-strip__item" data-testid="strip-counter">
           {countQ.isPending ? (
@@ -37,16 +40,14 @@ export function Strip() {
           ) : count !== null ? (
             <>
               <p className="rk-strip__num"><Count to={count} /></p>
-              <p>account{count === 1 ? '' : 's'} upgraded{' '}
-                <Tag kind="LIVE" title="Read from RekeyRegistry on chain" />
-              </p>
+              <p>account{count === 1 ? '' : 's'} upgraded</p>
+              <p className="rk-strip__tag"><Tag kind="LIVE" title="Read from RekeyRegistry on chain" /></p>
             </>
           ) : (
             <>
               <p className="rk-strip__num"><Count to={SNAPSHOT_COUNT} /></p>
-              <p>account{SNAPSHOT_COUNT === 1 ? '' : 's'} upgraded{' '}
-                <Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} />
-              </p>
+              <p>account{SNAPSHOT_COUNT === 1 ? '' : 's'} upgraded</p>
+              <p className="rk-strip__tag"><Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /></p>
             </>
           )}
         </div>

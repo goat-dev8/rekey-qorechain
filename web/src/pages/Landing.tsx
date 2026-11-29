@@ -184,13 +184,13 @@ export function LandingPage() {
                   <rect x="150" y="55" width="260" height="110" rx="10" fill="none" stroke="var(--rk-ground)" strokeOpacity="0.35" />
                   <text x="170" y="90" fill="var(--rk-ground)" fontSize="15" fontFamily="monospace">pqcKeyStatus({short(SAMPLE_HEX)})</text>
                   <text x="170" y="118" fill="var(--rk-ground)" fontSize="13" fontFamily="monospace" opacity="0.7">{short(PQC_PRECOMPILE)} · evm-testnet</text>
-                  <text x="170" y="145" fill="var(--rk-brass-soft)" fontSize="13" fontFamily="monospace">→ (true, 1, {KEY_BYTES_LEN.toLocaleString('en-US')} bytes, true)</text>
-                  <text x="40" y="40" fill="var(--rk-ground)" fontSize="13" opacity="0.7">address in</text>
-                  <text x="410" y="40" fill="var(--rk-ground)" fontSize="13" opacity="0.7">gate decides</text>
+                  <text x="40" y="40" fill="var(--rk-ground)" fontSize="13" opacity="0.7">input · address</text>
+                  <text x="520" y="40" textAnchor="end" fill="var(--rk-ground)" fontSize="13" opacity="0.7">output · gate decision</text>
                 </svg>
+                <p className="rk-wall__sub">returns → (true, 1, {KEY_BYTES_LEN.toLocaleString('en-US')} bytes, true) — possessionProven decides the gate</p>
               </WallBlock>
               <WallBlock span={4} k="Sample account" tag={{ kind: 'RECORDED', title: 'The account the rotation belongs to' }}>
-                <p className="rk-wall__hash rk-mono">{SAMPLE_BECH32}</p>
+                <p className="rk-wall__hash rk-mono" title={SAMPLE_BECH32}>{short(SAMPLE_BECH32)}</p>
                 <p className="rk-mono">{SAMPLE_HEX}</p>
                 <a href={`${EXPLORER_ADDRESS}${SAMPLE_HEX}`} target="_blank" rel="noreferrer">Open the account in the explorer →</a>
               </WallBlock>

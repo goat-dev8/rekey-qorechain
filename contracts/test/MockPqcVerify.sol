@@ -16,7 +16,8 @@ pragma solidity 0.8.24;
 ///         This mock stands in for the precompile the way MockPqcKeyStatus
 ///         stands in for pqcKeyStatus: it does NOT do ML-DSA-87 maths. The
 ///         real maths is proven on chain by the ProbeVerifier fixture
-///         (~/workspace/qorechain-friend/probes/signarbitrary-prefix-fixture.json):
+///         (test/fixtures/signarbitrary-prefix-fixture.json, vendored
+///         from the day-1 probe file):
 ///         pqcVerify over the prefixed bytes = true, over raw bytes = false.
 ///         What these tests pin is the CONTRACT logic around the call: the
 ///         record text is rebuilt exactly, the hash must match the current

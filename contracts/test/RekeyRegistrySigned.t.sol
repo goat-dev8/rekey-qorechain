@@ -228,8 +228,14 @@ contract RekeyRegistrySignedTest is Test {
         // (ProbeVerifier, tx 0xb94b23…; see probes/README.md). This pins
         // the shapes the signed path depends on: 2592-byte key, 4627-byte
         // signature, and the exact prefix the contract rebuilds.
+        //
+        // Vendored copy: test/fixtures/signarbitrary-prefix-fixture.json
+        // (byte-identical to the day-1 probe file). It used to be read
+        // from outside the repo (../../probes/…), which exists on the
+        // dev VM but not in a fresh clone — CI failed on it (45/46).
+        // The fixture holds public parts only: no secret, no key file.
         string memory json = vm.readFile(
-            "../../probes/signarbitrary-prefix-fixture.json"
+            "test/fixtures/signarbitrary-prefix-fixture.json"
         );
         string memory pkHex = stdJson.readString(json, ".pk");
         string memory sigHex = stdJson.readString(json, ".sig");

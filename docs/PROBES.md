@@ -62,12 +62,26 @@ Plan: `qorechaind tx pqc rotate-key --old-derivation adapter --new-random
 Confirm code 0, `possessionProven=true`, address unchanged; record tx hash,
 gas used and fee.
 
-## P0.3 — Negative probe: rotation inside authz MsgExec (PENDING — blocked on funding)
+## P0.3 — Negative probe: rotation inside authz MsgExec (PENDING live tx — blocked on funding)
 
-Plan: build a `MsgExec` wrapping `MsgRotatePQCKey` and broadcast; expect
-refusal (docs: key messages cannot be sent through authz since v3.2.3;
-`PQCKeyManagementMsgTypeURLs()` refused by the authz limiter at any depth).
-Record the exact error code / message.
+Source-verified from the chain code (LIVE, read 29 Nov 2026 from
+`qorechain-core` HEAD):
+- `x/pqc/types/key_integrity.go`, `PQCKeyManagementMsgTypeURLs()`, includes
+  `MsgRotatePQCKey` (also `MsgRegisterPQCKey`, `MsgRegisterPQCKeyV2`,
+  `MsgMigratePQCKey`, both KEM key messages, `MsgRegisterPQCMultisig`).
+- `app/ante_pqc_authz.go`, `pqcKeyAuthzLimiter`: refuses an account's own
+  post-quantum key messages (register, rotate, migrate) inside authz
+  `MsgExec`, nested to any depth, via `NewAuthzLimiterDecorator(...)`,
+  gated on feature `pqc-rotation-replay-guard`. Reason in code: a grant let a
+  grantee replay a rotation the account had signed before a key cycle
+  (QSR-2026-0521, 0506).
+- Live feature flag (LIVE, `GET /qorechain/pqc/v1/protocol_features`):
+  `pqc-rotation-replay-guard: enabled=true`. Also enabled:
+  `pqc-consent-authz-limiter: enabled=true` (EVM window / 7702 consent
+  messages are likewise not delegable).
+
+Still to do live: build a `MsgExec` wrapping `MsgRotatePQCKey` and broadcast;
+expect refusal. Record the exact error code / message.
 
 ## P0.4 — Rotation closes EVM window / deletes 7702 consent (PENDING — blocked on funding)
 

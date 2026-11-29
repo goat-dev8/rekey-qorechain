@@ -108,6 +108,22 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-opening__live { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--rk-ink-soft); margin: 28px 0 0; }
 .rk-opening__hint { font-family: var(--rk-mono); font-size: 13px; color: var(--rk-ink-soft); margin: 40px 0 0; }
 
+/* Hero diagram — the rotation in one glance: old key (flat, grey, its
+   byte cells scatter) → one rotation (brass arrow) → new key (flat,
+   brass, PROVEN stamp). A different composition from the timeline's
+   vertical scenes and the dark stage's vertical turning key: here the
+   keys lie flat and the story reads left to right. */
+.rk-hero-diagram { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center; margin: 48px auto 0; max-width: 960px; }
+.rk-hero-diagram__cell { min-width: 0; text-align: center; }
+.rk-hero-diagram__key { width: 100%; height: auto; display: block; }
+.rk-hero-diagram__arrow { width: 120px; height: auto; display: block; margin: 0 auto; }
+.rk-hero-diagram__label { font-size: 14px; color: var(--rk-ink-soft); margin: 12px 0 4px; overflow-wrap: anywhere; }
+.rk-hero-diagram__label strong { color: var(--rk-ink); }
+.rk-hero-diagram__state { font-family: var(--rk-mono); font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+.rk-hero-diagram__state.is-bad { color: var(--rk-bad); }
+.rk-hero-diagram__state.is-good { color: var(--rk-good); }
+.rk-hero-diagram__state a { color: var(--rk-brass-deep); font-weight: 600; }
+
 /* Timeline — one long vertical section, three scenes, a brass spine down
    the left with a numbered node per scene. Each scene is a different
    composition and a different motion. */
@@ -262,6 +278,10 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
   .rk-scene { padding-left: 48px; }
   .rk-scene__n { left: -16px; width: 32px; height: 32px; font-size: 11px; }
   .rk-darkstage .rk-scene { padding-left: 48px; }
+  /* Hero diagram stacks: old key on top, the arrow turns to point down,
+     new key at the bottom. */
+  .rk-hero-diagram { grid-template-columns: 1fr; gap: 8px; }
+  .rk-hero-diagram__arrow { transform: rotate(90deg); width: 100px; margin: 10px auto; }
   .rk-status__grid { grid-template-columns: repeat(2, 1fr); }
   .rk-footer__grid { grid-template-columns: 1fr; }
   .rk-check__row { flex-direction: column; }

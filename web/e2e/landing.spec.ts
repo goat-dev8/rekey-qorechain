@@ -69,6 +69,12 @@ test.describe('landing', () => {
     await page.goto('/?nolenis');
     await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
     await expect(page.getByTestId('hero-live-line')).toContainText('Diana testnet');
+    // Hero diagram: old key shatters → one rotation → new key proven.
+    await expect(page.getByTestId('hero-diagram')).toBeVisible();
+    await expect(page.getByTestId('hero-diagram')).toContainText('possessionProven: false');
+    await expect(page.getByTestId('hero-diagram')).toContainText('possessionProven: true');
+    await expect(page.getByTestId('hero-diagram')).toContainText('322794CE');
+    await expect(page.getByTestId('hero-diagram')).toContainText('PROVEN');
     // Timeline: three scenes, each a different composition.
     await expect(page.getByRole('heading', { name: 'The rotation, in three scenes.' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'The old key shatters.' })).toBeVisible();
@@ -156,6 +162,8 @@ test.describe('reduced motion', () => {
     await mockRestEmpty(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
+    await expect(page.getByTestId('hero-diagram')).toBeVisible();
+    await expect(page.getByTestId('hero-diagram')).toContainText('PROVEN');
     await page.getByTestId('dark-stage').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('keyturn')).toBeVisible();
     await expect(page.getByTestId('bytefield')).toBeVisible();

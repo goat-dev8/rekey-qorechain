@@ -13,6 +13,7 @@ import {
 import { readBlockNumber, readUpgradeCount } from '../lib/chain';
 import { Count, Rise, SvgCheck, Tag, type TagKind } from '../components/bits';
 import { ExpandingCta, Footer } from '../components/Closing';
+import { HeroDiagram } from '../components/HeroDiagram';
 import { Nav } from '../components/Nav';
 import { Timeline } from '../components/Timeline';
 
@@ -59,11 +60,14 @@ export function LandingPage() {
     <>
       <Nav />
       <main id="top">
-        {/* 1 — Opening: the sentence alone. No card, no grid, no CTA row —
-            the top bar already carries the one action. */}
+        {/* 1 — Opening: the sentence + the rotation diagram. The hero is
+            built around the diagram (imagery first): the old key shatters,
+            one rotation, the new key is proven. The top bar already carries
+            the one action, so there is no CTA row here. */}
         <section className="rk-opening">
           <div className="rk-wrap">
             <Rise as="h1" className="rk-h1" text="An app won't let me in with my old account." muted="I want one tap that fixes it so I can get in." />
+            <HeroDiagram />
             <p className="rk-opening__live" data-testid="hero-live-line">
               {block !== null ? (
                 <><Tag kind="LIVE" title="Block height read from evm-testnet on this visit" /> Diana testnet · block {block.toLocaleString('en-US')}</>

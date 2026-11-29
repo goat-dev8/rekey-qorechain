@@ -5,8 +5,9 @@
   rotation tx `322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D`
   (testnet, 2026-11-29, height 10940416, code 0, gas 437,189).
 - Page order is the Rekey fingerprint — a cinematic rotation timeline, not
-  a hero + strip + sections: the page opens on the G1 sentence alone
-  (centred, no card, no CTA row); then one long vertical timeline in three
+  a hero + strip + sections: the page opens on the G1 sentence with the
+  rotation diagram (old key shatters → one rotation → new key proven, all
+  drawn from the real keys); then one long vertical timeline in three
   scenes — the old key shatters (dark panel, its bytes disperse with
   scroll), the new key is born (full-bleed dark stage: the brass key draws
   and turns once, the 2,592 real bytes reveal row by row), the account is

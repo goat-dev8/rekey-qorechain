@@ -11,7 +11,7 @@ const queryClient = new QueryClient();
 export default function App() {
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.search.includes('nolenis')) return;
-    const lenis = new Lenis({ lerp: 0.1, anchors: { offset: -96 } });
+    const lenis = new Lenis({ lerp: 0.1 });
     let r = 0;
     const raf = (t: number) => { lenis.raf(t); r = requestAnimationFrame(raf); };
     r = requestAnimationFrame(raf);

@@ -15,6 +15,10 @@
   --rk-gut: clamp(20px, 4vw, 56px);
   --rk-display: "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
   --rk-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  /* One card system: every card uses these tokens — same padding, radius,
+     border. No per-card magic numbers. */
+  --rk-card-pad: 24px;
+  --rk-card-radius: 16px;
 }
 
 * { box-sizing: border-box; }
@@ -22,6 +26,9 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   background: var(--rk-ground);
+  /* Paper grain: a faint fractal-noise texture on the paper ground only
+     (cards stay clean). 5% black noise, tiled 180px. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   color: var(--rk-ink);
   font-family: var(--rk-display);
   font-size: 16px;
@@ -54,7 +61,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 @keyframes rk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
 /* Buttons */
-.rk-btn { position: relative; overflow: hidden; isolation: isolate; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 14px 24px; font-size: 16px; font-weight: 700; text-decoration: none; border: 1.5px solid var(--rk-ink); cursor: pointer; transition: color 0.35s var(--rk-ease); background: transparent; color: var(--rk-ink); }
+.rk-btn { position: relative; overflow: hidden; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 14px 24px; min-height: 44px; font-size: 16px; font-weight: 700; text-decoration: none; border: 1.5px solid var(--rk-ink); cursor: pointer; transition: color 0.35s var(--rk-ease); background: transparent; color: var(--rk-ink); }
 .rk-btn::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; transform: translateY(101%); transition: transform 0.45s var(--rk-ease); background: var(--rk-brass); }
 .rk-btn:hover::before { transform: translateY(0); }
 .rk-btn:hover { color: #fff; }
@@ -67,102 +74,100 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-btn:hover .rk-btn__arrow { transform: translateX(3px); }
 .rk-btn:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--rk-brass); outline-offset: 2px; }
 
-/* Nav */
-.rk-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px var(--rk-gut); /* Pure-CSS pill morph: left/width/transform/top/padding/background all
-   interpolate between the two states, so no JS ever writes a transform
-   (see Nav.tsx). */ transition: left 0.5s var(--rk-ease), width 0.5s var(--rk-ease), transform 0.5s var(--rk-ease), top 0.5s var(--rk-ease), padding 0.5s var(--rk-ease), background 0.5s var(--rk-ease), border-color 0.5s var(--rk-ease), box-shadow 0.5s var(--rk-ease); }
-/* Anchor targets must clear the sticky nav (and match the Lenis offset in
-   App.tsx) whether Lenis is running or not. */
-section[id] { scroll-margin-top: 96px; }
-.rk-nav.is-pill { top: 12px; left: 50%; right: auto; transform: translateX(-50%); width: min(920px, calc(100% - 24px)); padding: 10px 12px 10px 22px; border-radius: 999px; background: rgba(251, 248, 240, 0.92); border: 1px solid var(--rk-line); box-shadow: 0 8px 30px rgba(22, 21, 19, 0.12); }
-.rk-nav__brand { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
-.rk-nav__brand-dot { color: var(--rk-brass); }
-.rk-nav__links { display: flex; gap: 26px; }
-.rk-nav__links a { text-decoration: none; font-size: 15px; font-weight: 600; }
-.rk-nav__end { display: flex; align-items: center; gap: 14px; }
-.rk-nav__net { display: inline-flex; align-items: center; gap: 7px; font-family: var(--rk-mono); font-size: 12px; color: var(--rk-ink-soft); }
-.rk-nav.is-pill .rk-nav__net { display: none; }
-.rk-nav__menu { display: none; background: none; border: 1px solid var(--rk-ink); border-radius: 999px; width: 44px; height: 44px; cursor: pointer; }
-.rk-nav__menu i { display: block; width: 18px; height: 2px; background: var(--rk-ink); margin: 3px auto; }
-.rk-sheet { position: fixed; inset: 0; z-index: 200; background: var(--rk-dark); color: var(--rk-ground); display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 32px; }
-.rk-sheet a { color: var(--rk-ground); font-size: 40px; font-weight: 800; text-decoration: none; letter-spacing: -0.02em; }
-.rk-sheet__close { position: absolute; top: 20px; right: 20px; background: none; border: 1px solid var(--rk-ground); color: var(--rk-ground); border-radius: 999px; padding: 10px 18px; cursor: pointer; }
+/* Top bar: static, scrolls away with the page. No fixed nav, no pill, no
+   translucency — nothing can clip a heading while scrolling. */
+.rk-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px var(--rk-gut); border-bottom: 1px solid var(--rk-line); }
+.rk-topbar__brand { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
+.rk-topbar__brand-dot { color: var(--rk-brass); }
 
-/* Hero */
-.rk-hero { position: relative; padding: 150px 0 90px; overflow: hidden; }
 /* Grid children must be allowed to shrink below their content size, or a
    wide child (canvas, marquee) blows its track out and squeezes its
    siblings — this is what crushed the hero text column to 231px. */
-.rk-hero__grid > *, .rk-story__grid > *, .rk-shatter__grid > *, .rk-stage__grid > *,
-.rk-verify__grid > *, .rk-footer__grid > * { min-width: 0; }
+.rk-story__grid > *, .rk-shatter__grid > *,
+.rk-verify__grid > *, .rk-footer__grid > *, .rk-wall__block > * { min-width: 0; }
 .rk-lattice { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.rk-hero__grid { position: relative; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; }
-.rk-hero__ctas { display: flex; gap: 14px; flex-wrap: wrap; margin: 28px 0 22px; }
-.rk-hero__live { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--rk-ink-soft); }
-.rk-hero__art { position: relative; }
-.rk-hero__art-tag { margin-top: 12px; font-size: 14px; color: var(--rk-ink-soft); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.rk-bytefield { position: relative; background: var(--rk-surface); border: 1px solid var(--rk-line); border-radius: 16px; padding: 18px 14px 8px; }
+.rk-bytefield { position: relative; background: var(--rk-surface); border: 1px solid var(--rk-line); border-radius: var(--rk-card-radius); padding: 18px 14px 8px; }
+/* KeyTurn: the brass key. transform-box keeps the 90° turn centred on the
+   bow in every browser. */
+.rk-keyturn { display: block; width: 100%; height: auto; }
+.rk-keyturn g { transform-box: view-box; }
 .rk-bytefield canvas { display: block; width: 100%; height: auto; }
 .rk-bytefield__probe { position: absolute; z-index: 5; pointer-events: none; background: var(--rk-ink); color: var(--rk-ground); font-family: var(--rk-mono); font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
 .rk-bytefield__cap { font-size: 13px; color: var(--rk-ink-soft); margin: 10px 4px 6px; }
 
-/* Strip */
-.rk-strip { border-block: 1px solid var(--rk-line); padding: 56px 0 40px; background: var(--rk-surface); }
-.rk-strip__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+/* Strip — one narrow horizontal row of real numbers, not cards. */
+.rk-strip { border-block: 1px solid var(--rk-line); padding: 40px 0 32px; background: var(--rk-surface); }
+.rk-strip__row { display: flex; flex-wrap: wrap; }
+.rk-strip__item { flex: 1 1 200px; padding: 0 28px; border-left: 1px solid var(--rk-line); min-width: 0; }
+.rk-strip__item:first-child { border-left: none; padding-left: 0; }
 .rk-strip__num { font-size: clamp(40px, 4.5vw, 64px); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0 0 8px; line-height: 1; }
-.rk-strip__grid p:not(.rk-strip__num) { margin: 0; color: var(--rk-ink-soft); font-size: 15px; }
+.rk-strip__item p:not(.rk-strip__num) { margin: 0; color: var(--rk-ink-soft); font-size: 15px; }
+
+/* The key — a poster section: one centred visual, almost no text. */
+.rk-key { padding: 90px 0; text-align: center; }
+.rk-key .rk-lead { margin-inline: auto; }
+.rk-key__art { max-width: 560px; margin: 40px auto 0; }
+.rk-key__tag { margin-top: 12px; font-size: 14px; color: var(--rk-ink-soft); display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.rk-key__live { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--rk-ink-soft); margin-top: 16px; }
 
 /* Story */
-.rk-story { min-height: 300vh; }
+.rk-story__scroll { min-height: 300vh; }
 .rk-story__pin { position: sticky; top: 0; min-height: 100vh; display: flex; align-items: center; padding: 80px 0; }
 .rk-story__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; width: 100%; }
 .rk-story__track { position: relative; padding-left: 28px; margin-top: 32px; }
 .rk-story__bar { position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--rk-brass); transform-origin: top; }
 .rk-story__step { padding: 14px 0; }
-.rk-story__step h3 { margin: 0 0 6px; font-size: 20px; }
-.rk-story__step p { margin: 0; color: var(--rk-ink-soft); overflow: hidden; }
+.rk-story__step h3 { margin: 0; font-size: 20px; }
+/* One fixed-height paragraph box: the active step's text crossfades here
+   with opacity only, so a step change never shifts the layout below. */
+.rk-story__para { min-height: 132px; margin-top: 20px; }
+.rk-story__para p { margin: 0; color: var(--rk-ink-soft); font-size: 17px; }
 .rk-story__n { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--rk-ink); align-items: center; justify-content: center; font-family: var(--rk-mono); font-size: 13px; margin-bottom: 8px; }
 .rk-story__preview { display: flex; }
-.rk-story__card { flex: 1; }
-.rk-mini { background: var(--rk-surface); border: 1px solid var(--rk-line); border-left: 6px solid var(--rk-brass); border-radius: 14px; padding: 28px; min-height: 220px; display: flex; flex-direction: column; justify-content: center; }
-.rk-mini.is-bad { border-left-color: var(--rk-bad); }
-.rk-mini.is-good { border-left-color: var(--rk-good); }
-.rk-mini__label { font-family: var(--rk-mono); font-size: 13px; color: var(--rk-ink-soft); margin: 0 0 10px; }
-.rk-mini__body { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; margin: 0; }
 
 /* Shatter */
 .rk-shatter { padding: 90px 0; }
 .rk-shatter__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 36px; }
-.rk-shatter__panel { border-radius: 16px; padding: 24px; }
+.rk-shatter__panel { position: relative; border-radius: var(--rk-card-radius); padding: var(--rk-card-pad); }
 .rk-shatter__panel.is-brittle { background: var(--rk-dark); color: var(--rk-ground); }
 .rk-shatter__panel.is-hold { background: var(--rk-surface); border: 1px solid var(--rk-brass); }
 .rk-shatter__head { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
 .rk-shatter__head h3 { margin: 0; font-size: 19px; }
 .rk-shatter__field { position: relative; height: 220px; margin: 18px 0; overflow: hidden; }
-.rk-shatter__cell { position: absolute; left: 50%; top: 44%; width: 9px; height: 9px; margin: -4px 0 0 -4px; }
-.rk-shatter__panel.is-brittle .rk-shatter__cell { background: rgba(245, 241, 230, 0.7) !important; }
+.rk-shatter__cell { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4px 0 0 -4px; }
+.rk-shatter__facts { display: grid; gap: 6px; margin: 0 0 12px; font-size: 14px; }
+.rk-shatter__facts div { display: flex; gap: 10px; }
+.rk-shatter__facts dt { color: var(--rk-ink-soft); }
+.rk-shatter__panel.is-brittle .rk-shatter__facts dt { color: rgba(245, 241, 230, 0.65); }
+.rk-shatter__facts dd { margin: 0; font-weight: 600; }
 .rk-shatter__verdict { font-family: var(--rk-mono); font-size: 13px; margin: 0; }
+/* Brass PROVEN stamp on the holding panel. */
+.rk-stamp { position: absolute; top: 64px; right: 16px; z-index: 2; transform: rotate(-8deg); border: 2px solid var(--rk-brass); color: var(--rk-brass); background: rgba(251, 248, 240, 0.92); border-radius: 4px; padding: 6px 12px; font-family: var(--rk-mono); font-size: 13px; font-weight: 700; letter-spacing: 2px; }
 
-/* Dark stage */
-.rk-stage { background: var(--rk-dark); color: var(--rk-ground); padding: 100px 0; }
-.rk-stage__grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 56px; align-items: center; }
-.rk-stage__lead { color: rgba(245, 241, 230, 0.75); font-size: 18px; }
-.rk-diagram { width: 100%; height: auto; margin-top: 28px; }
-.rk-terminal { background: #1c1a16; border: 1px solid rgba(245, 241, 230, 0.18); border-radius: 14px; padding: 22px; }
-.rk-terminal__head { font-family: var(--rk-mono); font-size: 13px; margin: 0 0 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.rk-terminal pre { font-family: var(--rk-mono); font-size: 13.5px; line-height: 1.7; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.rk-terminal a { color: var(--rk-brass-soft); font-size: 14px; display: inline-block; margin-top: 14px; }
+.rk-diagram { width: 100%; height: auto; margin-top: 8px; }
 
-/* Proof wall */
-.rk-proof { padding: 90px 0 60px; overflow: hidden; }
-.rk-marquee { overflow: hidden; margin: 36px 0 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
-.rk-marquee--rev { margin-top: 12px; }
-.rk-marquee--rev .rk-marquee__track { animation-direction: reverse; }
-.rk-marquee__track { display: flex; gap: 12px; width: max-content; animation: rk-marq 46s linear infinite; }
-.rk-marquee:hover .rk-marquee__track { animation-play-state: paused; }
-@keyframes rk-marq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.rk-marquee__item { display: inline-flex; gap: 10px; align-items: center; background: var(--rk-surface); border: 1px solid var(--rk-line); border-radius: 999px; padding: 10px 16px; text-decoration: none; font-size: 13px; }
-.rk-marquee__k { font-weight: 700; white-space: nowrap; }
+/* Proof wall — an irregular 12-column wall, varied block sizes, no
+   marquee, no duplicated records. First section on the page: it opens on
+   the proof, so it carries the top clearance the old hero used to. */
+.rk-proof { position: relative; padding: 150px 0 60px; overflow: hidden; }
+.rk-proof__ctas { display: flex; gap: 14px; flex-wrap: wrap; margin: 28px 0 0; }
+.rk-wall { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 36px; }
+.rk-wall__block { background: var(--rk-surface); border: 1px solid var(--rk-line); border-radius: var(--rk-card-radius); padding: var(--rk-card-pad); min-width: 0; }
+.rk-wall__block.is-dark { background: var(--rk-dark); color: var(--rk-ground); border-color: rgba(245, 241, 230, 0.18); }
+.rk-wall__span-4 { grid-column: span 4; }
+.rk-wall__span-5 { grid-column: span 5; }
+.rk-wall__span-7 { grid-column: span 7; }
+.rk-wall__span-8 { grid-column: span 8; }
+.rk-wall__k { font-weight: 700; margin: 0 0 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rk-wall__hash { overflow-wrap: anywhere; font-size: 14px; margin: 0 0 10px; }
+.rk-wall__big { font-size: clamp(40px, 4.5vw, 56px); font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+.rk-wall__sub { font-size: 14px; color: var(--rk-ink-soft); margin: 10px 0 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rk-wall__block.is-dark .rk-wall__sub { color: rgba(245, 241, 230, 0.7); }
+.rk-wall__block p:not(.rk-wall__k):not(.rk-wall__big):not(.rk-wall__hash):not(.rk-wall__sub):not(.rk-wall__note) { margin: 0 0 10px; }
+.rk-wall__block a { color: var(--rk-brass); font-weight: 600; }
+.rk-wall__block.is-dark a { color: var(--rk-brass-soft); }
+.rk-wall__pre { font-family: var(--rk-mono); font-size: 12.5px; line-height: 1.65; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+.rk-wall__note { font-size: 13px; color: rgba(245, 241, 230, 0.7); margin: 14px 0 0; }
 
 /* Verify */
 .rk-verify { padding: 80px 0; background: var(--rk-surface); border-block: 1px solid var(--rk-line); }
@@ -173,13 +178,11 @@ section[id] { scroll-margin-top: 96px; }
 .rk-check__track { fill: none; stroke: var(--rk-line); stroke-width: 2; }
 .rk-check__ring { fill: none; stroke: var(--rk-brass); stroke-width: 2; }
 .rk-check__tick { fill: none; stroke: var(--rk-brass); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.rk-receipt { background: var(--rk-dark); color: var(--rk-ground); border-radius: 14px; padding: 24px; }
+/* Paper receipt: light, monospace, dashed perforation top and bottom. */
+.rk-receipt { background: var(--rk-surface); color: var(--rk-ink); border: 1px solid var(--rk-line); border-top: 2px dashed var(--rk-line); border-bottom: 2px dashed var(--rk-line); border-radius: 4px; padding: var(--rk-card-pad); }
 .rk-receipt__head { font-family: var(--rk-mono); font-size: 13px; margin: 0 0 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .rk-receipt pre { font-family: var(--rk-mono); font-size: 13px; line-height: 1.7; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.rk-receipt .rk-note { color: rgba(245, 241, 230, 0.65); margin-top: 14px; }
-
-/* App strip on landing */
-.rk-appstrip { padding: 80px 0; }
+.rk-receipt__foot { font-size: 13px; color: var(--rk-ink-soft); margin: 14px 0 0; }
 
 /* Status check — NOTE: the container class must NOT be .rk-check: that name
    is the 40x40 SvgCheck icon above, and sharing it crushed this whole
@@ -212,7 +215,7 @@ section[id] { scroll-margin-top: 96px; }
 .rk-warn { background: #f3e2c2; border-left: 4px solid var(--rk-brass); padding: 12px 16px; border-radius: 0 10px 10px 0; }
 
 /* App page */
-.rk-app { padding: 140px 0 60px; }
+.rk-app { padding: 48px 0 60px; }
 .rk-app__back { font-size: 15px; }
 .rk-app__back a { text-decoration: none; font-weight: 600; }
 .rk-starthere { background: var(--rk-surface); border: 1px solid var(--rk-brass); border-radius: 14px; padding: 20px 24px; margin: 28px 0 8px; }
@@ -227,7 +230,7 @@ section[id] { scroll-margin-top: 96px; }
 
 /* Final CTA + footer */
 .rk-final { padding: 40px 0 90px; }
-.rk-final__card { position: relative; background: var(--rk-dark); color: var(--rk-ground); overflow: hidden; }
+.rk-final__card { position: relative; background: var(--rk-dark); color: var(--rk-ground); overflow: hidden; border-radius: var(--rk-card-radius); }
 .rk-final__in { position: relative; padding: clamp(48px, 8vw, 96px) var(--rk-gut); text-align: center; }
 .rk-final__h { color: var(--rk-ground); text-align: center; }
 .rk-final__p { color: rgba(245, 241, 230, 0.75); max-width: 52ch; margin: 0 auto 28px; font-size: 18px; }
@@ -239,12 +242,11 @@ section[id] { scroll-margin-top: 96px; }
 
 /* Responsive */
 @media (max-width: 900px) {
-  .rk-nav__links, .rk-nav__net { display: none; }
-  .rk-nav__menu { display: block; }
-  .rk-hero { padding-top: 120px; }
-  .rk-hero__grid, .rk-story__grid, .rk-shatter__grid, .rk-stage__grid, .rk-verify__grid { grid-template-columns: 1fr; }
-  .rk-strip__grid { grid-template-columns: repeat(2, 1fr); }
-  .rk-story { min-height: 0; }
+  .rk-proof { padding-top: 120px; }
+  .rk-story__grid, .rk-shatter__grid, .rk-verify__grid { grid-template-columns: 1fr; }
+  .rk-wall__span-4, .rk-wall__span-5, .rk-wall__span-7, .rk-wall__span-8 { grid-column: span 12; }
+  .rk-story__para { min-height: 200px; }
+  .rk-story__scroll { min-height: 0; }
   .rk-story__pin { position: static; min-height: 0; padding: 60px 0; }
   .rk-status__grid { grid-template-columns: repeat(2, 1fr); }
   .rk-footer__grid { grid-template-columns: 1fr; }
@@ -252,14 +254,12 @@ section[id] { scroll-margin-top: 96px; }
   .rk-check__row .rk-btn { justify-content: center; }
 }
 @media (max-width: 480px) {
-  .rk-strip__grid { grid-template-columns: 1fr; }
-  .rk-hero__ctas .rk-btn { width: 100%; justify-content: center; }
+  .rk-proof__ctas .rk-btn { width: 100%; justify-content: center; }
 }
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .rk-marquee__track { animation: none; flex-wrap: wrap; width: auto; }
   .rk-dot { animation: none; }
   .rk-btn::before, .rk-btn__arrow { transition: none; }
   .rk-lattice { display: none; }

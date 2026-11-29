@@ -1,0 +1,201 @@
+// Signed record (Pattern A) helpers for Rekey — the "Record it" step.
+//
+// The record text the owner's key signs, exactly:
+//   rekey:record|<0x address>|<0x keccak256(current proven pubkey)>
+// QoreX signArbitrary signs `"qorechain-msg-v1|qorechain-diana|" + text`
+// with the account's ML-DSA-87 key; RekeyRegistry.recordWithSignature
+// rebuilds those exact bytes on chain and checks them with pqcVerify.
+//
+// PROBE-GATED (29 Nov 2026): @qorechain/qorex-types@0.1.0 says
+// signArbitrary is "present but refused in current builds: rejects with
+// 'QoreX: signArbitrary not yet supported'". Nothing here claims the
+// record flow works until day-1 probe A passes live. A refusal is a
+// human message, not a crash, and the rest of the site keeps working.
+import { ethers } from 'ethers';
+
+/** The record text prefix, and the full text shape. */
+export const RECORD_TEXT_PREFIX = 'rekey:record';
+/** What QoreX prepends before signing (ADR-36, Diana chain id). */
+export const SIGN_ARBITRARY_PREFIX = 'qorechain-msg-v1|qorechain-diana|';
+/** The exact refusal the installed QoreX types document. */
+export const SIGN_ARBITRARY_NOT_SUPPORTED =
+  'QoreX: signArbitrary not yet supported';
+/** ML-DSA-87 signature length in bytes. */
+export const RECORD_SIG_BYTES_LEN = 4627;
+
+/** The message shown when QoreX refuses signArbitrary in this build. */
+export const PROBE_GATED_MESSAGE =
+  'QoreX in this build cannot sign the record yet — it refuses ' +
+  'signArbitrary ("QoreX: signArbitrary not yet supported"). This step is ' +
+  'PROBE-GATED: it stays off until a live QoreX signature is verified on ' +
+  'chain (day-1 probe A). Nothing else on this page is affected — the ' +
+  'status above is still a live chain read, and the CLI rotation still works.';
+
+const HEX_ADDRESS = /^0x[0-9a-f]{40}$/;
+const HEX_HASH = /^0x[0-9a-f]{64}$/;
+
+export function isHexAddress(value: string): boolean {
+  return HEX_ADDRESS.test(value);
+}
+
+export function isHexHash(value: string): boolean {
+  return HEX_HASH.test(value);
+}
+
+/**
+ * Build the exact record text for an account + its current proven key.
+ * Both inputs are normalised to lowercase; anything else throws.
+ */
+export function buildRecordText(
+  accountHex: string,
+  pubkeyHashHex: string,
+): string {
+  const account = accountHex.toLowerCase();
+  const hash = pubkeyHashHex.toLowerCase();
+  if (!isHexAddress(account)) {
+    throw new Error(`not a 0x address: ${accountHex}`);
+  }
+  if (!isHexHash(hash)) {
+    throw new Error(`not a 0x 32-byte hash: ${pubkeyHashHex}`);
+  }
+  return `${RECORD_TEXT_PREFIX}|${account}|${hash}`;
+}
+
+/** keccak256 of the current proven public key, as a 0x hash. */
+export function pubkeyHashOf(pubkey: Uint8Array): string {
+  return ethers.keccak256(pubkey);
+}
+
+/** Parse a record text back into its parts; null when it is not one. */
+export function parseRecordText(text: string): {
+  account: string;
+  newKeyHash: string;
+} | null {
+  const parts = text.split('|');
+  if (parts.length !== 3 || parts[0] !== RECORD_TEXT_PREFIX) return null;
+  const [_, account, newKeyHash] = parts;
+  if (!isHexAddress(account.toLowerCase())) return null;
+  if (!isHexHash(newKeyHash.toLowerCase())) return null;
+  return { account: account.toLowerCase(), newKeyHash: newKeyHash.toLowerCase() };
+}
+
+/** The exact bytes QoreX signs: prefix + record text, UTF-8. */
+export function prefixedRecordBytes(text: string): Uint8Array {
+  return new TextEncoder().encode(SIGN_ARBITRARY_PREFIX + text);
+}
+
+/** True when the error is QoreX refusing signArbitrary in this build. */
+export function isSignArbitraryNotSupported(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return message.includes('signArbitrary not yet supported');
+}
+
+/** Human-readable translation of a signArbitrary failure. */
+export function translateSignArbitraryError(error: unknown): string {
+  if (isSignArbitraryNotSupported(error)) return PROBE_GATED_MESSAGE;
+  const e = (error ?? {}) as { code?: number | string; message?: string };
+  const code = typeof e.code === 'string' ? Number(e.code) : e.code;
+  if (code === 4001) {
+    return 'You closed QoreX without signing. Nothing changed.';
+  }
+  return e.message
+    ? `Could not sign the record: ${e.message}`
+    : 'Could not sign the record — no reason was given. Try again.';
+}
+
+/**
+ * Normalise whatever QoreX returns for signArbitrary into a 0x hex
+ * signature (4627 bytes). Accepts Uint8Array / number[] / 0x hex string;
+ * anything else throws — the page never guesses at a signature format.
+ */
+export function signatureToHex(signature: unknown): string {
+  let hex: string;
+  if (signature instanceof Uint8Array) {
+    hex = ethers.hexlify(signature);
+  } else if (
+    Array.isArray(signature) &&
+    signature.every((b) => typeof b === 'number')
+  ) {
+    hex = ethers.hexlify(new Uint8Array(signature as number[]));
+  } else if (typeof signature === 'string' && signature.startsWith('0x')) {
+    hex = signature.toLowerCase();
+  } else {
+    throw new Error(
+      'QoreX returned a signature in a format this page cannot read.',
+    );
+  }
+  if (ethers.getBytes(hex).length !== RECORD_SIG_BYTES_LEN) {
+    throw new Error(
+      `QoreX returned a ${ethers.getBytes(hex).length}-byte signature; a ML-DSA-87 signature is ${RECORD_SIG_BYTES_LEN} bytes.`,
+    );
+  }
+  return hex;
+}
+
+/**
+ * Where the record relayer lives. `VITE_RELAYER_URL` (set in Vercel once
+ * the relayer service exists) wins; otherwise the same-origin
+ * `/record-relay` path, which needs a Vercel rewrite to the relayer
+ * service — until that exists, submitting shows "relayer not configured"
+ * instead of pretending to work.
+ */
+export function relayerBase(): string {
+  const env = (import.meta.env.VITE_RELAYER_URL as string | undefined)
+    ?.trim()
+    .replace(/\/$/, '');
+  return env && env.length > 0 ? env : '/record-relay';
+}
+
+export interface RecordSubmission {
+  account: string;
+  data: string;
+  signature: string;
+}
+
+/**
+ * Ask the relayer to submit recordWithSignature. Returns the tx hash.
+ * The relayer can censor but never forge: the contract verifies the
+ * signature on chain. Throws a human message on any failure.
+ */
+export async function submitRecord(
+  submission: RecordSubmission,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ txHash: string }> {
+  let res: Response;
+  try {
+    res = await fetchFn(`${relayerBase()}/record`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(submission),
+    });
+  } catch {
+    throw new Error(
+      'The record relayer could not be reached. The signature is still ' +
+        'valid — try again, or keep it and submit it later.',
+    );
+  }
+  let json: { txHash?: unknown; error?: unknown } = {};
+  try {
+    json = (await res.json()) as { txHash?: unknown; error?: unknown };
+  } catch {
+    // A non-JSON answer (e.g. the Vercel SPA fallback) means no relayer
+    // is configured at this path.
+    throw new Error(
+      'The record relayer is not configured yet (no answer at ' +
+        `${relayerBase()}/record). The signature is still valid — try again once the relayer is deployed.`,
+    );
+  }
+  if (!res.ok) {
+    throw new Error(
+      typeof json.error === 'string'
+        ? json.error
+        : `The relayer refused the record (HTTP ${res.status}).`,
+    );
+  }
+  if (typeof json.txHash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(json.txHash)) {
+    throw new Error(
+      'The relayer answered without a transaction hash. Nothing was recorded.',
+    );
+  }
+  return { txHash: json.txHash };
+}

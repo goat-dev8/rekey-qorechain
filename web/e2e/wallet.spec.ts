@@ -4,6 +4,8 @@ import { POPGATE_ADDRESS, REGISTRY_ADDRESS } from '../src/config';
 
 const SAMPLE_HEX = '0x4fd1348f5156eb49bd5d4511765317677e3795cc';
 const SAMPLE_BECH = 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu';
+const OTHER_BECH = 'qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz';
+const RECORD_TX_HASH = `0x${'cd'.repeat(32)}`;
 
 const IFACE = new ethers.Interface([
   'function pqcKeyStatus(address) returns (bool registered, uint8 algorithmId, bytes pubkey, bool possessionProven)',
@@ -15,9 +17,9 @@ function provenKeyHex(): string {
   return '0x' + 'ab'.repeat(2592);
 }
 
-async function mockChain(page: Page) {
-  const statusEncoded = IFACE.encodeFunctionResult('pqcKeyStatus', [true, 1, provenKeyHex(), true]);
-  const gateEncoded = GATE_IFACE.encodeFunctionResult('isProven', [true]);
+async function mockChain(page: Page, proven: boolean) {
+  const statusEncoded = IFACE.encodeFunctionResult('pqcKeyStatus', [true, 1, provenKeyHex(), proven]);
+  const gateEncoded = GATE_IFACE.encodeFunctionResult('isProven', [proven]);
   const countEncoded = REGISTRY_IFACE.encodeFunctionResult('upgradeCount', [1]);
   await page.route('https://evm-testnet.qore.host/**', async (route) => {
     const body = route.request().postDataJSON() as { method?: string; params?: { to?: string }[] };
@@ -43,147 +45,189 @@ async function mockChain(page: Page) {
   });
 }
 
-/**
- * Fake EIP-6963 wallet. `chainId` is the chain the wallet reports;
- * `switchable` wallets honour wallet_switchEthereumChain by moving to Diana.
- */
-async function injectFakeWallet(page: Page, opts: { rdns: string; name: string; chainId: string; switchable: boolean }) {
-  await page.addInitScript(({ rdns, name, chainId, switchable, sampleHex }) => {
-    let currentChain = chainId;
-    const provider = {
-      request: async ({ method }: { method: string }) => {
-        if (method === 'eth_requestAccounts') return [sampleHex];
-        if (method === 'eth_accounts') return [sampleHex];
-        if (method === 'eth_chainId') return currentChain;
-        if (method === 'wallet_switchEthereumChain') {
-          if (!switchable) {
-            const err = new Error('QoreX refused the request from this site') as Error & { code: number };
-            err.code = 4100;
-            throw err;
-          }
-          currentChain = '0x2648';
-          return null;
-        }
-        throw new Error(`unsupported method ${method}`);
-      },
-    };
-    window.addEventListener('eip6963:requestProvider', () => {
-      window.dispatchEvent(new CustomEvent('eip6963:announceProvider', {
-        detail: { info: { uuid: `fake-${rdns}`, name, icon: '', rdns }, provider },
-      }));
-    });
-  }, { ...opts, sampleHex: SAMPLE_HEX });
+/** Paste an address and read it — the visitor flow, no wallet at all. */
+async function checkAddress(page: Page, address: string) {
+  await page.getByTestId('address-input').fill(address);
+  await page.getByTestId('check-button').click();
+  await expect(page.getByTestId('status-result')).toBeVisible();
 }
 
-test('wallet: QoreX on Diana connects and checks its own address live', async ({ page }) => {
-  await mockChain(page);
-  await injectFakeWallet(page, { rdns: 'network.qore.qorex', name: 'QoreX', chainId: '0x2648', switchable: false });
+/**
+ * Fake QoreX native provider. `sign` controls signArbitrary: 'ok' returns
+ * a 4,627-byte signature, 'refused' throws the documented refusal,
+ * 'absent' leaves the method throwing like a build without it.
+ */
+async function injectFakeQorexNative(
+  page: Page,
+  opts: { bech32?: string; sign?: 'ok' | 'refused' | 'absent'; enableThrows?: number },
+) {
+  const bech32 = opts.bech32 ?? SAMPLE_BECH;
+  await page.addInitScript(({ bech32, sign, enableThrows }) => {
+    (window as unknown as { qorex?: unknown }).qorex = {
+      native: {
+        isQoreX: true,
+        capabilities: ['listAccounts', 'signAndBroadcast'],
+        enable: async () => {
+          if (enableThrows) {
+            const err = new Error('User rejected the request') as Error & { code: number };
+            err.code = enableThrows;
+            throw err;
+          }
+          return null;
+        },
+        getKey: async () => ({ bech32Address: bech32 }),
+        signDirect: async () => {
+          throw new Error('not used here');
+        },
+        signArbitrary: async (_chainId: string, _signer: string, _data: string) => {
+          if (sign === 'refused') throw new Error('QoreX: signArbitrary not yet supported');
+          if (sign === 'ok') return Array.from({ length: 4627 }, () => 0xab);
+          throw new Error('QoreX: signArbitrary not yet supported');
+        },
+      },
+    };
+  }, { bech32, sign: opts.sign ?? 'absent', enableThrows: opts.enableThrows });
+}
+
+test('visitor: paste-only check shows no connect button before or after the check', async ({ page }) => {
+  await mockChain(page, false);
   await page.goto('/app');
 
-  await expect(page.getByTestId('connect-wallet-button')).toBeVisible();
-  await page.getByTestId('connect-wallet-button').click();
+  // No wallet is installed and none is offered as an entry step.
+  await expect(page.getByTestId('connect-wallet-button')).toHaveCount(0);
+  await expect(page.getByTestId('connect-qorex-native-button')).toHaveCount(0);
+  await expect(page.getByTestId('start-here')).toContainText('no wallet needed');
 
-  await expect(page.getByTestId('wallet-connected')).toBeVisible();
-  await expect(page.getByTestId('wallet-name')).toHaveText('QoreX');
-  await expect(page.getByTestId('wallet-address')).toContainText('0x4fd1');
-  await expect(page.getByTestId('wallet-chain')).toContainText('Diana testnet (9800)');
-  // The connected address is checked automatically: live pqcKeyStatus read.
-  await expect(page.getByTestId('status-registered')).toHaveText('true');
-  await expect(page.getByTestId('status-algorithm')).toContainText('1');
-  await expect(page.getByTestId('status-pubkey-len')).toHaveText('2592 bytes');
+  // A legacy address: status reads, verdict is legacy, and there is still
+  // no connect button anywhere — rotation is the CLI's job, not the page's.
+  await checkAddress(page, OTHER_BECH);
+  await expect(page.getByTestId('status-proven')).toHaveText('false');
+  await expect(page.getByTestId('status-verdict')).toContainText('Legacy key');
+  await expect(page.getByTestId('connect-wallet-button')).toHaveCount(0);
+  await expect(page.getByTestId('connect-qorex-native-button')).toHaveCount(0);
+  await expect(page.getByTestId('record-panel')).toHaveCount(0);
+});
+
+test('record: a proven address shows Record it, with QoreX connect only there', async ({ page }) => {
+  await mockChain(page, true);
+  await injectFakeQorexNative(page, { sign: 'ok' });
+  await page.goto('/app');
+
+  await expect(page.getByTestId('connect-wallet-button')).toHaveCount(0);
+  await checkAddress(page, SAMPLE_BECH);
+  await expect(page.getByTestId('status-proven')).toHaveText('true');
+
+  // The connect button appears only now, inside the Record step — and
+  // only the native lane: recording signs, it never pays or broadcasts.
+  const panel = page.getByTestId('record-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel.getByTestId('probe-gated')).toContainText('PROBE-GATED');
+  await expect(panel.getByTestId('record-text')).toContainText('rekey:record|0x4fd1');
+  await expect(panel.getByTestId('connect-wallet-button')).toHaveCount(0);
+  await expect(panel.getByTestId('connect-qorex-native-button')).toBeVisible();
+  await expect(panel.getByTestId('record-button')).toBeDisabled();
+});
+
+test('record: QoreX signs and the relayer returns a tx hash', async ({ page }) => {
+  await mockChain(page, true);
+  await injectFakeQorexNative(page, { sign: 'ok' });
+  await page.route('**/record-relay/record', async (route) => {
+    const body = route.request().postDataJSON() as { data?: string; signature?: string };
+    expect(body.data).toMatch(/^rekey:record\|0x4fd1/);
+    expect(body.signature).toMatch(/^0x(ab)+$/);
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ txHash: RECORD_TX_HASH }) });
+  });
+  await page.goto('/app');
+  await checkAddress(page, SAMPLE_BECH);
+
+  const panel = page.getByTestId('record-panel');
+  await panel.getByTestId('connect-qorex-native-button').click();
+  await expect(panel.getByTestId('wallet-connected')).toBeVisible();
+  await expect(panel.getByTestId('wallet-bech32-address')).toHaveText(SAMPLE_BECH);
+
+  await panel.getByTestId('record-button').click();
+  await expect(panel.getByTestId('record-success')).toContainText('Recorded on chain');
+  await expect(panel.getByTestId('record-success')).toContainText(RECORD_TX_HASH.slice(0, 10));
+});
+
+test('record: a signArbitrary refusal is a PROBE-GATED message, the page keeps working', async ({ page }) => {
+  await mockChain(page, true);
+  await injectFakeQorexNative(page, { sign: 'refused' });
+  await page.goto('/app');
+  await checkAddress(page, SAMPLE_BECH);
+
+  const panel = page.getByTestId('record-panel');
+  await panel.getByTestId('connect-qorex-native-button').click();
+  await expect(panel.getByTestId('wallet-connected')).toBeVisible();
+
+  await panel.getByTestId('record-button').click();
+  await expect(panel.getByTestId('record-error')).toContainText('PROBE-GATED');
+  await expect(panel.getByTestId('record-error')).toContainText('day-1 probe A');
+  // The refusal changes nothing else: the live status is still there.
   await expect(page.getByTestId('status-proven')).toHaveText('true');
   await expect(page.getByTestId('status-verdict')).toContainText('Proven key');
 });
 
-test('wallet: QoreX on mainnet shows in-app testnet instructions, no switch button', async ({ page }) => {
-  await mockChain(page);
-  await injectFakeWallet(page, { rdns: 'network.qore.qorex', name: 'QoreX', chainId: '0x1', switchable: false });
+test('record: a connected wallet for a different address cannot record', async ({ page }) => {
+  await mockChain(page, true);
+  await injectFakeQorexNative(page, { bech32: OTHER_BECH, sign: 'ok' });
   await page.goto('/app');
-  await page.getByTestId('connect-wallet-button').click();
+  await checkAddress(page, SAMPLE_BECH);
 
-  await expect(page.getByTestId('wallet-connected')).toBeVisible();
-  await expect(page.getByTestId('wallet-chain')).toContainText('not Diana (9800)');
-  await expect(page.getByTestId('qorex-testnet-help')).toContainText('Developer mode');
-  await expect(page.getByTestId('switch-to-diana-button')).toHaveCount(0);
+  const panel = page.getByTestId('record-panel');
+  await panel.getByTestId('connect-qorex-native-button').click();
+  await expect(panel.getByTestId('wallet-connected')).toBeVisible();
+  await panel.getByTestId('record-button').click();
+  await expect(panel.getByTestId('record-error')).toContainText('different address');
 });
 
-test('wallet: generic wallet on the wrong chain can switch to Diana', async ({ page }) => {
-  await mockChain(page);
-  await injectFakeWallet(page, { rdns: 'io.generic', name: 'Generic', chainId: '0x1', switchable: true });
-  await page.goto('/app');
-  await page.getByTestId('connect-wallet-button').click();
-
-  await expect(page.getByTestId('wallet-chain')).toContainText('not Diana (9800)');
-  await page.getByTestId('switch-to-diana-button').click();
-  await expect(page.getByTestId('wallet-chain')).toContainText('Diana testnet (9800)');
-});
-
-test('wallet: a remembered QoreX connection comes back without a click', async ({ page }) => {
-  await mockChain(page);
-  await injectFakeWallet(page, { rdns: 'network.qore.qorex', name: 'QoreX', chainId: '0x2648', switchable: false });
-  await page.addInitScript(() => {
-    window.localStorage.setItem('rekey-wallet-connection', JSON.stringify({ kind: 'qorex-evm', address: '0x4fd1348f5156eb49bd5d4511765317677e3795cc' }));
-  });
-  await page.goto('/app');
-
-  // Judge fast path: the one-minute guide is visible on first paint.
-  await expect(page.getByTestId('start-here')).toContainText('One minute');
-  // No click: the stored connection reconnects silently via eth_accounts.
-  await expect(page.getByTestId('wallet-connected')).toBeVisible();
-  await expect(page.getByTestId('wallet-address')).toContainText('0x4fd1');
-  await expect(page.getByTestId('status-registered')).toHaveText('true');
-});
-
-test('wallet: closing the wallet says so in plain words, nothing changed', async ({ page }) => {
-  await mockChain(page);
-  await page.addInitScript(() => {
+test('record: a generic EVM wallet offers no connect button in the Record step', async ({ page }) => {
+  await mockChain(page, true);
+  await page.addInitScript(({ sampleHex }) => {
     const provider = {
       request: async ({ method }: { method: string }) => {
-        if (method === 'eth_requestAccounts') {
-          const err = new Error('User rejected the request') as Error & { code: number };
-          err.code = 4001;
-          throw err;
-        }
+        if (method === 'eth_requestAccounts') return [sampleHex];
+        if (method === 'eth_accounts') return [sampleHex];
         if (method === 'eth_chainId') return '0x2648';
         throw new Error(`unsupported method ${method}`);
       },
     };
     window.addEventListener('eip6963:requestProvider', () => {
       window.dispatchEvent(new CustomEvent('eip6963:announceProvider', {
-        detail: { info: { uuid: 'fake-reject', name: 'QoreX', icon: '', rdns: 'network.qore.qorex' }, provider },
+        detail: { info: { uuid: 'fake-generic', name: 'Generic', icon: '', rdns: 'io.generic' }, provider },
       }));
     });
-  });
+  }, { sampleHex: SAMPLE_HEX });
   await page.goto('/app');
-  await page.getByTestId('connect-wallet-button').click();
+  await checkAddress(page, SAMPLE_BECH);
 
-  await expect(page.getByTestId('wallet-error')).toHaveText('You closed the wallet without connecting. Nothing changed.');
-  await expect(page.getByTestId('wallet-connected')).toHaveCount(0);
+  const panel = page.getByTestId('record-panel');
+  await expect(panel.getByTestId('connect-wallet-button')).toHaveCount(0);
+  await expect(panel.getByTestId('connect-qorex-native-button')).toBeVisible();
 });
 
-test('wallet: native lane connects the qor1 address via getQorexNative', async ({ page }) => {
-  await mockChain(page);
-  await page.addInitScript(({ sampleBech }) => {
-    (window as unknown as { qorex?: unknown }).qorex = {
-      native: {
-        isQoreX: true,
-        capabilities: ['listAccounts'],
-        enable: async () => null,
-        getKey: async () => ({ bech32Address: sampleBech }),
-        signDirect: async () => {
-          throw new Error('not used here');
-        },
-      },
-    };
-  }, { sampleBech: SAMPLE_BECH });
+test('record: a remembered QoreX native connection comes back without a click', async ({ page }) => {
+  await mockChain(page, true);
+  await injectFakeQorexNative(page, { sign: 'ok' });
+  await page.addInitScript(({ sampleHex }) => {
+    window.localStorage.setItem('rekey-wallet-connection', JSON.stringify({ kind: 'qorex-native', address: sampleHex }));
+  }, { sampleHex: SAMPLE_HEX });
   await page.goto('/app');
-  await page.getByTestId('connect-qorex-native-button').click();
+  await checkAddress(page, SAMPLE_BECH);
 
-  await expect(page.getByTestId('wallet-connected')).toBeVisible();
-  await expect(page.getByTestId('wallet-name')).toHaveText('QoreX');
-  await expect(page.getByTestId('wallet-bech32-address')).toHaveText(SAMPLE_BECH);
-  await expect(page.getByTestId('wallet-chain')).toContainText('qorechain-diana');
-  // The qor1 address maps to the same 0x address the status check reads.
-  await expect(page.getByTestId('status-registered')).toHaveText('true');
-  await expect(page.getByTestId('status-verdict')).toContainText('Proven key');
+  const panel = page.getByTestId('record-panel');
+  await expect(panel.getByTestId('wallet-connected')).toBeVisible();
+  await expect(panel.getByTestId('wallet-bech32-address')).toHaveText(SAMPLE_BECH);
+});
+
+test('record: closing the wallet says so in plain words, nothing changed', async ({ page }) => {
+  await mockChain(page, true);
+  await injectFakeQorexNative(page, { enableThrows: 4001 });
+  await page.goto('/app');
+  await checkAddress(page, SAMPLE_BECH);
+
+  const panel = page.getByTestId('record-panel');
+  await panel.getByTestId('connect-qorex-native-button').click();
+  await expect(panel.getByTestId('wallet-error')).toHaveText('You closed the wallet without connecting. Nothing changed.');
+  await expect(panel.getByTestId('wallet-connected')).toHaveCount(0);
 });

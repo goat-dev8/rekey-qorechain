@@ -302,3 +302,33 @@ export async function readConnectedAccounts(provider: Eip1193Provider): Promise<
   if (!Array.isArray(accounts)) return [];
   return accounts.filter((a): a is string => typeof a === 'string');
 }
+
+/**
+ * Ask QoreX to sign arbitrary bytes with the account's ML-DSA-87 key
+ * (Pattern A). QoreX signs `"qorechain-msg-v1|<chainId>|" + data`.
+ *
+ * The installed @qorechain/qorex-types@0.1.0 declares this as
+ * `Promise<never>` — "present but refused in current builds: rejects with
+ * 'QoreX: signArbitrary not yet supported' before any prompt" — so the
+ * call goes through a cast and the caller must translate a refusal with
+ * `translateSignArbitraryError` (lib/record.ts): refusal is a human
+ * message, never a crash, and the step stays PROBE-GATED until day-1
+ * probe A passes live. The return shape is normalised by the caller
+ * with `signatureToHex`.
+ */
+export async function requestSignArbitrary(
+  native: Pick<QorexNativeProvider, 'signArbitrary'>,
+  signerBech32: string,
+  data: string,
+): Promise<unknown> {
+  const sign = (
+    native as unknown as {
+      signArbitrary: (
+        chainId: string,
+        signer: string,
+        data: string,
+      ) => Promise<unknown>;
+    }
+  ).signArbitrary.bind(native);
+  return sign(QORECHAIN_TESTNET_CHAIN_ID, signerBech32, data);
+}

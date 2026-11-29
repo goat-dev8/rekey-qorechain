@@ -34,6 +34,17 @@ interface WalletConnectProps {
   /** Called with the connected address so /app can check that address. */
   onConnected?: (address: string) => void;
   onDisconnected?: () => void;
+  /**
+   * Record mode: the connect UI lives ONLY in the "Record it" step, for
+   * the owner, after a proven status. The EVM lane is hidden — recording
+   * signs with the native lane only — and the note says so. The visitor
+   * check (paste an address) never mounts this component at all.
+   */
+  recordMode?: boolean;
+  /** Called with the native provider when the native lane connects. */
+  onNativeProvider?: (native: QorexNativeProvider | null) => void;
+  /** Called with the qor1 address when the native lane connects. */
+  onBech32Connected?: (bech32: string | null) => void;
 }
 
 type Phase = 'idle' | 'connecting' | 'connected' | 'reconnecting';
@@ -41,9 +52,12 @@ type Phase = 'idle' | 'connecting' | 'connected' | 'reconnecting';
 /**
  * Connect wallet (read-only). QoreX is discovered via EIP-6963
  * (rdns network.qore.qorex); it never sets window.ethereum. After connecting
- * the site shows the address, the wallet name and the chain, and reads
- * pqcKeyStatus live for the connected address via StatusCheck — it never
+ * the site shows the address, the wallet name and the chain. It never
  * manages keys: register / migrate / rotate are refused from any website.
+ *
+ * In record mode (`recordMode`, used only by RecordPanel) the EVM lane is
+ * hidden: the owner connects the native lane to sign the record text.
+ * The visitor check (paste an address) never mounts this component.
  *
  * Two lanes: the EVM lane (EIP-6963 / window.qorex.evm) and the native lane
  * (window.qorex.native via the official helper, qorechain-diana). The
@@ -52,7 +66,7 @@ type Phase = 'idle' | 'connecting' | 'connected' | 'reconnecting';
  * on load — no prompt — and the address is re-read when the tab regains
  * focus, so a rotation done in QoreX shows up without a reload.
  */
-export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProps) {
+export function WalletConnect({ onConnected, onDisconnected, recordMode = false, onNativeProvider, onBech32Connected }: WalletConnectProps) {
   const [announcements, setAnnouncements] = useState<ProviderAnnouncement[]>([]);
   const [phase, setPhase] = useState<Phase>('idle');
   const [address, setAddress] = useState<string | null>(null);
@@ -66,6 +80,10 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
   const nativeRef = useRef<QorexNativeProvider | null>(null);
   const onConnectedRef = useRef(onConnected);
   onConnectedRef.current = onConnected;
+  const onNativeProviderRef = useRef(onNativeProvider);
+  onNativeProviderRef.current = onNativeProvider;
+  const onBech32ConnectedRef = useRef(onBech32Connected);
+  onBech32ConnectedRef.current = onBech32Connected;
   const reconnectedRef = useRef(false);
 
   // Keep collecting EIP-6963 announcements (late ones included).
@@ -114,6 +132,8 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
       setPhase('connected');
       setError(null);
       onConnectedRef.current?.(next.address);
+      if (next.native) onNativeProviderRef.current?.(next.native);
+      if (next.bech32) onBech32ConnectedRef.current?.(next.bech32);
     },
     [],
   );
@@ -190,6 +210,13 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
     reconnectedRef.current = true;
     const stored = readStoredConnection(window.localStorage);
     if (!stored) return;
+    // Record mode signs with the native lane only: a remembered EVM
+    // connection is not a signing connection, so it stays forgotten here
+    // instead of showing "connected" with signing disabled.
+    if (recordMode && stored.kind !== 'qorex-native') {
+      setPhase('idle');
+      return;
+    }
     setPhase('reconnecting');
     (async () => {
       try {
@@ -327,6 +354,8 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
     setError(null);
     setPhase('idle');
     clearStoredConnection(window.localStorage);
+    onNativeProviderRef.current?.(null);
+    onBech32ConnectedRef.current?.(null);
     onDisconnected?.();
   }, [onDisconnected]);
 
@@ -339,15 +368,17 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
       {phase !== 'connected' && (
         <>
           <div className="rk-wallet__buttons">
-            <button
-              type="button"
-              className="rk-btn rk-btn--primary"
-              data-testid="connect-wallet-button"
-              onClick={connectEvm}
-              disabled={busy}
-            >
-              <span>{phase === 'connecting' ? 'Waiting for the wallet…' : phase === 'reconnecting' ? 'Reconnecting…' : 'Connect QoreX'}</span>
-            </button>
+            {!recordMode && (
+              <button
+                type="button"
+                className="rk-btn rk-btn--primary"
+                data-testid="connect-wallet-button"
+                onClick={connectEvm}
+                disabled={busy}
+              >
+                <span>{phase === 'connecting' ? 'Waiting for the wallet…' : phase === 'reconnecting' ? 'Reconnecting…' : 'Connect QoreX'}</span>
+              </button>
+            )}
             <button
               type="button"
               className="rk-btn"
@@ -355,16 +386,27 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
               onClick={connectNative}
               disabled={busy}
             >
-              <span>Connect QoreX (native lane)</span>
+              <span>{recordMode ? 'Connect QoreX to record' : 'Connect QoreX (native lane)'}</span>
             </button>
           </div>
           <p className="rk-wallet__note">
-            Connect QoreX (or another EVM wallet) to check your own address. This site only
-            reads your key status from the chain — it never asks for a secret and it cannot
-            register, migrate or rotate a key. Key management happens in QoreX itself or
-            via the CLI. The native lane connects the qor1 address instead; the EVM lane
-            connects the 0x address. A remembered connection comes back on its own next
-            visit, without asking again.
+            {recordMode ? (
+              <>
+                QoreX connects here only to sign the record text with your
+                post-quantum key. The site only reads your key status from
+                the chain — it never asks for a secret and it cannot
+                register, migrate or rotate a key.
+              </>
+            ) : (
+              <>
+                Connect QoreX (or another EVM wallet) to check your own address. This site only
+                reads your key status from the chain — it never asks for a secret and it cannot
+                register, migrate or rotate a key. Key management happens in QoreX itself or
+                via the CLI. The native lane connects the qor1 address instead; the EVM lane
+                connects the 0x address. A remembered connection comes back on its own next
+                visit, without asking again.
+              </>
+            )}
           </p>
         </>
       )}

@@ -6,13 +6,11 @@ import { readUpgradeCount } from '../lib/chain';
 import { Tag } from '../components/bits';
 import { Nav } from '../components/Nav';
 import { StatusCheck, UpgradePanel } from '../components/StatusCheck';
-import { WalletConnect } from '../components/WalletConnect';
 import { Footer } from '../components/Closing';
 
 export function AppPage() {
   const { address } = useParams();
   const [dismissed, setDismissed] = useState(false);
-  const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
   const countQ = useQuery({ queryKey: ['upgradeCount'], queryFn: readUpgradeCount, staleTime: 30_000, retry: 1 });
   const count = countQ.data ?? null;
 
@@ -30,19 +28,17 @@ export function AppPage() {
 
           {!dismissed && (
             <div className="rk-starthere" data-testid="start-here">
-              <p><strong>One minute, start to finish</strong></p>
+              <p><strong>One minute, start to finish — no wallet needed</strong></p>
               <ol>
-                <li>1. Connect QoreX (EVM or native lane). No secret ever leaves your device.</li>
+                <li>1. Paste an address. No wallet, no secret — the check is one public read from the chain.</li>
                 <li>2. Read your live key status below — registered, algorithm, key length, possession proven. That is the whole check.</li>
-                <li>3. Know your next step: proven means done; anything else means rotate in QoreX or the CLI — this page never asks for a secret.</li>
+                <li>3. Know your next step: proven means done (and, if it is your account, “Record it” below); anything else means rotate with the CLI — this page never asks for a secret, and QoreX connects only in the “Record it” step, for the owner.</li>
               </ol>
               <button type="button" className="rk-linklike" onClick={() => setDismissed(true)}>Dismiss</button>
             </div>
           )}
 
-          <WalletConnect onConnected={setConnectedAddress} onDisconnected={() => setConnectedAddress(null)} />
-
-          <StatusCheck initialAddress={address ?? ''} connectedAddress={connectedAddress ?? ''} />
+          <StatusCheck initialAddress={address ?? ''} />
 
           <section className="rk-app__counter" aria-label="Registry counter">
             <h2>Accounts upgraded</h2>
@@ -94,7 +90,7 @@ export function AppPage() {
             </details>
             <details>
               <summary>Can someone fake the counter?</summary>
-              <p>No. The registry reads pqcKeyStatus itself and counts only registered ML-DSA-87 keys with possessionProven true and a 2,592-byte public key. Self-report is impossible by design.</p>
+              <p>No. The unsigned record reads pqcKeyStatus itself and counts only registered ML-DSA-87 keys with possessionProven true and a 2,592-byte public key. The signed record additionally requires the current key itself to have signed the record text — verified on chain with pqcVerify. Self-report is impossible by design, on either path.</p>
             </details>
             <details>
               <summary>Is this mainnet?</summary>

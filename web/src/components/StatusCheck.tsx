@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { EXPLORER_TX, GATE_REJECT_REASON, KEY_BYTES_LEN, ROTATION_GAS_USED, ROTATION_HEIGHT, ROTATION_TX, SAMPLE_BECH32 } from '../config';
 import { addressSchema, hexToBech32, toHexAddress } from '../lib/address';
 import { readAccountExtras, readBlockNumber, readKeyStatus, readPopGate } from '../lib/chain';
 import snapshot from '../data/snapshot.json';
 import { Tag } from './bits';
+import { RecordPanel } from './RecordPanel';
 
 // Snapshot typing (committed fallback — never 0/NaN while the API is cold).
 const SNAP = snapshot as unknown as {
@@ -15,21 +16,13 @@ const SNAP = snapshot as unknown as {
 /**
  * The status check. Reads pqcKeyStatus live from evm-testnet, REST extras
  * through /rest/*, and the PopGate demo. No key input anywhere in this
- * component — only an address.
+ * component — only an address. No wallet is needed: a visitor pastes an
+ * address and reads. The QoreX connect lives only in RecordPanel, shown
+ * below for a LIVE proven status, for the owner to record the upgrade.
  */
-export function StatusCheck({ initialAddress = '', compact = false, connectedAddress = '' }: { initialAddress?: string; compact?: boolean; connectedAddress?: string }) {
+export function StatusCheck({ initialAddress = '', compact = false }: { initialAddress?: string; compact?: boolean }) {
   const [input, setInput] = useState(initialAddress);
   const [submitted, setSubmitted] = useState(initialAddress);
-  // A connected wallet address checks itself: connecting is "Check my
-  // address" — the live pqcKeyStatus read below runs for that address.
-  useEffect(() => {
-    if (connectedAddress && connectedAddress !== submitted) {
-      setInput(connectedAddress);
-      setSubmitted(connectedAddress);
-    }
-    // Only re-run when the connected address itself changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connectedAddress]);
   const parsed = addressSchema.safeParse(submitted.trim());
   const valid = parsed.success;
   const hex = valid ? toHexAddress(submitted.trim()) : null;
@@ -178,6 +171,13 @@ export function StatusCheck({ initialAddress = '', compact = false, connectedAdd
                   <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">tx {ROTATION_TX.slice(0, 8)}…{ROTATION_TX.slice(-6)}</a>, height {ROTATION_HEIGHT.toLocaleString('en-US')}, gas {ROTATION_GAS_USED.toLocaleString('en-US')}.
                 </p>
               )}
+
+              {/* "Record it" — owner only, LIVE proven status only. The
+                  snapshot fallback key is zeros, not a real key, so no
+                  record panel is ever shown for it. */}
+              {!compact && proven === true && source === 'live' && hex && bech32 && (
+                <RecordPanel hexAddress={hex} bech32Address={bech32} pubkey={shown.pubkey} />
+              )}
             </>
           )}
         </div>
@@ -200,13 +200,15 @@ export function UpgradePanel() {
         <li>
           <strong>In QoreX:</strong> open QoreX&rsquo;s own key screen and rotate the
           key there. A website cannot deep-link into it, and QoreX refuses key
-          management from a website.
+          management from a website. Whether QoreX has such a rotate screen
+          is <strong>unconfirmed</strong> — no probe has checked it; do not
+          assume it exists.
         </li>
         <li>
           <strong>Or with the companion CLI</strong> (local, your device only):
-          <pre className="rk-code">{`rekey status <address>\nrekey upgrade <address> --old-key ./old-key.json --new-key-out ./new-key.json`}</pre>
+          <pre className="rk-code">{`npx @qorechain/rekey-cli --address qor1…\nrekey upgrade <address> --old-key ./old-key.json --new-key-out ./new-key.json`}</pre>
           The CLI writes the new secret to a 0600 file before sending anything,
-          and prints the rotation tx hash.
+          and prints the rotation tx hash. It never sends a secret anywhere.
         </li>
       </ol>
       <p className="rk-warn" role="note">

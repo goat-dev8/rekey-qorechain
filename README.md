@@ -269,15 +269,13 @@ field anywhere.
 
 ## Screenshots
 
-Captured 29 Nov 2026 from the **local preview build** (`npm run build` +
-`vite preview`, commit `ecda273`) at desktop 1920 and mobile 390 — no
-wallet connected, no transaction approved. The live site itself returns
-HTTP 200, but this VM's headless Chromium cannot reach external HTTPS
-(the egress proxy refuses its CONNECT tunnels, while `curl` succeeds),
-so the captures show the page's labelled snapshot fallback where a live
-read failed ("Recorded snapshot" / "Live read failed on this visit") —
-which is itself the fallback working as designed. Live-site screenshots
-will be retaken in the final verification round.
+Captured 29 Nov 2026 ~23:23 EET from the **live site**
+(`https://rekey-app.vercel.app`) — no wallet connected, no transaction
+approved. The registry counter reads LIVE from RekeyRegistry on chain
+(3 accounts upgraded at capture, Diana block 10,990,972), and the /app
+check reads the sample account's key status live from evm-testnet.
+Re-capture: `node web/shot-live.mjs` (Chrome-for-Testing over CDP :9226,
+with live gates that fail the run if a read falls back to the snapshot).
 
 ![Landing, desktop 1920](docs/screenshots/landing-1920.png)
 *Landing, desktop 1920 — hero rotation diagram, 17-of-190 sample, dark
@@ -287,9 +285,8 @@ stage, proof wall, checklist and receipt.*
 *Landing, mobile 390 — same page, no horizontal overflow.*
 
 ![Check an address, desktop 1920](docs/screenshots/app-1920.png)
-*`/app`, desktop 1920 — paste-only check, no wallet on entry; counter
-shown as a labelled snapshot because the live read failed in this VM's
-Chromium.*
+*`/app`, desktop 1920 — paste-only check, no wallet on entry; the counter
+below reads live from the chain (3 accounts upgraded at capture).*
 
 ![Check an address, mobile 390](docs/screenshots/app-390.png)
 *`/app`, mobile 390.*

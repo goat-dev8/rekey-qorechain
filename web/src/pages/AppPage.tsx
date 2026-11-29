@@ -1,18 +1,25 @@
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { SNAPSHOT_CAPTURED_AT, SNAPSHOT_COUNT } from '../config';
-import { readUpgradeCount } from '../lib/chain';
-import { Tag } from '../components/bits';
 import { Nav } from '../components/Nav';
 import { StatusCheck, UpgradePanel } from '../components/StatusCheck';
+import { FlowStepper, computeFlowSteps, type FlowInput } from '../components/flow';
+import { ProofBand } from '../components/ProofBand';
 import { Footer } from '../components/Closing';
 
 export function AppPage() {
   const { address } = useParams();
   const [dismissed, setDismissed] = useState(false);
-  const countQ = useQuery({ queryKey: ['upgradeCount'], queryFn: readUpgradeCount, staleTime: 30_000, retry: 1 });
-  const count = countQ.data ?? null;
+  const [flow, setFlow] = useState<FlowInput>({ checked: false, reading: false, proven: null, hasStatus: false });
+  const flowRef = useRef(flow);
+  // The check card reports its real state; the guard keeps the stepper
+  // from re-rendering the page on every identical report.
+  const onFlowState = useCallback((next: FlowInput) => {
+    const prev = flowRef.current;
+    if (prev.checked === next.checked && prev.reading === next.reading && prev.proven === next.proven && prev.hasStatus === next.hasStatus) return;
+    flowRef.current = next;
+    setFlow(next);
+  }, []);
+  const steps = computeFlowSteps(flow);
 
   return (
     <>
@@ -25,52 +32,21 @@ export function AppPage() {
             One chain read: registered, algorithm, key length, possession proven.
           </p>
 
+          <FlowStepper steps={steps} />
+
           {!dismissed && (
             <div className="rk-starthere" data-testid="start-here">
-              <p><strong>One minute, start to finish — no wallet needed</strong></p>
-              <ol>
-                <li>Paste an address — no wallet, no secret.</li>
-                <li>Read the key status below.</li>
-                <li>Proven? Done — record it below if it is yours. Anything else? Rotate with the CLI.</li>
-              </ol>
+              <p><strong>One minute, start to finish — no wallet needed.</strong>{' '}
+                Paste an address, read the key, rotate only if it is legacy.</p>
               <button type="button" className="rk-linklike" onClick={() => setDismissed(true)}>Dismiss</button>
             </div>
           )}
 
-          <StatusCheck initialAddress={address ?? ''} />
+          <StatusCheck initialAddress={address ?? ''} onFlowState={onFlowState} />
 
-          <section className="rk-app__counter" aria-label="Registry counter">
-            <div className="rk-app__counter-head">
-              <h2>Accounts upgraded</h2>
-              {countQ.isPending ? null
-                : count !== null
-                  ? <Tag kind="LIVE" title="Read from RekeyRegistry on chain" />
-                  : <Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} />}
-            </div>
-            {countQ.isPending ? (
-              <>
-                <p className="rk-app__counter-num" data-testid="registry-counter">Reading…</p>
-                <p>Distinct accounts recorded as upgraded.</p>
-              </>
-            ) : count !== null ? (
-              <>
-                <p className="rk-app__counter-num" data-testid="registry-counter">
-                  {count.toLocaleString('en-US')}
-                </p>
-                <p>Distinct accounts recorded as upgraded.</p>
-              </>
-            ) : (
-              <>
-                <p className="rk-app__counter-num" data-testid="registry-counter">
-                  {SNAPSHOT_COUNT.toLocaleString('en-US')}
-                </p>
-                <p>Distinct accounts recorded as upgraded.</p>
-                <p className="rk-note">The live counter could not be read on this visit — snapshot value, labelled.</p>
-              </>
-            )}
-          </section>
+          <ProofBand />
 
-          <section aria-label="How to upgrade">
+          <section id="rotate" className="rk-app__rotate" aria-label="How to upgrade">
             <h2 className="rk-h2">How to upgrade</h2>
             <UpgradePanel />
           </section>

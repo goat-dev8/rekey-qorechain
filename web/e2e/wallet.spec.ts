@@ -1,11 +1,29 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ethers } from 'ethers';
+import { mldsa87 } from '@qorechain/pqc';
 import { POPGATE_ADDRESS, REGISTRY_ADDRESS } from '../src/config';
+import { buildRecordText, prefixedRecordBytes, pubkeyHashOf } from '../src/lib/record';
 
 const SAMPLE_HEX = '0x4fd1348f5156eb49bd5d4511765317677e3795cc';
 const SAMPLE_BECH = 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu';
 const OTHER_BECH = 'qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz';
 const RECORD_TX_HASH = `0x${'cd'.repeat(32)}`;
+
+/**
+ * A real ML-DSA-87 keypair generated in memory for this run only (never
+ * committed, never a real key). The mocked chain returns its public key
+ * as the proven key, and the fake QoreX signs the record text with it
+ * for real — so the page's client-side verify gate (added after these
+ * tests were written) sees a signature that genuinely verifies, and the
+ * record flow reaches the relayer mock. The old all-0xab stub signature
+ * could never verify against any key, so the two sign-and-record tests
+ * failed on main even before this dashboard rebuild.
+ */
+const RECORD_KEYS = mldsa87.keygen();
+const RECORD_TEXT = buildRecordText(SAMPLE_HEX, pubkeyHashOf(RECORD_KEYS.publicKey));
+const RECORD_SIG_B64 = Buffer.from(
+  mldsa87.sign(RECORD_KEYS.secretKey, prefixedRecordBytes(RECORD_TEXT)),
+).toString('base64');
 
 const IFACE = new ethers.Interface([
   'function pqcKeyStatus(address) returns (bool registered, uint8 algorithmId, bytes pubkey, bool possessionProven)',
@@ -14,7 +32,7 @@ const GATE_IFACE = new ethers.Interface(['function isProven(address) returns (bo
 const REGISTRY_IFACE = new ethers.Interface(['function upgradeCount() returns (uint256)']);
 
 function provenKeyHex(): string {
-  return '0x' + 'ab'.repeat(2592);
+  return `0x${Buffer.from(RECORD_KEYS.publicKey).toString('hex')}`;
 }
 
 async function mockChain(page: Page, proven: boolean) {
@@ -66,7 +84,7 @@ async function injectFakeQorexNative(
 ) {
   const bech32 = opts.bech32 ?? SAMPLE_BECH;
   const algo = opts.algo ?? 'secp256k1';
-  await page.addInitScript(({ bech32, algo, sign, enableThrows }) => {
+  await page.addInitScript(({ bech32, algo, sign, enableThrows, sigB64 }) => {
     (window as unknown as { qorex?: unknown }).qorex = {
       native: {
         isQoreX: true,
@@ -92,7 +110,7 @@ async function injectFakeQorexNative(
             return {
               signatureType: 'ml-dsa-87-hybrid',
               classical: { keyType: 'secp256k1', publicKey: 'A+5OY0zE7YPYjAF7utO6ZbvPgqL8Dri+yb9ssI2qxdgB', signature: toB64(64, 0xcd) },
-              pq: { algorithmId: 1, signature: toB64(4627, 0xab) },
+              pq: { algorithmId: 1, signature: sigB64 },
               pub_key: { type: 'tendermint/PubKeySecp256k1', value: 'abc' },
               signature: toB64(64, 0xcd),
             };
@@ -101,7 +119,7 @@ async function injectFakeQorexNative(
         },
       },
     };
-  }, { bech32, algo, sign: opts.sign ?? 'absent', enableThrows: opts.enableThrows });
+  }, { bech32, algo, sign: opts.sign ?? 'absent', enableThrows: opts.enableThrows, sigB64: RECORD_SIG_B64 });
 }
 
 test('visitor: paste-only check shows no connect button before or after the check', async ({ page }) => {
@@ -149,7 +167,9 @@ test('record: QoreX signs and the relayer returns a tx hash', async ({ page }) =
   await page.route('**/record-relay/record', async (route) => {
     const body = route.request().postDataJSON() as { data?: string; signature?: string };
     expect(body.data).toMatch(/^rekey:record\|0x4fd1/);
-    expect(body.signature).toMatch(/^0x(ab)+$/);
+    // A real 4,627-byte ML-DSA-87 signature: 9,254 hex chars, not the
+    // old all-0xab stub.
+    expect(body.signature).toMatch(/^0x[0-9a-f]{9254}$/);
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ txHash: RECORD_TX_HASH }) });
   });
   await page.goto('/app');
@@ -193,7 +213,7 @@ test('record: a coin-60 (Ethereum) QoreX account records through its hybrid sign
   await page.route('**/record-relay/record', async (route) => {
     const body = route.request().postDataJSON() as { data?: string; signature?: string };
     expect(body.data).toMatch(/^rekey:record\|0x4fd1/);
-    expect(body.signature).toMatch(/^0x(ab)+$/);
+    expect(body.signature).toMatch(/^0x[0-9a-f]{9254}$/);
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ txHash: RECORD_TX_HASH }) });
   });
   await page.goto('/app');

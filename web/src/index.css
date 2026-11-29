@@ -313,13 +313,82 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-app { padding: 48px 0 60px; }
 .rk-app__back { font-size: 15px; }
 .rk-app__back a { text-decoration: none; font-weight: 600; }
-.rk-starthere { background: var(--rk-surface); border: 1px solid var(--rk-brass); border-radius: 14px; padding: 20px 24px; margin: 28px 0 8px; }
-.rk-starthere ol { margin: 8px 0; padding-left: 20px; line-height: 1.9; }
-.rk-app__counter { margin: 48px 0; border-top: 1px solid var(--rk-line); padding-top: 28px; }
-.rk-app__counter-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.rk-app__counter h2 { font-size: 22px; margin: 0 0 6px; }
-.rk-app__counter-num { font-size: clamp(48px, 6vw, 72px); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0 0 10px; line-height: 1; }
+/* Start-here strip: one line now — the flow stepper above already shows
+   the three steps, so this keeps only the "no wallet needed" promise
+   and the dismiss. */
+.rk-starthere { background: var(--rk-surface); border: 1px solid var(--rk-brass); border-radius: 14px; padding: 14px 20px; margin: 24px 0 8px; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.rk-starthere p { margin: 0; }
+.rk-app__rotate { margin-top: 56px; }
 .rk-faq { margin-top: 56px; }
+
+/* Flow stepper — the visitor's path, with real states. A brass key above
+   the steps turns 0° → 90° as the leading run of done steps grows; the
+   connector line behind the nodes fills brass across the same run. The
+   current node pulses (live only, never under reduced motion). */
+.rk-flow { margin: 36px 0 8px; }
+.rk-flow__head { display: flex; align-items: center; gap: 16px; }
+.rk-flow__key { width: 72px; height: auto; flex: none; color: var(--rk-brass); transition: transform 0.8s var(--rk-ease); }
+.rk-flow__status { font-size: 15px; font-weight: 600; margin: 0; }
+.rk-flow__trackwrap { position: relative; }
+.rk-flow__track { position: absolute; top: 38px; left: 12.5%; right: 12.5%; height: 2px; background: var(--rk-line); z-index: 0; }
+.rk-flow__fill { display: block; height: 100%; background: var(--rk-brass); transition: width 0.8s var(--rk-ease); }
+.rk-flow__list { list-style: none; margin: 0; padding: 16px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; position: relative; }
+.rk-flow__item { position: relative; z-index: 1; min-width: 0; }
+.rk-flow__link { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; text-decoration: none; min-height: 44px; padding: 2px; border-radius: 12px; }
+.rk-flow__link:hover .rk-flow__title { text-decoration: underline; text-underline-offset: 2px; }
+.rk-flow__node { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--rk-mono); font-size: 16px; font-weight: 700; background: var(--rk-ground); border: 2px solid var(--rk-line); color: var(--rk-ink-soft); flex: none; }
+.rk-flow__node--done { background: var(--rk-brass); border-color: var(--rk-brass); color: var(--rk-ground); }
+.rk-flow__node--current { border-color: var(--rk-brass); color: var(--rk-brass-deep); background: var(--rk-surface); animation: rk-flow-pulse 1.6s ease-in-out infinite; }
+@keyframes rk-flow-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(183, 121, 31, 0.45); } 50% { box-shadow: 0 0 0 8px rgba(183, 121, 31, 0); } }
+.rk-flow__text { min-width: 0; }
+.rk-flow__title { display: block; font-size: 16px; font-weight: 700; }
+.rk-flow__sub { display: block; font-size: 14px; color: var(--rk-ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
+
+/* Verdict band — the key mark beside the verdict sentence: whole and
+   brass when proven, grey and split when legacy. */
+.rk-status__verdict-band { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 16px 0 4px; }
+.rk-status__verdict-band .rk-status__verdict { margin: 0; }
+.rk-keymark { width: 96px; height: auto; flex: none; }
+.rk-keymark--proven { color: var(--rk-brass); }
+.rk-keymark--legacy { color: #8a8578; }
+
+/* Proof band — the dark stage of /app: live counters, then the three
+   recorded transactions as copyable chips. */
+.rk-proofband { background: var(--rk-dark); color: var(--rk-ground); border-radius: var(--rk-card-radius); padding: clamp(28px, 4vw, 44px); margin: 48px 0; }
+.rk-proofband__lede { color: rgba(245, 241, 230, 0.75); font-size: 17px; max-width: 62ch; margin: 0 0 28px; }
+.rk-proofband__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.rk-proofband__stat { min-width: 0; }
+.rk-proofband__k { font-size: 15px; font-weight: 700; margin: 0 0 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rk-proofband__num { font-size: clamp(40px, 4.5vw, 56px); font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin: 0 0 8px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rk-proofband__sub { font-size: 14px; color: rgba(245, 241, 230, 0.7); margin: 0; }
+.rk-proofband__txs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
+.rk-txchip { background: rgba(245, 241, 230, 0.06); border: 1px solid rgba(245, 241, 230, 0.18); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+.rk-txchip__label { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+.rk-txchip__hash { font-family: var(--rk-mono); font-size: 16px; margin: 0 0 6px; overflow-wrap: anywhere; }
+.rk-txchip__hash a { color: var(--rk-brass-soft); font-weight: 600; }
+.rk-txchip__meta { font-size: 13px; color: rgba(245, 241, 230, 0.7); margin: 0 0 12px; font-family: var(--rk-mono); overflow-wrap: anywhere; }
+.rk-txchip__copy { background: none; border: 1px solid rgba(245, 241, 230, 0.4); color: var(--rk-ground); border-radius: 999px; padding: 8px 14px; min-height: 44px; font: inherit; font-size: 14px; cursor: pointer; }
+.rk-txchip__copy:hover { border-color: var(--rk-ground); }
+.rk-proofband__foot { font-size: 14px; color: rgba(245, 241, 230, 0.7); margin: 28px 0 0; overflow-wrap: anywhere; }
+
+/* Upgrade panel — the two ways to rotate sit side by side on desktop,
+   one card each; the warning stays full-width below them. */
+@media (min-width: 900px) {
+  .rk-upgrade ol { grid-template-columns: 1fr 1fr; padding-left: 0; gap: 16px; }
+  .rk-upgrade ol > li { background: var(--rk-surface); border: 1px solid var(--rk-line); border-radius: 14px; padding: 20px; }
+}
+
+/* Flow + proof band stack below 900px: the stepper becomes rows, the
+   connector line hides (the numbered nodes carry the order alone). */
+@media (max-width: 900px) {
+  .rk-flow__track { display: none; }
+  .rk-flow__list { grid-template-columns: 1fr; gap: 4px; }
+  .rk-flow__link { flex-direction: row; align-items: flex-start; text-align: left; gap: 14px; }
+  .rk-proofband__stats { grid-template-columns: 1fr; gap: 28px; }
+  .rk-proofband__txs { grid-template-columns: 1fr; }
+}
+
+/* FAQ — the sceptic's questions, single-column accordion. */
 .rk-faq details { border-top: 1px solid var(--rk-line); padding: 18px 0; }
 .rk-faq summary { font-size: 18px; font-weight: 700; cursor: pointer; }
 .rk-faq p { color: var(--rk-ink-soft); max-width: 62ch; }
@@ -378,4 +447,6 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
   .rk-dot { animation: none; }
   .rk-btn::before, .rk-btn__arrow { transition: none; }
   .rk-lattice { display: none; }
+  .rk-flow__key, .rk-flow__fill { transition: none; }
+  .rk-flow__node--current { animation: none; }
 }

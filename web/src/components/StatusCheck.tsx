@@ -1,11 +1,36 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { EXPLORER_TX, GATE_REJECT_REASON, KEY_BYTES_LEN, ROTATION_GAS_USED, ROTATION_HEIGHT, ROTATION_TX, SAMPLE_BECH32 } from '../config';
 import { addressSchema, hexToBech32, toHexAddress } from '../lib/address';
 import { readAccountExtras, readBlockNumber, readKeyStatus, readPopGate } from '../lib/chain';
 import snapshot from '../data/snapshot.json';
 import { FactRows, State, Tag } from './bits';
 import { RecordPanel } from './RecordPanel';
+import type { FlowInput } from './flow';
+
+/** The verdict key: whole and brass when the key is proven, grey and
+ *  split at the shaft when it is legacy. Purely presentational — the
+ *  verdict sentence next to it carries the meaning. */
+function KeyMark({ proven }: { proven: boolean | null }) {
+  if (proven === null) return null;
+  return (
+    <svg className={`rk-keymark ${proven ? 'rk-keymark--proven' : 'rk-keymark--legacy'}`} viewBox="0 0 120 44" aria-hidden focusable="false">
+      <circle cx="22" cy="22" r="13" fill="none" stroke="currentColor" strokeWidth="4" />
+      <line x1="35" y1="22" x2="108" y2="22" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      {proven ? (
+        <>
+          <line x1="88" y1="22" x2="88" y2="34" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+          <line x1="102" y1="22" x2="102" y2="34" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <line x1="66" y1="14" x2="74" y2="30" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+          <line x1="88" y1="22" x2="88" y2="34" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 // Snapshot typing (committed fallback — never 0/NaN while the API is cold).
 const SNAP = snapshot as unknown as {
@@ -20,7 +45,7 @@ const SNAP = snapshot as unknown as {
  * address and reads. The QoreX connect lives only in RecordPanel, shown
  * below for a LIVE proven status, for the owner to record the upgrade.
  */
-export function StatusCheck({ initialAddress = '', compact = false }: { initialAddress?: string; compact?: boolean }) {
+export function StatusCheck({ initialAddress = '', compact = false, onFlowState }: { initialAddress?: string; compact?: boolean; onFlowState?: (s: FlowInput) => void }) {
   const [input, setInput] = useState(initialAddress);
   const [submitted, setSubmitted] = useState(initialAddress);
   const [emptyError, setEmptyError] = useState(false);
@@ -65,6 +90,13 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
   const gateLive = gateQ.data ?? null;
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Report the check's real state up to the page so the flow stepper
+  // above reads from the same truth as this card — never a second copy.
+  const hasShown = shown !== null;
+  useEffect(() => {
+    onFlowState?.({ checked: valid, reading: valid && statusQ.isPending, proven, hasStatus: hasShown });
+  }, [valid, statusQ.isPending, proven, hasShown, onFlowState]);
+
   function submit(e: FormEvent) {
     e.preventDefault();
     // An empty submit used to do nothing at all, silently — while a
@@ -83,7 +115,7 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
   }
 
   return (
-    <div className="rk-statuscheck" data-testid="status-check">
+    <div className="rk-statuscheck" id="check" data-testid="status-check">
       <form onSubmit={submit} className="rk-check__form">
         <label htmlFor="rk-addr">Paste an address</label>
         <div className="rk-check__row">
@@ -160,11 +192,14 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
                   },
                 ]}
               />
-              <p className="rk-status__verdict" data-testid="status-verdict">
-                {proven === true && 'Proven key. PoP-gated apps accept this account.'}
-                {proven === false && shown.registered && 'Legacy key — registered without a proof of possession. PoP-gated apps refuse this account.'}
-                {proven === false && !shown.registered && 'No PQC key registered for this address.'}
-              </p>
+              <div className="rk-status__verdict-band">
+                <KeyMark proven={proven} />
+                <p className="rk-status__verdict" data-testid="status-verdict">
+                  {proven === true && 'Proven key. PoP-gated apps accept this account.'}
+                  {proven === false && shown.registered && 'Legacy key — registered without a proof of possession. PoP-gated apps refuse this account.'}
+                  {proven === false && !shown.registered && 'No PQC key registered for this address.'}
+                </p>
+              </div>
               <p className="rk-note rk-status__source">
                 <span>pqcKeyStatus · evm-testnet</span>
                 {blockQ.data ? <span> · block {blockQ.data.toLocaleString('en-US')}</span> : ''}

@@ -30,11 +30,11 @@ export function AppPage() {
 
           {!dismissed && (
             <div className="rk-starthere" data-testid="start-here">
-              <p><strong>Start here — 3 steps</strong></p>
+              <p><strong>One minute, start to finish</strong></p>
               <ol>
-                <li>1. Connect your wallet, or paste an address below (or open a /check/ link).</li>
-                <li>2. Read the four values. False means the account is refused by PoP-gated apps.</li>
-                <li>3. Upgrade in QoreX or the CLI — this page never asks for a secret.</li>
+                <li>1. Connect QoreX (EVM or native lane). No secret ever leaves your device.</li>
+                <li>2. Read your live key status below — registered, algorithm, key length, possession proven. That is the whole check.</li>
+                <li>3. Know your next step: proven means done; anything else means rotate in QoreX or the CLI — this page never asks for a secret.</li>
               </ol>
               <button type="button" className="rk-linklike" onClick={() => setDismissed(true)}>Dismiss</button>
             </div>

@@ -243,6 +243,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 /* Wallet connect — read-only: shows the connected address, wallet name and
    chain; the site never manages keys. */
 .rk-wallet { margin-top: 24px; }
+.rk-wallet__buttons { display: flex; gap: 12px; flex-wrap: wrap; }
 .rk-wallet__note { font-size: 14px; color: var(--rk-ink-soft); max-width: 60ch; }
 .rk-wallet__error { color: var(--rk-bad); font-weight: 600; }
 .rk-wallet__help { background: var(--rk-surface); border: 1px solid var(--rk-line); border-radius: 12px; padding: 16px 18px; line-height: 1.6; }

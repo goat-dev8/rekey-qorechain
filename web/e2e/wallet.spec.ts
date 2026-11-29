@@ -53,6 +53,7 @@ async function injectFakeWallet(page: Page, opts: { rdns: string; name: string; 
     const provider = {
       request: async ({ method }: { method: string }) => {
         if (method === 'eth_requestAccounts') return [sampleHex];
+        if (method === 'eth_accounts') return [sampleHex];
         if (method === 'eth_chainId') return currentChain;
         if (method === 'wallet_switchEthereumChain') {
           if (!switchable) {
@@ -115,4 +116,74 @@ test('wallet: generic wallet on the wrong chain can switch to Diana', async ({ p
   await expect(page.getByTestId('wallet-chain')).toContainText('not Diana (9800)');
   await page.getByTestId('switch-to-diana-button').click();
   await expect(page.getByTestId('wallet-chain')).toContainText('Diana testnet (9800)');
+});
+
+test('wallet: a remembered QoreX connection comes back without a click', async ({ page }) => {
+  await mockChain(page);
+  await injectFakeWallet(page, { rdns: 'network.qore.qorex', name: 'QoreX', chainId: '0x2648', switchable: false });
+  await page.addInitScript(() => {
+    window.localStorage.setItem('rekey-wallet-connection', JSON.stringify({ kind: 'qorex-evm', address: '0x4fd1348f5156eb49bd5d4511765317677e3795cc' }));
+  });
+  await page.goto('/app');
+
+  // Judge fast path: the one-minute guide is visible on first paint.
+  await expect(page.getByTestId('start-here')).toContainText('One minute');
+  // No click: the stored connection reconnects silently via eth_accounts.
+  await expect(page.getByTestId('wallet-connected')).toBeVisible();
+  await expect(page.getByTestId('wallet-address')).toContainText('0x4fd1');
+  await expect(page.getByTestId('status-registered')).toHaveText('true');
+});
+
+test('wallet: closing the wallet says so in plain words, nothing changed', async ({ page }) => {
+  await mockChain(page);
+  await page.addInitScript(() => {
+    const provider = {
+      request: async ({ method }: { method: string }) => {
+        if (method === 'eth_requestAccounts') {
+          const err = new Error('User rejected the request') as Error & { code: number };
+          err.code = 4001;
+          throw err;
+        }
+        if (method === 'eth_chainId') return '0x2648';
+        throw new Error(`unsupported method ${method}`);
+      },
+    };
+    window.addEventListener('eip6963:requestProvider', () => {
+      window.dispatchEvent(new CustomEvent('eip6963:announceProvider', {
+        detail: { info: { uuid: 'fake-reject', name: 'QoreX', icon: '', rdns: 'network.qore.qorex' }, provider },
+      }));
+    });
+  });
+  await page.goto('/app');
+  await page.getByTestId('connect-wallet-button').click();
+
+  await expect(page.getByTestId('wallet-error')).toHaveText('You closed the wallet without connecting. Nothing changed.');
+  await expect(page.getByTestId('wallet-connected')).toHaveCount(0);
+});
+
+test('wallet: native lane connects the qor1 address via getQorexNative', async ({ page }) => {
+  await mockChain(page);
+  await page.addInitScript(({ sampleBech }) => {
+    (window as unknown as { qorex?: unknown }).qorex = {
+      native: {
+        isQoreX: true,
+        capabilities: ['listAccounts'],
+        enable: async () => null,
+        getKey: async () => ({ bech32Address: sampleBech }),
+        signDirect: async () => {
+          throw new Error('not used here');
+        },
+      },
+    };
+  }, { sampleBech: SAMPLE_BECH });
+  await page.goto('/app');
+  await page.getByTestId('connect-qorex-native-button').click();
+
+  await expect(page.getByTestId('wallet-connected')).toBeVisible();
+  await expect(page.getByTestId('wallet-name')).toHaveText('QoreX');
+  await expect(page.getByTestId('wallet-bech32-address')).toHaveText(SAMPLE_BECH);
+  await expect(page.getByTestId('wallet-chain')).toContainText('qorechain-diana');
+  // The qor1 address maps to the same 0x address the status check reads.
+  await expect(page.getByTestId('status-registered')).toHaveText('true');
+  await expect(page.getByTestId('status-verdict')).toContainText('Proven key');
 });

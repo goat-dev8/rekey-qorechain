@@ -4,6 +4,11 @@
 // - QoreX NEVER sets `window.ethereum`. Discovery is EIP-6963 with
 //   rdns === 'network.qore.qorex'; the fallback is `window.qorex?.evm`,
 //   then generic `window.ethereum`.
+// - The native lane is `window.qorex.native` (Keplr pattern), reached through
+//   the official `@qorechain/qorex-types` helper `getQorexNative()`:
+//   `enable('qorechain-diana')` then `getKey('qorechain-diana')` yields the
+//   qor1 address. The native lane is read-only here too — it only returns
+//   the address; key management stays inside QoreX.
 // - This site CANNOT switch QoreX to Diana: the wallet refuses the switch
 //   (error 4100). The user switches inside QoreX: Developer mode (tap the
 //   version number 7 times) -> "Switch to testnet (diana)".
@@ -15,6 +20,12 @@
 //
 // Everything in this file that can be pure, is pure — so vitest can cover
 // provider selection, chain-id parsing and error translation with no DOM.
+
+import { getQorexNative, QORECHAIN_TESTNET_CHAIN_ID, type QorexNativeProvider } from '@qorechain/qorex-types';
+import { toHexAddress } from './address';
+
+export { getQorexNative, QORECHAIN_TESTNET_CHAIN_ID };
+export type { QorexNativeProvider };
 
 export const QOREX_RDNS = 'network.qore.qorex';
 export const DIANA_CHAIN_ID = 9800;
@@ -37,7 +48,45 @@ export interface ProviderAnnouncement {
   provider: Eip1193Provider;
 }
 
-export type ProviderSource = 'qorex-eip6963' | 'qorex-window' | 'ethereum';
+export type ProviderSource = 'qorex-eip6963' | 'qorex-window' | 'qorex-native' | 'ethereum';
+
+/** Connection kinds remembered across visits (localStorage, no secrets). */
+export type StoredConnectionKind = 'qorex-evm' | 'qorex-native';
+export const CONNECTION_STORAGE_KEY = 'rekey-wallet-connection';
+
+export interface StoredConnection {
+  kind: StoredConnectionKind;
+  /** Last connected address (public; shown while locked / reconnecting). */
+  address?: string;
+}
+
+export function saveConnection(store: Pick<Storage, 'setItem'>, connection: StoredConnection): void {
+  try {
+    store.setItem(CONNECTION_STORAGE_KEY, JSON.stringify(connection));
+  } catch {
+    // Private mode / full storage: remembering is a convenience, not a need.
+  }
+}
+
+export function readStoredConnection(store: Pick<Storage, 'getItem'>): StoredConnection | null {
+  try {
+    const raw = store.getItem(CONNECTION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredConnection>;
+    if (parsed.kind !== 'qorex-evm' && parsed.kind !== 'qorex-native') return null;
+    return { kind: parsed.kind, address: typeof parsed.address === 'string' ? parsed.address : undefined };
+  } catch {
+    return null;
+  }
+}
+
+export function clearStoredConnection(store: Pick<Storage, 'removeItem'>): void {
+  try {
+    store.removeItem(CONNECTION_STORAGE_KEY);
+  } catch {
+    // Already gone.
+  }
+}
 
 export interface PickedProvider {
   provider: Eip1193Provider;
@@ -96,7 +145,7 @@ export function isDianaChain(chainId: number | null): boolean {
 }
 
 export function isQorexSource(source: ProviderSource): boolean {
-  return source === 'qorex-eip6963' || source === 'qorex-window';
+  return source === 'qorex-eip6963' || source === 'qorex-window' || source === 'qorex-native';
 }
 
 export interface WalletErrorShape {
@@ -110,7 +159,9 @@ export function translateWalletError(error: unknown): string {
   const code = typeof e.code === 'string' ? Number(e.code) : e.code;
   switch (code) {
     case 4001:
-      return 'Connection rejected in the wallet. Nothing was connected — try again when you are ready.';
+      // A rejection is the user changing their mind, not a failure of the
+      // site or the wallet — say so in plain words, with no blame.
+      return 'You closed the wallet without connecting. Nothing changed.';
     case 4100:
       return 'QoreX refused the request from this site (4100). Key management and network switching are not allowed from a website — switch to Diana testnet inside QoreX instead.';
     case 4200:
@@ -118,7 +169,7 @@ export function translateWalletError(error: unknown): string {
     case 4902:
       return 'Unknown chain (4902). Add Diana testnet (chain id 9800) in your wallet and try again.';
     default:
-      return e.message ? `Wallet error: ${e.message}` : 'The wallet returned an unknown error.';
+      return e.message ? `Could not connect: ${e.message}` : 'Could not connect to the wallet — no reason was given. Try again.';
   }
 }
 
@@ -179,4 +230,75 @@ export function readWindowProviders(w: unknown): WindowProviders {
     ethereum?: Eip1193Provider;
   };
   return { qorexEvm: win.qorex?.evm, ethereum: win.ethereum };
+}
+
+/**
+ * Poll `read` until `isReady` is true, or `timeoutMs` passes. The QoreX
+ * extension can inject `window.qorex` a moment after the page loads, so a
+ * single synchronous read misses it — poll for ~1.5s instead of giving up.
+ * `sleep` is injectable so vitest can run it instantly.
+ */
+export async function pollFor<T>(
+  read: () => T | undefined | null,
+  isReady: (value: T | undefined | null) => boolean,
+  timeoutMs = 1500,
+  intervalMs = 100,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<T | undefined | null> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = read();
+    if (isReady(value)) return value;
+    if (Date.now() >= deadline) return value;
+    await sleep(Math.min(intervalMs, Math.max(0, deadline - Date.now())));
+  }
+}
+
+/** Poll for the QoreX native provider (`window.qorex.native`), late injection included. */
+export function pollForQorexNative(
+  timeoutMs = 1500,
+  readNative: () => QorexNativeProvider | undefined = getQorexNative,
+): Promise<QorexNativeProvider | undefined> {
+  return pollFor(readNative, (v) => v !== undefined, timeoutMs).then((v) => v ?? undefined);
+}
+
+/** Poll for the QoreX EVM provider on `window.qorex.evm`, late injection included. */
+export function pollForWindowQorexEvm(
+  timeoutMs = 1500,
+  readWindow: () => WindowProviders = () => readWindowProviders(window),
+): Promise<Eip1193Provider | undefined> {
+  return pollFor(readWindow, (v) => !!v?.qorexEvm, timeoutMs).then((v) => v?.qorexEvm);
+}
+
+export interface NativeQorexAddress {
+  /** qor1… address as QoreX reports it. */
+  bech32Address: string;
+  /** The same address as a 0x address, for the pqcKeyStatus read. */
+  hexAddress: string;
+}
+
+/**
+ * Connect the native lane (read-only): enable Diana, read the active key.
+ * Returns both address forms. Throws a user-rejection error (4001) when the
+ * user closes the prompt — translate it with `translateWalletError`.
+ */
+export async function readNativeQorexAddress(
+  native: Pick<QorexNativeProvider, 'enable' | 'getKey'>,
+): Promise<NativeQorexAddress> {
+  await native.enable(QORECHAIN_TESTNET_CHAIN_ID);
+  const key = await native.getKey(QORECHAIN_TESTNET_CHAIN_ID);
+  const hexAddress = toHexAddress(key.bech32Address);
+  if (!hexAddress) throw new Error(`QoreX returned an address this page cannot read: ${key.bech32Address}`);
+  return { bech32Address: key.bech32Address, hexAddress };
+}
+
+/**
+ * Silent reconnect: accounts already connected to this site, no prompt.
+ * `eth_accounts` never opens the wallet UI; an empty list means "not
+ * connected", not an error.
+ */
+export async function readConnectedAccounts(provider: Eip1193Provider): Promise<string[]> {
+  const accounts = (await provider.request({ method: 'eth_accounts' })) as unknown;
+  if (!Array.isArray(accounts)) return [];
+  return accounts.filter((a): a is string => typeof a === 'string');
 }

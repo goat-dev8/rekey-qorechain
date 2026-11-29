@@ -2,19 +2,28 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { EXPLORER_ADDRESS } from '../config';
 import {
   DIANA_CHAIN_ID,
+  QORECHAIN_TESTNET_CHAIN_ID,
   QOREX_TESTNET_INSTRUCTIONS,
+  clearStoredConnection,
   discoverProviders,
   isDianaChain,
   isQorexSource,
   pickProvider,
+  pollForQorexNative,
+  pollForWindowQorexEvm,
+  readConnectedAccounts,
+  readNativeQorexAddress,
   readProviderChainId,
+  readStoredConnection,
   readWindowProviders,
   requestAccounts,
+  saveConnection,
   switchToDiana,
   translateWalletError,
   type Eip1193Provider,
   type ProviderAnnouncement,
   type ProviderSource,
+  type QorexNativeProvider,
 } from '../lib/wallet';
 
 function shortAddress(address: string): string {
@@ -27,7 +36,7 @@ interface WalletConnectProps {
   onDisconnected?: () => void;
 }
 
-type Phase = 'idle' | 'connecting' | 'connected';
+type Phase = 'idle' | 'connecting' | 'connected' | 'reconnecting';
 
 /**
  * Connect wallet (read-only). QoreX is discovered via EIP-6963
@@ -35,6 +44,13 @@ type Phase = 'idle' | 'connecting' | 'connected';
  * the site shows the address, the wallet name and the chain, and reads
  * pqcKeyStatus live for the connected address via StatusCheck — it never
  * manages keys: register / migrate / rotate are refused from any website.
+ *
+ * Two lanes: the EVM lane (EIP-6963 / window.qorex.evm) and the native lane
+ * (window.qorex.native via the official helper, qorechain-diana). The
+ * extension can inject a moment after the page loads, so discovery polls
+ * for ~1.5s before giving up. A remembered connection reconnects silently
+ * on load — no prompt — and the address is re-read when the tab regains
+ * focus, so a rotation done in QoreX shows up without a reload.
  */
 export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProps) {
   const [announcements, setAnnouncements] = useState<ProviderAnnouncement[]>([]);
@@ -43,11 +59,14 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
   const [walletName, setWalletName] = useState<string | null>(null);
   const [source, setSource] = useState<ProviderSource | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
+  const [bech32Address, setBech32Address] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
   const providerRef = useRef<Eip1193Provider | null>(null);
+  const nativeRef = useRef<QorexNativeProvider | null>(null);
   const onConnectedRef = useRef(onConnected);
   onConnectedRef.current = onConnected;
+  const reconnectedRef = useRef(false);
 
   // Keep collecting EIP-6963 announcements (late ones included).
   useEffect(() => {
@@ -77,11 +96,47 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
     }
   }, []);
 
-  const connect = useCallback(async () => {
+  const markConnected = useCallback(
+    (next: {
+      address: string;
+      name: string;
+      source: ProviderSource;
+      bech32?: string | null;
+      provider?: Eip1193Provider | null;
+      native?: QorexNativeProvider | null;
+    }) => {
+      providerRef.current = next.provider ?? null;
+      nativeRef.current = next.native ?? null;
+      setAddress(next.address);
+      setWalletName(next.name);
+      setSource(next.source);
+      setBech32Address(next.bech32 ?? null);
+      setPhase('connected');
+      setError(null);
+      onConnectedRef.current?.(next.address);
+    },
+    [],
+  );
+
+  const connectEvm = useCallback(async () => {
     setError(null);
     setPhase('connecting');
     try {
-      const picked = pickProvider(announcements, readWindowProviders(window));
+      // Late injection: give the extension ~1.5s to appear before giving up.
+      const [lateQorexEvm, found] = await Promise.all([
+        pollForWindowQorexEvm(1500),
+        discoverProviders(400),
+      ]);
+      const merged = [...announcements];
+      for (const a of found) if (!merged.some((m) => m.info.uuid === a.info.uuid)) merged.push(a);
+      setAnnouncements(merged);
+      const picked = pickProvider(
+        merged,
+        {
+          ...readWindowProviders(window),
+          ...(lateQorexEvm ? { qorexEvm: lateQorexEvm } : {}),
+        },
+      );
       if (!picked) {
         setPhase('idle');
         setError(
@@ -95,18 +150,133 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
         setError('The wallet returned no accounts.');
         return;
       }
-      providerRef.current = picked.provider;
-      setAddress(accounts[0]);
-      setWalletName(picked.name);
-      setSource(picked.source);
-      setPhase('connected');
-      onConnectedRef.current?.(accounts[0]);
+      saveConnection(window.localStorage, { kind: 'qorex-evm', address: accounts[0] });
+      markConnected({ address: accounts[0], name: picked.name, source: picked.source, provider: picked.provider });
       await refreshChain(picked.provider);
     } catch (err) {
       setPhase('idle');
       setError(translateWalletError(err));
     }
-  }, [announcements, refreshChain]);
+  }, [announcements, refreshChain, markConnected]);
+
+  const connectNative = useCallback(async () => {
+    setError(null);
+    setPhase('connecting');
+    try {
+      const native = await pollForQorexNative(1500);
+      if (!native) {
+        setPhase('idle');
+        setError(
+          'QoreX was not found in this page. Install the QoreX extension, then try again — the native lane lives at window.qorex.native.',
+        );
+        return;
+      }
+      const { bech32Address: bech32, hexAddress } = await readNativeQorexAddress(native);
+      saveConnection(window.localStorage, { kind: 'qorex-native', address: hexAddress });
+      markConnected({ address: hexAddress, name: 'QoreX', source: 'qorex-native', bech32, native });
+      setChainId(DIANA_CHAIN_ID);
+    } catch (err) {
+      setPhase('idle');
+      setError(translateWalletError(err));
+    }
+  }, [markConnected]);
+
+  // Auto-reconnect: a remembered connection comes back silently, with no
+  // prompt. EVM uses eth_accounts (never prompts); the native lane re-reads
+  // the key (no prompt while the site is still connected in QoreX). A
+  // rejection here is silent — the user simply stays disconnected.
+  useEffect(() => {
+    if (reconnectedRef.current) return;
+    reconnectedRef.current = true;
+    const stored = readStoredConnection(window.localStorage);
+    if (!stored) return;
+    setPhase('reconnecting');
+    (async () => {
+      try {
+        if (stored.kind === 'qorex-evm') {
+          const [lateQorexEvm, found] = await Promise.all([
+            pollForWindowQorexEvm(1500),
+            discoverProviders(400),
+          ]);
+          const merged = [...announcements];
+          for (const a of found) if (!merged.some((m) => m.info.uuid === a.info.uuid)) merged.push(a);
+          setAnnouncements(merged);
+          const picked = pickProvider(merged, {
+            ...readWindowProviders(window),
+            ...(lateQorexEvm ? { qorexEvm: lateQorexEvm } : {}),
+          });
+          if (!picked) {
+            setPhase('idle');
+            return;
+          }
+          const accounts = await readConnectedAccounts(picked.provider);
+          if (accounts.length === 0) {
+            clearStoredConnection(window.localStorage);
+            setPhase('idle');
+            return;
+          }
+          markConnected({ address: accounts[0], name: picked.name, source: picked.source, provider: picked.provider });
+          await refreshChain(picked.provider);
+        } else {
+          const native = await pollForQorexNative(1500);
+          if (!native) {
+            setPhase('idle');
+            return;
+          }
+          const { bech32Address: bech32, hexAddress } = await readNativeQorexAddress(native);
+          markConnected({ address: hexAddress, name: 'QoreX', source: 'qorex-native', bech32, native });
+          setChainId(DIANA_CHAIN_ID);
+        }
+      } catch {
+        // Silent: a stored connection that no longer works is forgotten.
+        clearStoredConnection(window.localStorage);
+        setPhase('idle');
+      }
+    })();
+    // Announcements are collected by the effect above; the reconnect reads
+    // the window fallbacks, so it does not wait for them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Re-read the connected address when the tab regains focus — a rotation
+  // done in QoreX while this tab was in the background shows up without a
+  // reload. Never prompts: eth_accounts / getKey only read.
+  useEffect(() => {
+    if (phase !== 'connected') return;
+    let alive = true;
+    const refresh = async () => {
+      try {
+        if (nativeRef.current) {
+          const { bech32Address: bech32, hexAddress } = await readNativeQorexAddress(nativeRef.current);
+          if (!alive) return;
+          setAddress(hexAddress);
+          setBech32Address(bech32);
+          onConnectedRef.current?.(hexAddress);
+        } else if (providerRef.current) {
+          const accounts = await readConnectedAccounts(providerRef.current);
+          if (!alive) return;
+          if (accounts.length > 0 && accounts[0] !== address) {
+            setAddress(accounts[0]);
+            onConnectedRef.current?.(accounts[0]);
+          }
+          await refreshChain(providerRef.current);
+        }
+      } catch {
+        // A failed background re-read leaves the last known address in place.
+      }
+    };
+    const onFocus = () => void refresh();
+    const onVisibility = () => {
+      if (!document.hidden) void refresh();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      alive = false;
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [phase, address, refreshChain]);
 
   // Track account / chain changes from the connected wallet.
   useEffect(() => {
@@ -148,36 +318,53 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
 
   const disconnect = useCallback(() => {
     providerRef.current = null;
+    nativeRef.current = null;
     setAddress(null);
     setWalletName(null);
     setSource(null);
     setChainId(null);
+    setBech32Address(null);
     setError(null);
     setPhase('idle');
+    clearStoredConnection(window.localStorage);
     onDisconnected?.();
   }, [onDisconnected]);
 
   const onDiana = isDianaChain(chainId);
   const showQorexHelp = phase === 'connected' && source !== null && isQorexSource(source) && chainId !== null && !onDiana;
+  const busy = phase === 'connecting' || phase === 'reconnecting';
 
   return (
     <section className="rk-wallet" data-testid="wallet-connect" aria-label="Connect wallet">
       {phase !== 'connected' && (
         <>
-          <button
-            type="button"
-            className="rk-btn rk-btn--primary"
-            data-testid="connect-wallet-button"
-            onClick={connect}
-            disabled={phase === 'connecting'}
-          >
-            <span>{phase === 'connecting' ? 'Waiting for the wallet…' : 'Connect wallet'}</span>
-          </button>
+          <div className="rk-wallet__buttons">
+            <button
+              type="button"
+              className="rk-btn rk-btn--primary"
+              data-testid="connect-wallet-button"
+              onClick={connectEvm}
+              disabled={busy}
+            >
+              <span>{phase === 'connecting' ? 'Waiting for the wallet…' : phase === 'reconnecting' ? 'Reconnecting…' : 'Connect QoreX'}</span>
+            </button>
+            <button
+              type="button"
+              className="rk-btn"
+              data-testid="connect-qorex-native-button"
+              onClick={connectNative}
+              disabled={busy}
+            >
+              <span>Connect QoreX (native lane)</span>
+            </button>
+          </div>
           <p className="rk-wallet__note">
             Connect QoreX (or another EVM wallet) to check your own address. This site only
             reads your key status from the chain — it never asks for a secret and it cannot
             register, migrate or rotate a key. Key management happens in QoreX itself or
-            via the CLI.
+            via the CLI. The native lane connects the qor1 address instead; the EVM lane
+            connects the 0x address. A remembered connection comes back on its own next
+            visit, without asking again.
           </p>
         </>
       )}
@@ -207,14 +394,22 @@ export function WalletConnect({ onConnected, onDisconnected }: WalletConnectProp
                 </a>
               </dd>
             </div>
+            {bech32Address && (
+              <div>
+                <dt>Native address</dt>
+                <dd data-testid="wallet-bech32-address">{bech32Address}</dd>
+              </div>
+            )}
             <div>
               <dt>Chain</dt>
               <dd data-testid="wallet-chain">
-                {chainId === null
-                  ? 'unknown'
-                  : onDiana
-                    ? `Diana testnet (${DIANA_CHAIN_ID})`
-                    : `chain ${chainId} — not Diana (${DIANA_CHAIN_ID})`}
+                {source === 'qorex-native'
+                  ? `${QORECHAIN_TESTNET_CHAIN_ID} (Diana)`
+                  : chainId === null
+                    ? 'unknown'
+                    : onDiana
+                      ? `Diana testnet (${DIANA_CHAIN_ID})`
+                      : `chain ${chainId} — not Diana (${DIANA_CHAIN_ID})`}
               </dd>
             </div>
           </dl>

@@ -60,7 +60,7 @@ test("validateRecordRequest rejects mismatched / malformed inputs", () => {
 
 async function withServer(fn) {
   const server = createRelayerServer({
-    registryAddress: "0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345",
+    registryAddress: "0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd",
     submit: async () => TX_HASH,
   });
   await new Promise((resolve) => server.listen(0, resolve));
@@ -130,7 +130,7 @@ test("non-POST to /record is a 405; unknown paths are 404", async () => {
 
 test("a submit failure surfaces its message, not a stack", async () => {
   const server = createRelayerServer({
-    registryAddress: "0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345",
+    registryAddress: "0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd",
     submit: async () => {
       const err = new Error("the chain refuses this record");
       err.status = 400;

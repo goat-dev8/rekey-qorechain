@@ -60,6 +60,35 @@ secret in the open. So a small server holds the key and broadcasts.
    (or add a `/record-relay/*` rewrite in `web/vercel.json` to it and
    leave `VITE_RELAYER_URL` unset — the page defaults to same-origin
    `/record-relay`).
+
+## LIVE (29 Nov 2026) — deployed + verified
+
+- Service: `rekey-record-relayer` (Render id `srv-dc5svpnf3r2c73856v80`),
+  `https://rekey-record-relayer.onrender.com`, plan **starter** (always
+  on — a judge's click must not hit a free-plan cold start). Created via
+  the Render API (the create call dropped the env vars, so they were set
+  afterwards with PUT `/env-vars`; the first deploy failed with exit 1
+  because `REGISTRY_ADDRESS` was missing — fixed by setting the vars and
+  redeploying).
+- Env on the service: `REGISTRY_ADDRESS` =
+  `0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd` (v2 registry),
+  `RELAYER_PRIVATE_KEY` = the seed-derived deployer key (testnet only;
+  holds ~5,289 QOR, pays the gas), `EVM_RPC_URL` =
+  `https://evm-testnet.qore.host`, `NODE_VERSION` = 24.
+- Verified live: `GET /health` → `{"ok":true,"service":
+  "rekey-record-relayer"}`; `POST /record` with a bad 4627-byte
+  signature for the proven account → 400 "the chain refuses this
+  record" (the `verifyRecord` pre-flight against the v2 registry
+  works); malformed body → 400; `GET /record` → 405; unknown path →
+  404.
+- Web wiring: `web/vercel.json` has the `/record-relay/*` rewrite to
+  the relayer, so the page's `RecordPanel` submits same-origin with no
+  `VITE_RELAYER_URL` needed.
+- Not yet proven: a full successful record — that needs a real QoreX
+  `signArbitrary` signature (day-1 probe A, NOT RUN; needs the user's
+  Chrome with QoreX). Until then the record step stays PROBE-GATED and
+  the relayer's 400-on-bad-signature is the live proof that the path
+  is wired to the right contract.
 6. Verify:
    ```sh
    curl https://<service>/health

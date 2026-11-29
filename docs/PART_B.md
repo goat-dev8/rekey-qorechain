@@ -112,19 +112,34 @@ auto-reconnect + live `pqcKeyStatus`) — not rewritten.
   exists"). Do NOT claim QoreX can rotate from its own screen until a
   probe records it.
 
-## Redeploy checklist (NOT done — needs the deployer)
+## Redeploy checklist — DONE 29 Nov 2026 (v2)
 
-The deployed Registry (`0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345`) does
-NOT have `recordWithSignature`. Until the redeploy lands:
-- [ ] Deploy the new `RekeyRegistry` (same deployer flow as
-  `contracts/README.md` / `docs/EVIDENCE.md`); record address + tx.
-- [ ] Update `web/src/config.ts` `REGISTRY_ADDRESS` (+ deploy tx/block)
-      and `contracts/README.md` deployment table.
-- [ ] Deploy the relayer (Render blueprint `server/relayer-render.yaml`),
-      set `REGISTRY_ADDRESS` (new) + `RELAYER_PRIVATE_KEY` in the
-      dashboard, fund the key with testnet QOR.
-- [ ] Set Vercel `VITE_RELAYER_URL` to the relayer URL (or add a
-      `/record-relay/*` rewrite in `web/vercel.json`).
+The old deployed Registry (`0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345`) did
+NOT have `recordWithSignature`. Redeployed the same day:
+
+- [x] Deployed the new `RekeyRegistry` (script
+      `cli/scripts/redeploy-registry.mjs`): address
+      `0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd`, deploy tx
+      `0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812`,
+      block 10955915, gas 906,669. Live code byte-identical to the fresh
+      forge build (3,947 bytes). Live probes: `record(legacy)` reverted
+      on chain (tx `0xd05b70cb…`, block 10955917, counter stayed 0);
+      `record(proven)` succeeded (tx `0x2f629da4…`, block 10955920,
+      counter 0 → 1); `verifyRecord` false / `recordWithSignature`
+      reverts on a bad signature. Full record: `docs/EVIDENCE.md`.
+- [x] Updated `web/src/config.ts` `REGISTRY_ADDRESS` (+ deploy tx/block,
+      `RECORD_TX`/`RECORD_BLOCK`, snapshot fallback) and the deployment
+      tables in `contracts/README.md`, `docs/EVIDENCE.md`, `README.md`,
+      plus both `snapshot.json` copies.
+- [x] Deploy the relayer (Render service `rekey-record-relayer`,
+      `https://rekey-record-relayer.onrender.com`, starter plan, id
+      `srv-dc5svpnf3r2c73856v80`): `REGISTRY_ADDRESS` (v2) +
+      `RELAYER_PRIVATE_KEY` (seed-derived deployer key, testnet only)
+      set in the dashboard via the Render API. Verified live:
+      `/health` ok, bad-signature `/record` → 400 from the chain
+      pre-flight. See `server/RELAYER.md`.
+- [x] Set Vercel wiring: `/record-relay/*` rewrite in `web/vercel.json`
+      to the relayer (no `VITE_RELAYER_URL` needed).
 - [ ] Live `eth_call` `verifyRecord` against the new registry, then a
       live signed record once probe A passes.
 - [ ] Publish `@qorechain/rekey-cli` to npm (needs `@qorechain` org
@@ -173,6 +188,6 @@ Commits (when green, as goat-dev8
 | Signed record verifies on chain | UNIT-TESTED, RUN PENDING | forge tests written, not run |
 | Record via live QoreX signature | PROBE-GATED | probe A NOT RUN |
 | QoreX rotate screen exists | UNCONFIRMED | no probe covers it |
-| Relayer design / key in env only | DESIGNED | `server/RELAYER.md`; not deployed |
+| Relayer design / key in env only | LIVE | `rekey-record-relayer.onrender.com` — `/health` ok, bad-signature `/record` → 400 from the chain pre-flight (29 Nov 2026); key in Render env only |
 | CLI sends no secret anywhere | CODE (reviewed) | key-file only, no mnemonic input |
 | Tests green / Vercel READY | NOT VERIFIED | runs blocked (see above) |

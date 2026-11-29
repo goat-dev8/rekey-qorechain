@@ -30,11 +30,24 @@ code 0, height 10941311, gas 187,115.
 
 | Contract | Address | Deploy tx | Block | Gas used |
 |---|---|---|---|---|
-| RekeyRegistry | [`0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345`](https://explore.qore.network/address/0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345) | [`0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17`](https://explore.qore.network/tx/0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17) | 10941350 | 424,248 |
+| RekeyRegistry (v2, redeploy 29 Nov 2026 — v1 `0x0501e1b9…` had no `recordWithSignature`) | [`0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd`](https://explore.qore.network/address/0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd) | [`0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812`](https://explore.qore.network/tx/0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812) | 10955915 | 906,669 |
 | PopGate | [`0x19632c1e3da259e19f049ed6a5090f40d7f4e797`](https://explore.qore.network/address/0x19632c1e3da259e19f049ed6a5090f40d7f4e797) | [`0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d`](https://explore.qore.network/tx/0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d) | 10941351 | 364,390 |
 
-`eth_getCode` (LIVE): RekeyRegistry non-empty (3,432 hex chars), PopGate
-non-empty (2,878 hex chars). Both deploy receipts verified status `0x1`.
+`eth_getCode` (LIVE): RekeyRegistry v2 non-empty (7,894 hex chars = 3,947
+bytes, byte-identical to the fresh forge build), PopGate non-empty (2,878
+hex chars). Both deploy receipts verified status `0x1`.
+
+## Redeploy v2 (29 Nov 2026) — live probes on the new registry
+
+The v1 registry (`0x0501e1b9…`, 1,716 bytes) had no `recordWithSignature` /
+`recordData` / `verifyRecord` (selector `0x50479de1` absent). v2 deployed
+from the current source by `cli/scripts/redeploy-registry.mjs`, deployer
+`0xB9c49f02fBcFaD4390A255F5647410e2E38d0D48`:
+
+- Deploy tx [`0x63a37cb3…`](https://explore.qore.network/tx/0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812), block 10955915, gas 906,669. Live code byte-identical to the fresh forge build.
+- `record(legacy)` eth_call reverts ("The key was registered without a proof of possession") and the real tx [`0xd05b70cb…`](https://explore.qore.network/tx/0xd05b70cbc40f1b50570080cd42488310bca41611181e6ef4e418c4dac6a34d90) (block 10955917) has status reverted; counter stays 0.
+- `verifyRecord(proven, correctHash, badSig)` = false; `recordWithSignature(badSig)` eth_call reverts ("new key did not sign the record").
+- `record(proven)` tx [`0x2f629da4…`](https://explore.qore.network/tx/0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c) (block 10955920, gas 126,221) status success; counter 0 → 1, `upgraded(proven)` = true, stored `pubkeyHash` = keccak256 of the current proven key.
 
 ## Accounts in the live tests
 

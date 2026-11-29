@@ -52,13 +52,14 @@ upgrade-registry layer.
 
 | Contract | Address | Deploy tx |
 |---|---|---|
-| RekeyRegistry | [`0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345`](https://explore.qore.network/address/0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345) | [`0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17`](https://explore.qore.network/tx/0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17) |
+| RekeyRegistry (v2, redeploy 29 Nov 2026 — v1 `0x0501e1b9…` had no `recordWithSignature`) | [`0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd`](https://explore.qore.network/address/0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd) | [`0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812`](https://explore.qore.network/tx/0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812) |
 | PopGate | [`0x19632c1e3da259e19f049ed6a5090f40d7f4e797`](https://explore.qore.network/address/0x19632c1e3da259e19f049ed6a5090f40d7f4e797) | [`0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d`](https://explore.qore.network/tx/0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d) |
 
 Live proof: `record()` on the rotated account
-(`qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu`) moved the counter 0 → 1 —
-tx
-[`0x8e1217a3f6a1da6f9d21807fdee9dbe38c50f963f18531e35eef2627df880c7d`](https://explore.qore.network/tx/0x8e1217a3f6a1da6f9d21807fdee9dbe38c50f963f18531e35eef2627df880c7d);
+(`qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu`) moved the counter 0 → 1 on
+the v2 registry — tx
+[`0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c`](https://explore.qore.network/tx/0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c)
+(block 10955920; v1 registry: `0x8e1217a3…`, block 10941431);
 `PopGate.requireProven()` reverts on the legacy account
 (`qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz`) — tx
 [`0x9fcbb451b727e5ad7060dd3bc3be48252511361aed41c64c5e0f2431ee7e6873`](https://explore.qore.network/tx/0x9fcbb451b727e5ad7060dd3bc3be48252511361aed41c64c5e0f2431ee7e6873)

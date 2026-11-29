@@ -43,11 +43,12 @@ Full live evidence: [`../docs/EVIDENCE.md`](../docs/EVIDENCE.md).
 
 | Contract | Address | Deploy tx |
 |---|---|---|
-| RekeyRegistry | [`0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345`](https://explore.qore.network/address/0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345) | [`0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17`](https://explore.qore.network/tx/0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17) (block 10941350, gas 424,248) |
+| RekeyRegistry (v2, redeploy 29 Nov 2026 — v1 `0x0501e1b9…` had no `recordWithSignature`) | [`0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd`](https://explore.qore.network/address/0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd) | [`0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812`](https://explore.qore.network/tx/0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812) (block 10955915, gas 906,669) |
 | PopGate | [`0x19632c1e3da259e19f049ed6a5090f40d7f4e797`](https://explore.qore.network/address/0x19632c1e3da259e19f049ed6a5090f40d7f4e797) | [`0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d`](https://explore.qore.network/tx/0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d) (block 10941351, gas 364,390) |
 
 Verify: `cast code <address> --rpc-url https://evm-testnet.qore.host`
-must be non-empty (LIVE: RekeyRegistry 3,432 hex chars, PopGate 2,878).
+must be non-empty (LIVE: RekeyRegistry v2 7,894 hex chars = 3,947 bytes,
+byte-identical to the fresh forge build; PopGate 2,878).
 Explorer: `https://explore.qore.network`.
 
 Live test plan (after deploy): call `record()` for the legacy test account
@@ -57,6 +58,11 @@ Done 29 Nov 2026: `record(legacy)` reverted (tx `0xf6e2ddb1…`, counter
 stayed 0); `record(proven)` succeeded (tx `0x8e1217a3…`, counter 0 → 1);
 `PopGate.requireProven(legacy)` reverted with the exact reason (tx
 `0x9fcbb451…`); `requireProven(proven)` passed (tx `0x45cb0b5c…`).
+Redeploy v2 the same day (new registry `0xbe6ee0e5…`, block 10955915):
+`record(legacy)` reverted again on chain (tx `0xd05b70cb…`, block 10955917,
+counter stayed 0) and `record(proven)` succeeded again (tx `0x2f629da4…`,
+block 10955920, counter 0 → 1); `verifyRecord` = false and
+`recordWithSignature` reverts on a bad signature.
 
 ## Tests
 
@@ -120,7 +126,7 @@ shape one test pins by reading
 | Unit tests 25/25 pass | RECORDED | `forge test`, 29 Nov 2026 |
 | Contract addresses, deploy txs, live `record()` before/after rotation | RECORDED | Deployed 29 Nov 2026 — see Deployment above and `../docs/EVIDENCE.md` |
 | Unit tests 25/25 pass | RECORDED | `forge clean && forge test`, 29 Nov 2026 (run by hand) |
-| Live `record(proven)` counter 0 → 1 | RECORDED | Tx `0x8e1217a3f6a1da6f9d21807fdee9dbe38c50f963f18531e35eef2627df880c7d`, block 10941431 |
+| Live `record(proven)` counter 0 → 1 (v2 registry) | RECORDED | Tx `0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c`, block 10955920 (v1: `0x8e1217a3…`, block 10941431) |
 | Live `PopGate` revert on legacy | RECORDED | Tx `0x9fcbb451b727e5ad7060dd3bc3be48252511361aed41c64c5e0f2431ee7e6873`, block 10941447, reason `The key was registered without a proof of possession` |
 
 ## Known limits

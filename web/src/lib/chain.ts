@@ -131,21 +131,25 @@ async function restJson<T>(path: string): Promise<T> {
 }
 
 /** REST extras for an account (bech32). Throws on network error — caller
- *  falls back to the committed snapshot. */
+ *  falls back to the committed snapshot. The four reads are independent,
+ *  so they run in parallel: awaited one after another they stacked to
+ *  ~8s of "Reading grants…" before any data appeared (harsh QA #15). */
 export async function readAccountExtras(bech32: string): Promise<AccountExtras> {
-  const acct = await restJson<{ account?: Record<string, unknown> }>(
-    `/qorechain/pqc/v1/account/${bech32}`,
-  );
+  const [acct, grants, win, consent] = await Promise.all([
+    restJson<{ account?: Record<string, unknown> }>(
+      `/qorechain/pqc/v1/account/${bech32}`,
+    ),
+    restJson<{ grants?: unknown[] }>(
+      `/cosmos/authz/v1beta1/grants/granter/${bech32}`,
+    ).catch(() => ({ grants: [] as unknown[] })),
+    restJson<{ live?: boolean }>(
+      `/qorechain/pqc/v1/evm_window/${bech32}`,
+    ).catch(() => ({ live: false })),
+    restJson<{ live?: boolean; nonce?: string }>(
+      `/qorechain/pqc/v1/evm_delegation_consent/${bech32}`,
+    ).catch((): { live?: boolean; nonce?: string } => ({ live: false })),
+  ]);
   const a = acct.account ?? {};
-  const grants = await restJson<{ grants?: unknown[] }>(
-    `/cosmos/authz/v1beta1/grants/granter/${bech32}`,
-  ).catch(() => ({ grants: [] }));
-  const win = await restJson<{ live?: boolean }>(
-    `/qorechain/pqc/v1/evm_window/${bech32}`,
-  ).catch(() => ({ live: false }));
-  const consent: { live?: boolean; nonce?: string } = await restJson<{ live?: boolean; nonce?: string }>(
-    `/qorechain/pqc/v1/evm_delegation_consent/${bech32}`,
-  ).catch(() => ({ live: false }));
   return {
     algorithmName: a.algorithm_name as string | undefined,
     keyType: a.key_type as string | undefined,

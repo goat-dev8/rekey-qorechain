@@ -151,7 +151,13 @@ export function LandingPage() {
                 <p className="rk-wall__note">Later run — 2026-11-29, block {STATUS_RUN_BLOCK.toLocaleString('en-US')}. The key on chain now (sha256…{CURRENT_KEY_FP.slice(0, 8)}…) is newer than the rotation&rsquo;s key (sha256…{PROVEN_KEY_FP.slice(0, 8)}…).</p>
               </WallBlock>
               <WallBlock span={5} k="REST proxy" testid="proxy-status" tag={proxyQ.data === true ? { kind: 'LIVE', title: 'GET /health on the proxy, this visit' } : proxyQ.data === false ? { kind: 'LIVE', title: 'Checked on this visit' } : undefined}>
-                {proxyQ.data === true ? (
+                {proxyQ.isPending ? (
+                  <>
+                    <p className="rk-wall__big">Checking…</p>
+                    <p>REST proxy status</p>
+                    <p className="rk-wall__sub">Probing /health — no status is claimed until it answers.</p>
+                  </>
+                ) : proxyQ.data === true ? (
                   <>
                     <p className="rk-wall__big">Live</p>
                     <p>REST proxy answers /health</p>

@@ -23,6 +23,7 @@ const SNAP = snapshot as unknown as {
 export function StatusCheck({ initialAddress = '', compact = false }: { initialAddress?: string; compact?: boolean }) {
   const [input, setInput] = useState(initialAddress);
   const [submitted, setSubmitted] = useState(initialAddress);
+  const [emptyError, setEmptyError] = useState(false);
   const parsed = addressSchema.safeParse(submitted.trim());
   const valid = parsed.success;
   const hex = valid ? toHexAddress(submitted.trim()) : null;
@@ -66,6 +67,15 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    // An empty submit used to do nothing at all, silently — while a
+    // malformed address showed a validation message. Empty gets the
+    // same treatment: a message, and focus back on the field.
+    if (!input.trim()) {
+      setEmptyError(true);
+      inputRef.current?.focus();
+      return;
+    }
+    setEmptyError(false);
     setSubmitted(input);
     // Focus management: on a failed submit, move focus to the field that
     // needs fixing so keyboard users land on the error.
@@ -82,7 +92,7 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
             ref={inputRef}
             data-testid="address-input"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => { setInput(e.target.value); setEmptyError(false); }}
             placeholder="0x… or qor1…"
             autoComplete="off"
             spellCheck={false}
@@ -96,6 +106,9 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
             Try the sample account
           </button>
         </p>
+        {emptyError && (
+          <p className="rk-check__error" role="alert">Paste an address first — a 0x… or qor1… address.</p>
+        )}
         {submitted && !valid && (
           <p className="rk-check__error" role="alert">{parsed.error?.issues[0]?.message ?? 'Invalid address.'}</p>
         )}

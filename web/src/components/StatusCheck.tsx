@@ -242,12 +242,16 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
 export function UpgradePanel() {
   return (
     <div className="rk-upgrade" data-testid="upgrade-panel">
-      <h4>How to upgrade</h4>
+      <h4>Two ways to rotate</h4>
       <p>Only the old key&rsquo;s holder can rotate — this page never asks for a secret.</p>
       <ol>
         <li>
-          <strong>In QoreX:</strong> rotate on QoreX&rsquo;s own key screen. A website cannot deep-link into it.
-          Whether QoreX has such a screen is <strong>unconfirmed</strong> — do not assume it exists.
+          <strong>In QoreX:</strong> open the extension&rsquo;s home screen and tap{' '}
+          <strong>&ldquo;Rotate post-quantum key&rdquo;</strong> — it replaces the account&rsquo;s
+          ML-DSA-87 key with the next key derived from your recovery phrase
+          (tap twice; the fee is shown). A website cannot open that screen
+          for you.{' '}
+          <a href="https://docs.qorechain.io/qorex/browser-extension/" target="_blank" rel="noreferrer">QoreX browser extension docs →</a>
         </li>
         <li>
           <strong>Or with the companion CLI</strong> (local, your device only):

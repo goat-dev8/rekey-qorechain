@@ -56,7 +56,7 @@ export function Footer() {
           <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">Rotation tx {ROTATION_TX.slice(0, 8)}…</a>
         </nav>
         <div>
-          <p>This page never asks for a key or a secret. Rotation runs in QoreX&rsquo;s own key screen or the local companion CLI.</p>
+          <p>This page never asks for a key or a secret. Rotation runs from QoreX&rsquo;s &ldquo;Rotate post-quantum key&rdquo; button or the local companion CLI.</p>
         </div>
       </div>
     </footer>

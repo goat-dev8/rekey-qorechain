@@ -29,7 +29,7 @@ proof of possession refuse them. Re-registering the same key is refused.
 A web page must never be able to replace your encryption key. Rotation is
 dual-signed (old + new key) and hybrid-signed by the old key, and the chain
 refuses rotation through authz — so no website, agent or delegate can
-rotate for the owner. The rotation runs in the wallet's own key screen or
+rotate for the owner. The rotation runs from QoreX's “Rotate post-quantum key” button or
 in the local companion CLI. The web app is the status, proof and
 upgrade-registry layer.
 

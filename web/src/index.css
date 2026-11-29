@@ -68,7 +68,12 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-btn:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--rk-brass); outline-offset: 2px; }
 
 /* Nav */
-.rk-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px var(--rk-gut); transition: background 0.3s var(--rk-ease); }
+.rk-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px var(--rk-gut); /* Pure-CSS pill morph: left/width/transform/top/padding/background all
+   interpolate between the two states, so no JS ever writes a transform
+   (see Nav.tsx). */ transition: left 0.5s var(--rk-ease), width 0.5s var(--rk-ease), transform 0.5s var(--rk-ease), top 0.5s var(--rk-ease), padding 0.5s var(--rk-ease), background 0.5s var(--rk-ease), border-color 0.5s var(--rk-ease), box-shadow 0.5s var(--rk-ease); }
+/* Anchor targets must clear the sticky nav (and match the Lenis offset in
+   App.tsx) whether Lenis is running or not. */
+section[id] { scroll-margin-top: 96px; }
 .rk-nav.is-pill { top: 12px; left: 50%; right: auto; transform: translateX(-50%); width: min(920px, calc(100% - 24px)); padding: 10px 12px 10px 22px; border-radius: 999px; background: rgba(251, 248, 240, 0.92); border: 1px solid var(--rk-line); box-shadow: 0 8px 30px rgba(22, 21, 19, 0.12); }
 .rk-nav__brand { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
 .rk-nav__brand-dot { color: var(--rk-brass); }

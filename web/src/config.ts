@@ -47,10 +47,17 @@ export const KEY_BYTES_LEN = 2592;
 export const SIG_BYTES_LEN = 4627;
 
 /** The legacy sample: recent signers walked newest-first through REST,
- *  2026-11-28. Including the team's own test account it is 18 of 192. */
+ *  2026-11-28 — the single canonical sample. 17 of 190 held a legacy key
+ *  (possessionProven=false). No second sample exists on the page: the old
+ *  "18 of 192 including the team's test account" variant is removed. */
 export const SAMPLE_LEGACY = 17;
 export const SAMPLE_TOTAL = 190;
-export const SAMPLE_NOTE = '18 of 192';
+
+/** The committed snapshot's registry counter (snapshot.json, captured
+ *  2026-11-29T01:12:32Z) — the honest fallback when the live counter read
+ *  fails: shown with a SNAPSHOT tag, never as a live number and never as
+ *  a bare "—" next to a LIVE tag. */
+export const SNAPSHOT_COUNT = 1;
 
 /** The committed snapshot (snapshot.json, captured 2026-11-29T01:12:32Z) —
  *  the fallback block height when the live read fails. */

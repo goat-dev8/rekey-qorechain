@@ -19,7 +19,10 @@ import { Rise } from './bits';
 export function DarkStage() {
   const stageRef = useRef<HTMLElement>(null);
   const { scrollYProgress: stageProgress } = useScroll({ target: stageRef, offset: ['start end', 'end start'] });
-  const reveal = useTransform(stageProgress, [0.15, 0.85], [0.25, 1]);
+  // The field is never blank: it is 90% revealed the moment the section
+  // enters view and completes within the first third of the scroll — the
+  // old 0.25 start left the field three-quarters black on first sight.
+  const reveal = useTransform(stageProgress, [0, 0.3], [0.9, 1]);
 
   return (
     <section className="rk-darkstage" ref={stageRef} data-testid="dark-stage">

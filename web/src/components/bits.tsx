@@ -1,4 +1,4 @@
-import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
+import { animate, motion, useReducedMotion } from 'framer-motion';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
 export type TagKind = 'LIVE' | 'RECORDED' | 'ILLUSTRATION' | 'SNAPSHOT';
@@ -12,27 +12,51 @@ export function Tag({ kind, title }: { kind: TagKind; title?: string }) {
   );
 }
 
+/**
+ * Count — the real value from the first paint. The old version started at
+ * 0 and counted up once 60% in view, so any screenshot taken mid-flight
+ * showed a wrong intermediate number ("8 of 90", "1,222", "2,181") that
+ * read as a different sample. The number is now rendered at its final
+ * value immediately; the animation runs only when the value itself
+ * changes after mount (e.g. a live counter ticking up).
+ */
 export function Count({ to, className, format = (n: number) => Math.round(n).toLocaleString('en-US') }: {
   to: number; className?: string; format?: (n: number) => string;
 }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const seen = useInView(ref, { once: true, amount: 0.6 });
   const still = useReducedMotion();
-  const [val, setVal] = useState(still ? to : 0);
+  const [val, setVal] = useState(to);
+  const prevRef = useRef(to);
   useEffect(() => {
-    if (!seen) return;
+    if (prevRef.current === to) return;
+    const from = prevRef.current;
+    prevRef.current = to;
     if (still) { setVal(to); return; }
-    const controls = animate(0, to, { duration: 1.6, ease: [0.16, 1, 0.3, 1], onUpdate: setVal });
+    const controls = animate(from, to, { duration: 1.2, ease: [0.16, 1, 0.3, 1], onUpdate: setVal });
     return () => controls.stop();
-  }, [seen, to, still]);
-  return <span ref={ref} className={className}>{format(val)}</span>;
+  }, [to, still]);
+  return <span className={className}>{format(val)}</span>;
 }
 
-export function Rise({ text, as = 'h2', className, delay = 0, muted }: {
-  text: string; as?: 'h1' | 'h2' | 'h3' | 'p'; className?: string; delay?: number; muted?: string;
+/**
+ * Rise — word-by-word rise on scroll into view. `plain` renders the text
+ * statically, fully visible on the first paint: the hero H1 used the
+ * animated version, so on the first paint the second line showed only the
+ * tops of its letters (the words were still at y:105% inside their masks).
+ * Above-the-fold headings must never hide on first paint.
+ */
+export function Rise({ text, as = 'h2', className, delay = 0, muted, plain = false }: {
+  text: string; as?: 'h1' | 'h2' | 'h3' | 'p'; className?: string; delay?: number; muted?: string; plain?: boolean;
 }) {
   const still = useReducedMotion();
   const TagEl = motion[as] as typeof motion.h2;
+  if (plain) {
+    return (
+      <TagEl className={className} initial={false} aria-label={muted ? `${text} ${muted}` : text}>
+        {text}
+        {muted && (<><br /><span className="rk-muted">{muted}</span></>)}
+      </TagEl>
+    );
+  }
   const words = text.split(' ');
   const mwords = muted ? muted.split(' ') : [];
   const renderWord = (word: string, i: number, isMuted: boolean) => (

@@ -36,7 +36,7 @@
   },
   "sample": {
     "legacy": 17,
-    "note": "Live sample of recent signers walked newest-first through REST, 2026-11-28. Including the team's own test account: 18 of 192 (9.4%).",
+    "note": "Live sample of recent signers walked newest-first through REST, 2026-11-28: 17 of 190 (8.9%) held a legacy key.",
     "source": "REKEY_PLAN.md section 1 (probes A4)",
     "total": 190
   },

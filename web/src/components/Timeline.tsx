@@ -5,7 +5,7 @@ import {
   EXPLORER_ADDRESS, EXPLORER_TX, LEGACY_BECH32, LEGACY_KEY_FP,
   LEGACY_KEY_KECCAK, PASS_BLOCK, PASS_TX, PROVEN_KEY_FP,
   REGISTRY_ADDRESS, ROTATION_TX, SAMPLE_BECH32, SAMPLE_HEX,
-  SAMPLE_LEGACY, SAMPLE_TOTAL,
+  SAMPLE_LEGACY, SAMPLE_TOTAL, SNAPSHOT_CAPTURED_AT, SNAPSHOT_COUNT,
 } from '../config';
 import { KEY_BYTES as LEGACY_KEY } from '../data/legacyKey';
 import { readUpgradeCount } from '../lib/chain';
@@ -49,8 +49,8 @@ export function Timeline() {
           <OldKeyPanel />
           <p className="rk-scene__stat" data-testid="scene1-sample">
             <Count to={SAMPLE_LEGACY} /> of <Count to={SAMPLE_TOTAL} /> recent signers held a
-            legacy key <Tag kind="RECORDED" title="Live sample of recent signers, 2026-11-28" /> —{' '}
-            including the team&rsquo;s own test account it is 18 of 192.
+            legacy key <Tag kind="RECORDED" title="Live sample of recent signers, 2026-11-28" /> — the
+            one sample on this page.
           </p>
         </div>
 
@@ -64,13 +64,17 @@ export function Timeline() {
           </p>
           <RotationGlyph />
           <p className="rk-scene__big" data-testid="scene2-counter">
-            {count !== null ? <><Count to={count} /> <span>account{count === 1 ? '' : 's'} upgraded</span></> : '—'}
+            {countQ.isPending ? <>Reading…</>
+              : count !== null ? <><Count to={count} /> <span>account{count === 1 ? '' : 's'} upgraded</span></>
+              : <><Count to={SNAPSHOT_COUNT} /> <span>account{SNAPSHOT_COUNT === 1 ? '' : 's'} upgraded</span></>}
           </p>
           <p className="rk-scene__sub">
-            {count !== null ? (
+            {countQ.isPending ? (
+              'Reading the counter from RekeyRegistry…'
+            ) : count !== null ? (
               <><Tag kind="LIVE" title="Read from RekeyRegistry on chain" /> RekeyRegistry {short(REGISTRY_ADDRESS)}</>
             ) : (
-              'The counter could not be read on this visit — no number is claimed.'
+              <><Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /> The live read failed on this visit — the snapshot value, labelled.</>
             )}
           </p>
           <p className="rk-scene__verdict">

@@ -5,7 +5,7 @@ interface Props {
   bytes: Uint8Array;
   label: string;
   /** Scroll-scrubbed row reveal (0..1): only the top ceil(v * ROWS) rows are
-   *  drawn. The dark stage passes its scroll progress mapped to 0.25..1 so
+   *  drawn. The dark stage passes its scroll progress mapped to 0.9..1 so
    *  the field is never blank. Omitted = fully revealed. */
   reveal?: ReturnType<typeof useScroll>['scrollYProgress'];
   /** Dark variant: paper cells on the full-bleed dark stage (no card). */

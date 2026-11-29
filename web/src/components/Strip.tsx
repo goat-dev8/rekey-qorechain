@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { KEY_BYTES_LEN, SAMPLE_LEGACY, SAMPLE_TOTAL, SIG_BYTES_LEN } from '../config';
+import { KEY_BYTES_LEN, SAMPLE_LEGACY, SAMPLE_TOTAL, SIG_BYTES_LEN, SNAPSHOT_CAPTURED_AT, SNAPSHOT_COUNT } from '../config';
 import { readUpgradeCount } from '../lib/chain';
 import { Count, Tag } from './bits';
 
@@ -29,14 +29,26 @@ export function Strip() {
           <p>bytes · each rotation signature <Tag kind="RECORDED" title="Both signatures in the rotation tx are 4,627 bytes" /></p>
         </div>
         <div className="rk-strip__item" data-testid="strip-counter">
-          <p className="rk-strip__num">{count !== null ? <Count to={count} /> : '—'}</p>
-          <p>account{count === 1 ? '' : 's'} upgraded{' '}
-            {count !== null ? (
-              <Tag kind="LIVE" title="Read from RekeyRegistry on chain" />
-            ) : (
-              <Tag kind="ILLUSTRATION" title="The counter could not be read on this visit" />
-            )}
-          </p>
+          {countQ.isPending ? (
+            <>
+              <p className="rk-strip__num">Reading…</p>
+              <p>accounts upgraded</p>
+            </>
+          ) : count !== null ? (
+            <>
+              <p className="rk-strip__num"><Count to={count} /></p>
+              <p>account{count === 1 ? '' : 's'} upgraded{' '}
+                <Tag kind="LIVE" title="Read from RekeyRegistry on chain" />
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="rk-strip__num"><Count to={SNAPSHOT_COUNT} /></p>
+              <p>account{SNAPSHOT_COUNT === 1 ? '' : 's'} upgraded{' '}
+                <Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} />
+              </p>
+            </>
+          )}
         </div>
       </div>
     </section>

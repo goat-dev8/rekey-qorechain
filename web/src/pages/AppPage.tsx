@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { SAMPLE_LEGACY, SAMPLE_TOTAL, SNAPSHOT_CAPTURED_AT } from '../config';
+import { SAMPLE_LEGACY, SAMPLE_TOTAL, SNAPSHOT_CAPTURED_AT, SNAPSHOT_COUNT } from '../config';
 import { readUpgradeCount } from '../lib/chain';
 import { Tag } from '../components/bits';
 import { Nav } from '../components/Nav';
@@ -42,10 +42,27 @@ export function AppPage() {
 
           <section className="rk-app__counter" aria-label="Registry counter">
             <h2>Accounts upgraded</h2>
-            <p className="rk-app__counter-num" data-testid="registry-counter">
-              {count !== null ? count.toLocaleString('en-US') : '—'}
-            </p>
-            <p><Tag kind="LIVE" title="Read from RekeyRegistry on chain" /> Distinct accounts recorded as upgraded.</p>
+            {countQ.isPending ? (
+              <>
+                <p className="rk-app__counter-num" data-testid="registry-counter">Reading…</p>
+                <p>Reading the counter from RekeyRegistry — no number is claimed until it answers.</p>
+              </>
+            ) : count !== null ? (
+              <>
+                <p className="rk-app__counter-num" data-testid="registry-counter">
+                  {count.toLocaleString('en-US')}
+                </p>
+                <p><Tag kind="LIVE" title="Read from RekeyRegistry on chain" /> Distinct accounts recorded as upgraded.</p>
+              </>
+            ) : (
+              <>
+                <p className="rk-app__counter-num" data-testid="registry-counter">
+                  {SNAPSHOT_COUNT.toLocaleString('en-US')}
+                </p>
+                <p><Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /> Distinct accounts recorded as upgraded.</p>
+                <p className="rk-note">The live counter could not be read on this visit — the snapshot value above, labelled, not a live number.</p>
+              </>
+            )}
             <p className="rk-note">
               Recorded sample: {SAMPLE_LEGACY} of {SAMPLE_TOTAL} recent signers held a
               legacy key (2026-11-28). Snapshot captured {SNAPSHOT_CAPTURED_AT}.

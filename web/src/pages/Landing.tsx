@@ -7,7 +7,8 @@ import {
   RECORD_BLOCK, RECORD_TX, REGISTRY_ADDRESS, REJECT_BLOCK, REJECT_TX,
   ROTATION_FEE, ROTATION_FEE_UQOR, ROTATION_GAS_LIMIT, ROTATION_GAS_USED,
   ROTATION_HEIGHT, ROTATION_TIME, ROTATION_TX, SAMPLE_BECH32, SAMPLE_CREATED_HEIGHT,
-  SAMPLE_HEX, SIG_BYTES_LEN, SNAPSHOT_BLOCK, SNAPSHOT_CAPTURED_AT, STATUS_RUN_BLOCK,
+  SAMPLE_HEX, SIG_BYTES_LEN, SNAPSHOT_BLOCK, SNAPSHOT_CAPTURED_AT, SNAPSHOT_COUNT,
+  STATUS_RUN_BLOCK,
   restBase,
 } from '../config';
 import { readBlockNumber, readUpgradeCount } from '../lib/chain';
@@ -68,7 +69,7 @@ export function LandingPage() {
             action, so there is no CTA row here. */}
         <section className="rk-opening">
           <div className="rk-wrap">
-            <Rise as="h1" className="rk-h1 rk-h1--sm" text="An app won't let me in with my old account." muted="I want one tap that fixes it so I can get in." />
+            <Rise as="h1" plain className="rk-h1 rk-h1--sm" text="An app won't let me in with my old account." muted="I want one tap that fixes it so I can get in." />
             <HeroDiagram />
             <p className="rk-opening__live" data-testid="hero-live-line">
               {block !== null ? (
@@ -105,7 +106,13 @@ export function LandingPage() {
                 <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">Open the rotation tx in the explorer →</a>
               </WallBlock>
               <WallBlock span={4} k="Registry counter" testid="registry-counter">
-                {countQ.data !== null && countQ.data !== undefined ? (
+                {countQ.isPending ? (
+                  <>
+                    <p className="rk-wall__big">Reading…</p>
+                    <p>accounts upgraded</p>
+                    <p className="rk-wall__sub">Reading the counter from RekeyRegistry — no number is claimed until it answers.</p>
+                  </>
+                ) : countQ.data !== null && countQ.data !== undefined ? (
                   <>
                     <p className="rk-wall__big"><Count to={countQ.data} /></p>
                     <p>account{countQ.data === 1 ? '' : 's'} upgraded</p>
@@ -113,15 +120,15 @@ export function LandingPage() {
                   </>
                 ) : (
                   <>
-                    <p className="rk-wall__big">—</p>
-                    <p>accounts upgraded</p>
-                    <p className="rk-wall__sub"><Tag kind="ILLUSTRATION" title="The counter could not be read on this visit" /> No number is claimed until the counter is read from chain.</p>
+                    <p className="rk-wall__big"><Count to={SNAPSHOT_COUNT} /></p>
+                    <p>account{SNAPSHOT_COUNT === 1 ? '' : 's'} upgraded</p>
+                    <p className="rk-wall__sub"><Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /> The live read failed on this visit — the snapshot value, labelled.</p>
                   </>
                 )}
               </WallBlock>
-              <WallBlock span={4} k="Registry record" tag={{ kind: 'RECORDED', title: 'Counter 0 → 1, on chain' }}>
+              <WallBlock span={4} k="Registry record — the first upgrade" tag={{ kind: 'RECORDED', title: 'The transition, on chain' }}>
                 <p className="rk-wall__hash rk-mono">{short(RECORD_TX)}</p>
-                <p>counter 0 → 1 · block {RECORD_BLOCK.toLocaleString('en-US')}</p>
+                <p>counter went 0 → 1 · block {RECORD_BLOCK.toLocaleString('en-US')}</p>
                 <a href={`${EXPLORER_TX}${RECORD_TX}`} target="_blank" rel="noreferrer">Open the record tx →</a>
               </WallBlock>
               <WallBlock span={4} k="PopGate refuses the legacy key" tag={{ kind: 'RECORDED', title: 'Reverted on chain' }}>
@@ -134,12 +141,12 @@ export function LandingPage() {
                 <p>passed · block {PASS_BLOCK.toLocaleString('en-US')}</p>
                 <a href={`${EXPLORER_TX}${PASS_TX}`} target="_blank" rel="noreferrer">Open the pass tx →</a>
               </WallBlock>
-              <WallBlock span={7} dark k="Terminal — rekey status, live run" tag={{ kind: 'RECORDED', title: 'Verbatim output of a live `rekey status` run, 2026-11-29' }} testid="terminal-log">
+              <WallBlock span={7} dark k="The account today — a later run" tag={{ kind: 'RECORDED', title: 'A live `rekey status` run after the recorded rotation, 2026-11-29' }} testid="terminal-log">
                 <pre className="rk-wall__pre">{TERMINAL_VERBATIM}</pre>
-                <p className="rk-wall__note">Live run, 2026-11-29, block {STATUS_RUN_BLOCK.toLocaleString('en-US')}. The account rotated again after
-                {ROTATION_TX.slice(0, 8)} — the current key fingerprint here (sha256…{CURRENT_KEY_FP.slice(0, 8)}…) differs from the
-                rotation&rsquo;s key above (sha256…{PROVEN_KEY_FP.slice(0, 8)}…). The rotation is the recorded event;
-                this is the account now.</p>
+                <p className="rk-wall__note">Later run — 2026-11-29, block {STATUS_RUN_BLOCK.toLocaleString('en-US')}. The account rotated
+                again after the recorded rotation, so the key on chain now (sha256…{CURRENT_KEY_FP.slice(0, 8)}…) is newer
+                than the rotation&rsquo;s key (sha256…{PROVEN_KEY_FP.slice(0, 8)}…). The rotation tx above is still the
+                recorded event; this block is the account today.</p>
               </WallBlock>
               <WallBlock span={5} k="REST proxy" testid="proxy-status">
                 {proxyQ.data === true ? (

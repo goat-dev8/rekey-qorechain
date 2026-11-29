@@ -35,7 +35,8 @@
 // happens on the account's first send. So no account is refused at
 // connect time for being coin-60; the requirement is the signature
 // itself, and the contract is the final authority on it.
-import { ethers } from 'ethers';
+import { keccak256 } from 'ethers/crypto';
+import { getBytes, hexlify } from 'ethers/utils';
 
 const B64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -121,7 +122,7 @@ export function buildRecordText(
 
 /** keccak256 of the current proven public key, as a 0x hash. */
 export function pubkeyHashOf(pubkey: Uint8Array): string {
-  return ethers.keccak256(pubkey);
+  return keccak256(pubkey);
 }
 
 /** Parse a record text back into its parts; null when it is not one. */
@@ -219,7 +220,7 @@ export function signatureToHex(signature: unknown): string {
         );
       }
       if (bytes.length === RECORD_SIG_BYTES_LEN) {
-        return ethers.hexlify(bytes);
+        return hexlify(bytes);
       }
       throw new Error(
         `QoreX returned a ${bytes.length}-byte post-quantum signature; a ML-DSA-87 signature is ${RECORD_SIG_BYTES_LEN} bytes.`,
@@ -230,12 +231,12 @@ export function signatureToHex(signature: unknown): string {
     throw new Error(SECP_SIGNATURE_MESSAGE);
   }
   if (signature instanceof Uint8Array) {
-    hex = ethers.hexlify(signature);
+    hex = hexlify(signature);
   } else if (
     Array.isArray(signature) &&
     signature.every((b) => typeof b === 'number')
   ) {
-    hex = ethers.hexlify(new Uint8Array(signature as number[]));
+    hex = hexlify(new Uint8Array(signature as number[]));
   } else if (typeof signature === 'string' && signature.startsWith('0x')) {
     hex = signature.toLowerCase();
   } else {
@@ -243,7 +244,7 @@ export function signatureToHex(signature: unknown): string {
       'QoreX returned a signature in a format this page cannot read.',
     );
   }
-  const len = ethers.getBytes(hex).length;
+  const len = getBytes(hex).length;
   if (len === 64) {
     throw new Error(SECP_SIGNATURE_MESSAGE);
   }

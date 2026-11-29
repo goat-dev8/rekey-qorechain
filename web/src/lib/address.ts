@@ -1,4 +1,4 @@
-import { ethers } from 'ethers';
+import { getAddress } from 'ethers/address';
 import { z } from 'zod';
 
 // Address validation: 0x hex or bech32 qor1...
@@ -18,7 +18,7 @@ const BECH32_RE = /^qor1[0-9a-z]{38,59}$/;
 export function isValidHexAddress(value: string): boolean {
   if (!HEX_RE.test(value)) return false;
   try {
-    ethers.getAddress(value);
+    getAddress(value);
     return true;
   } catch {
     return false;

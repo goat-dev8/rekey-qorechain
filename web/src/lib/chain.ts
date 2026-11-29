@@ -1,4 +1,5 @@
-import { ethers } from 'ethers';
+import { Interface } from 'ethers/abi';
+import { getBytes } from 'ethers/utils';
 import { EVM_RPC_URL, POPGATE_ADDRESS, PQC_PRECOMPILE, REGISTRY_ADDRESS, restBase } from '../config';
 import { toHexAddress } from './address';
 
@@ -22,10 +23,10 @@ export interface AccountExtras {
   delegationNonce?: string;
 }
 
-const STATUS_IFACE = new ethers.Interface([
+const STATUS_IFACE = new Interface([
   'function pqcKeyStatus(address) returns (bool registered, uint8 algorithmId, bytes pubkey, bool possessionProven)',
 ]);
-const PROVEN_IFACE = new ethers.Interface([
+const PROVEN_IFACE = new Interface([
   'function isProven(address) returns (bool)',
   'function upgradeCount() returns (uint256)',
 ]);
@@ -50,7 +51,7 @@ export function decodeKeyStatus(data: string): KeyStatus | null {
     ];
   const bytes =
     typeof pubkey === 'string'
-      ? ethers.getBytes(pubkey)
+      ? getBytes(pubkey)
       : new Uint8Array(pubkey as Uint8Array);
   return {
     registered,

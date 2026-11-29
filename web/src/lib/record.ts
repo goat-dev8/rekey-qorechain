@@ -87,7 +87,7 @@ export const SECP_SIGNATURE_MESSAGE =
   'QoreX returned only a secp256k1 signature (64 bytes) — no post-quantum ' +
   'signature came back. That happens when the signing key has no registered ' +
   'ML-DSA-87 key yet (a key registers on its first send). The record needs ' +
-  'a 4,627-byte ML-DSA-87 signature, so nothing was submitted.';
+  'an ML-DSA-87 signature (4,627 bytes), so nothing was submitted.';
 
 const HEX_ADDRESS = /^0x[0-9a-f]{40}$/;
 const HEX_HASH = /^0x[0-9a-f]{64}$/;

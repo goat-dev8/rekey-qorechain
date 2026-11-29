@@ -91,7 +91,7 @@ describe('coin-60 (secp256k1) signature instead of ML-DSA-87', () => {
   it('a 64-byte signature is refused with no-registered-key guidance', () => {
     expect(() => signatureToHex(new Uint8Array(64))).toThrow(SECP_SIGNATURE_MESSAGE);
     expect(() => signatureToHex(new Uint8Array(64))).toThrow(/no post-quantum signature/);
-    expect(() => signatureToHex(new Uint8Array(64))).toThrow(/4,627-byte/);
+    expect(() => signatureToHex(new Uint8Array(64))).toThrow(/4,627 bytes/);
   });
   it('the 64-byte error passes through translation verbatim', () => {
     const err = new Error(SECP_SIGNATURE_MESSAGE);

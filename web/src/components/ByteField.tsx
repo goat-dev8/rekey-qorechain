@@ -4,25 +4,25 @@ import { useScroll } from 'framer-motion';
 interface Props {
   bytes: Uint8Array;
   label: string;
-  scatter?: ReturnType<typeof useScroll>['scrollYProgress'];
+  /** Scroll-scrubbed row reveal (0..1): only the top ceil(v * ROWS) rows are
+   *  drawn. The dark stage passes its scroll progress mapped to 0.25..1 so
+   *  the field is never blank. Omitted = fully revealed. */
+  reveal?: ReturnType<typeof useScroll>['scrollYProgress'];
+  /** Dark variant: paper cells on the full-bleed dark stage (no card). */
+  dark?: boolean;
 }
 
 /**
  * ByteField — the true object: 2,592 real ML-DSA-87 public-key bytes drawn
- * as a grid of cells. Hover inspects exact byte hex; hero scroll scatters
- * cells along radial vectors. Settles to a cached offscreen bitmap at idle.
+ * as a grid of cells. Hover inspects exact byte hex. Settles to a cached
+ * offscreen bitmap at idle. On the dark stage the same bytes are paper
+ * cells on #12110E, full-bleed.
  */
-export function ByteField({ bytes, label, scatter }: Props) {
+export function ByteField({ bytes, label, reveal, dark }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const cvRef = useRef<HTMLCanvasElement>(null);
   const [probe, setProbe] = useState<{ i: number; hex: string; x: number; y: number } | null>(null);
   const hoverRef = useRef(-1);
-  const scatterRef = useRef(0);
-
-  useEffect(() => {
-    if (!scatter) return;
-    return scatter.on('change', (v) => { scatterRef.current = v; });
-  }, [scatter]);
 
   useEffect(() => {
     const cv = cvRef.current;
@@ -40,6 +40,14 @@ export function ByteField({ bytes, label, scatter }: Props) {
     // created a fresh canvas inside every draw call).
     let cacheCv: HTMLCanvasElement | null = null;
     const CELL = 9, GAP = 2, STEP = CELL + GAP;
+    // Scroll-scrubbed row reveal: a change invalidates the settled bitmap
+    // and repaints (the draw loop is restarted by kick if it went idle).
+    let revealV = 1;
+    let unsubReveal: (() => void) | undefined;
+    if (reveal) {
+      revealV = reveal.get();
+      unsubReveal = reveal.on('change', (v) => { revealV = v; settled = null; kick(); });
+    }
 
     const resize = () => {
       const r = wrap.getBoundingClientRect();
@@ -52,7 +60,7 @@ export function ByteField({ bytes, label, scatter }: Props) {
       cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       settled = null;
-      if (still) { draw(1, 0, -1, true); return; }
+      if (still) { draw(1, -1, true); return; }
       kick(); // repaint: the width reset cleared the bitmap
     };
 
@@ -62,8 +70,10 @@ export function ByteField({ bytes, label, scatter }: Props) {
       return { cx, cy };
     }
 
-    function draw(progress: number, scatterAmt: number, hover: number, force = false) {
-      const useCache = progress >= 1 && scatterAmt === 0 && hover < 0;
+    function draw(progress: number, hover: number, force = false) {
+      // Only cache the bitmap when the field is fully revealed; a partial
+      // reveal must repaint on every scroll step, never serve a stale cache.
+      const useCache = progress >= 1 && hover < 0 && revealV >= 1;
       if (settled && useCache && !force) {
         ctx.clearRect(0, 0, W, H);
         ctx.drawImage(settled, 0, 0, W, H);
@@ -82,20 +92,23 @@ export function ByteField({ bytes, label, scatter }: Props) {
       // Clear the actual target: the main canvas, or the reused offscreen
       // (redrawing semi-transparent cells on top would darken them).
       target.clearRect(0, 0, W, H);
+      const visibleRows = Math.ceil(revealV * ROWS);
       for (let i = 0; i < bytes.length; i++) {
+        if (Math.floor(i / COLS) >= visibleRows) continue;
         const { cx, cy } = cellXY(i);
         const v = bytes[i];
         const ang = Math.atan2(cy - cy0, cx - cx0);
         const dist = Math.hypot(cx - cx0, cy - cy0);
         const fly = (1 - progress) * (60 + dist * 0.35);
-        const sc = scatterAmt * (30 + dist * 0.55);
-        const x = cx + Math.cos(ang) * (fly + sc);
-        const y = cy + Math.sin(ang) * (fly + sc);
+        const x = cx + Math.cos(ang) * fly;
+        const y = cy + Math.sin(ang) * fly;
         const isHover = i === hover;
         const alpha = 0.25 + (v / 255) * 0.65;
         target.fillStyle = isHover
           ? '#B7791F'
-          : `rgba(22,21,19,${alpha.toFixed(3)})`;
+          : dark
+            ? `rgba(245,241,230,${alpha.toFixed(3)})`
+            : `rgba(22,21,19,${alpha.toFixed(3)})`;
         const s = isHover ? CELL + 3 : CELL;
         target.globalAlpha = progress < 1 ? progress : 1;
         target.fillRect(x - s / 2, y - s / 2, s, s);
@@ -110,8 +123,8 @@ export function ByteField({ bytes, label, scatter }: Props) {
       if (touch && now - last < 33) return;
       last = now;
       const p = Math.min(1, (now - t0) / 900);
-      draw(still ? 1 : p, still ? 0 : scatterRef.current, hoverRef.current);
-      if (still || (p >= 1 && scatterRef.current === 0 && hoverRef.current < 0)) {
+      draw(still ? 1 : p, hoverRef.current);
+      if (still || (p >= 1 && hoverRef.current < 0)) {
         // Idle: stop the loop; hover/scroll restarts it.
         cancelAnimationFrame(raf);
         raf = 0;
@@ -143,13 +156,14 @@ export function ByteField({ bytes, label, scatter }: Props) {
     if (!still) raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
+      unsubReveal?.();
       cv.removeEventListener('pointermove', onMove);
       cv.removeEventListener('pointerleave', onLeave);
     };
-  }, [bytes]);
+  }, [bytes, reveal]);
 
   return (
-    <div ref={wrapRef} className="rk-bytefield" data-testid="bytefield" aria-label={label}>
+    <div ref={wrapRef} className={`rk-bytefield${dark ? ' rk-bytefield--dark' : ''}`} data-testid="bytefield" aria-label={label}>
       <canvas ref={cvRef} />
       {probe && (
         <div className="rk-bytefield__probe" style={{ left: probe.x + 12, top: probe.y - 10 }}>

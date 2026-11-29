@@ -59,7 +59,7 @@ function mockHealth(page: Page) {
 }
 
 test.describe('landing', () => {
-  test('renders proof-first landing: wall, key, story, strip, receipt, closing', async ({ page }) => {
+  test('renders the rotation timeline: opening, dark stage, proof wall, receipt, closing', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -68,18 +68,22 @@ test.describe('landing', () => {
     await mockHealth(page);
     await page.goto('/?nolenis');
     await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
-    await expect(page.getByTestId('keyturn')).toBeVisible();
     await expect(page.getByTestId('hero-live-line')).toContainText('Diana testnet');
-    // The strip numbers count up from 0 only once 60% in view (see Count in
-    // bits.tsx), and toContainText does not scroll — scroll the strip into
-    // view first, as a real visitor would, then let the 1.6s count-up finish.
-    await page.getByTestId('strip-legacy').scrollIntoViewIfNeeded();
-    await expect(page.getByTestId('strip-legacy')).toContainText('17');
-    await expect(page.getByTestId('strip-legacy')).toContainText('190');
-    // The ByteField lives in the pinned Story now: scroll it into view so
-    // the canvas paints, then check it rendered.
-    await page.getByTestId('story-preview').scrollIntoViewIfNeeded();
+    // Timeline: three scenes, each a different composition.
+    await expect(page.getByRole('heading', { name: 'The rotation, in three scenes.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'The old key shatters.' })).toBeVisible();
+    await page.getByTestId('scene1-sample').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('scene1-sample')).toContainText('17');
+    await expect(page.getByTestId('scene1-sample')).toContainText('190');
+    // The dark stage: the brass key turns, the 2,592 real bytes reveal.
+    await page.getByTestId('dark-stage').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('keyturn')).toBeVisible();
     await expect(page.getByTestId('bytefield')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'The new key is born.' })).toBeVisible();
+    // Scene 3: the live registry counter counts up.
+    await expect(page.getByRole('heading', { name: 'Proven.' })).toBeVisible();
+    await page.getByTestId('scene3-counter').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('scene3-counter')).toContainText('1');
     // Proof wall: registry counter reads live from the mocked chain (1);
     // the proxy block reads live from the mocked /health.
     await page.getByTestId('proof-wall').scrollIntoViewIfNeeded();
@@ -152,8 +156,8 @@ test.describe('reduced motion', () => {
     await mockRestEmpty(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
+    await page.getByTestId('dark-stage').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('keyturn')).toBeVisible();
-    await page.getByTestId('story-preview').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('bytefield')).toBeVisible();
     await expect(page.getByTestId('cli-receipt')).toBeVisible();
     expect(errors).toEqual([]);

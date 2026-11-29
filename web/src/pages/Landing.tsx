@@ -1,232 +1,207 @@
 import { useQuery } from '@tanstack/react-query';
-import { motion, useScroll } from 'framer-motion';
-import { useRef } from 'react';
+import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { EXPLORER_TX, ROTATION_TX, SAMPLE_HEX } from '../config';
-import { KEY_BYTES } from '../data/provenKey';
-import snapshot from '../data/snapshot.json';
+import {
+  CURRENT_KEY_FP, EXPLORER_ADDRESS, EXPLORER_TX, KEY_BYTES_LEN, LEGACY_BECH32,
+  LEGACY_KEY_FP, PASS_BLOCK, PASS_TX, PQC_PRECOMPILE, PROVEN_KEY_FP,
+  RECORD_BLOCK, RECORD_TX, REGISTRY_ADDRESS, REJECT_BLOCK, REJECT_TX,
+  ROTATION_FEE, ROTATION_FEE_UQOR, ROTATION_GAS_LIMIT, ROTATION_GAS_USED,
+  ROTATION_HEIGHT, ROTATION_TIME, ROTATION_TX, SAMPLE_BECH32, SAMPLE_CREATED_HEIGHT,
+  SAMPLE_HEX, SIG_BYTES_LEN, SNAPSHOT_BLOCK, SNAPSHOT_CAPTURED_AT, STATUS_RUN_BLOCK,
+  restBase,
+} from '../config';
 import { readBlockNumber, readUpgradeCount } from '../lib/chain';
-import { Count, Rise, SvgCheck, Tag } from '../components/bits';
-import { ByteField } from '../components/ByteField';
+import { Count, Rise, SvgCheck, Tag, type TagKind } from '../components/bits';
 import { ExpandingCta, Footer } from '../components/Closing';
-import { Lattice } from '../components/Lattice';
 import { Nav } from '../components/Nav';
-import { Shatter } from '../components/Shatter';
-import { Story } from '../components/Story';
-import { StatusCheck } from '../components/StatusCheck';
+import { Timeline } from '../components/Timeline';
 
-const SNAP = snapshot as unknown as {
-  capturedAt: string;
-  sample: { legacy: number; total: number };
-  rotation: { txHash: string; gasUsed: number; fee: string; height: number; time: string };
-  registry: { deployed: boolean };
-};
+const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
 
-const PROVEN_HASH = '0x5f91ee567b07492abc34b325506abb8c867d21ab43cb25bc96c96fac01aba8b7';
-const LEGACY_HASH = '0x461f317375370dd41bc7cd06f8a9aacdabde6fa551f2ee2b92c78d83a827adcb';
+/** Proxy liveness: GET /health on the proxy origin and require JSON ok:true.
+ *  A 200 with HTML (SPA fallback) is not ok — the JSON parse fails and the
+ *  block honestly reports unavailable. */
+async function fetchProxyHealth(): Promise<boolean | null> {
+  try {
+    const base = restBase();
+    const origin = base.startsWith('http') ? new URL(base).origin : window.location.origin;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch(`${origin}/health`, { signal: ctrl.signal });
+    clearTimeout(t);
+    if (!res.ok) return false;
+    const json = (await res.json()) as { ok?: unknown };
+    return json.ok === true;
+  } catch {
+    return null;
+  }
+}
 
+/**
+ * Page order is the Rekey fingerprint — a cinematic rotation timeline, not
+ * the usual hero + strip + sections:
+ *  1. Opening: the G1 sentence alone, centred, with the live block line
+ *  2. Timeline: one long vertical section, three scenes (old key shatters →
+ *     new key is born on a full-bleed dark stage → proven)
+ *  3. Proof wall: an irregular wall of records, no duplicates
+ *  4. Checklist + paper receipt
+ *  5. Closing: one line + the action
+ * Every number comes from config.ts — no recorded number is handwritten in
+ * a second place.
+ */
 export function LandingPage() {
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
   const blockQ = useQuery({ queryKey: ['block'], queryFn: readBlockNumber, staleTime: 15_000, retry: 1 });
   const countQ = useQuery({ queryKey: ['upgradeCount'], queryFn: readUpgradeCount, staleTime: 30_000, retry: 1 });
+  const proxyQ = useQuery({ queryKey: ['proxyHealth'], queryFn: fetchProxyHealth, staleTime: 60_000, retry: 1 });
   const block = blockQ.data ?? null;
 
   return (
     <>
       <Nav />
       <main id="top">
-        {/* 1 — Artefact hero */}
-        <section ref={heroRef} className="rk-hero">
-          <Lattice variant="paper" />
-          <div className="rk-wrap rk-hero__grid">
-            <div className="rk-hero__copy">
-              <Rise as="h1" className="rk-h1" text="Turn the key." muted="Prove it." />
-              <p className="rk-lead">
-                An app won&rsquo;t let me in with my old account. I want one tap
-                that fixes it so I can get in.
-              </p>
-              <div className="rk-hero__ctas">
-                <Link to="/app" className="rk-btn rk-btn--primary"><span>Check an address</span><span className="rk-btn__arrow">→</span></Link>
-                <a href="#proof" className="rk-btn rk-btn--ghost"><span>See the proof</span></a>
-              </div>
-              <p className="rk-hero__live" data-testid="hero-live-line">
-                {block !== null ? (
-                  <><Tag kind="LIVE" title="Block height read from evm-testnet on this visit" /> Diana testnet · block {block.toLocaleString('en-US')}</>
-                ) : (
-                  <><Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAP.capturedAt}`} /> Diana testnet · snapshot block 10,941,336</>
-                )}
-              </p>
-            </div>
-            <div className="rk-hero__art">
-              <ByteField bytes={KEY_BYTES} scatter={scrollYProgress} label="The proven key — 2,592 real bytes from rotation tx 322794CE… Hover a cell to inspect it." />
-              <p className="rk-hero__art-tag"><Tag kind="RECORDED" title="Taken verbatim from the rotation transaction" /> 2,592-byte ML-DSA-87 public key</p>
-            </div>
+        {/* 1 — Opening: the sentence alone. No card, no grid, no CTA row —
+            the top bar already carries the one action. */}
+        <section className="rk-opening">
+          <div className="rk-wrap">
+            <Rise as="h1" className="rk-h1" text="An app won't let me in with my old account." muted="I want one tap that fixes it so I can get in." />
+            <p className="rk-opening__live" data-testid="hero-live-line">
+              {block !== null ? (
+                <><Tag kind="LIVE" title="Block height read from evm-testnet on this visit" /> Diana testnet · block {block.toLocaleString('en-US')}</>
+              ) : (
+                <><Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /> Diana testnet · snapshot block {SNAPSHOT_BLOCK.toLocaleString('en-US')}</>
+              )}
+            </p>
+            <p className="rk-opening__hint">Scroll — the rotation, in three scenes ↓</p>
           </div>
         </section>
 
-        {/* 2 — Live big-number strip */}
-        <section className="rk-strip" aria-label="Key numbers">
-          <div className="rk-wrap rk-strip__grid">
-            <div>
-              <p className="rk-strip__num" data-testid="strip-legacy"><Count to={SNAP.sample.legacy} /><span> of </span><Count to={SNAP.sample.total} /></p>
-              <p>recent signers held a legacy key <Tag kind="RECORDED" title="Live sample of recent signers, 2026-11-28" /></p>
-            </div>
-            <div>
-              <p className="rk-strip__num"><Count to={2592} /></p>
-              <p>bytes in one ML-DSA-87 public key <Tag kind="RECORDED" title="Measured from the rotation transaction" /></p>
-            </div>
-            <div>
-              <p className="rk-strip__num"><Count to={SNAP.rotation.gasUsed} /></p>
-              <p>gas for the rotation, fee {SNAP.rotation.fee} <Tag kind="RECORDED" title="Rotation tx 322794CE, 2026-11-29" /></p>
-            </div>
-            <div>
-              <p className="rk-strip__num" data-testid="registry-counter">
-                {countQ.data !== null && countQ.data !== undefined ? <Count to={countQ.data} /> : '—'}
-              </p>
-              <p>
-                accounts upgraded {countQ.data !== null && countQ.data !== undefined
-                  ? <Tag kind="LIVE" title="Read from RekeyRegistry on chain" />
-                  : <Tag kind="ILLUSTRATION" title="RekeyRegistry is not deployed yet — no number is shown until the counter is read from chain" />}
-              </p>
-            </div>
-          </div>
-          <p className="rk-wrap rk-note">
-            The 17-of-190 sample was walked newest-first through REST on 2026-11-28.
-            Including the team&rsquo;s own test account it is 18 of 192. The registry
-            counter is a chain read, never a typed number.
-          </p>
-        </section>
+        {/* 2 — The timeline. */}
+        <Timeline />
 
-        {/* 3 — Pinned scroll story */}
-        <Story
-          steps={[
-            ['Paste an address', 'The app reads pqcKeyStatus from evm-testnet. Four values come back: registered, algorithm, public key, possessionProven.'],
-            ['See false', 'A legacy key shows possessionProven: false. PoP-gated apps refuse the account — re-registering the same key is refused too.'],
-            ['Upgrade in QoreX or the CLI', 'Rotation is dual-signed by the old and new keys and runs in QoreX\u2019s own key screen or the local companion CLI. This page never sees a secret.'],
-            ['Refresh: true', 'The same address now reads possessionProven: true, the gate accepts it, and the registry counter goes up by one.'],
-          ]}
-          preview={(step) => (
-            <div className="rk-story__card">
-              {step === 0 && <MiniStatus label="Paste an address" body="0x2e46…97cb — or any 0x / qor1… address." />}
-              {step === 1 && <MiniStatus label="possessionProven" body="false — the gate refuses this account." bad />}
-              {step === 2 && <MiniStatus label="Rotate (QoreX / CLI)" body="Dual-signed MsgRotatePQCKey. Old key signs, new key signs. Nothing leaves your device." />}
-              {step === 3 && <MiniStatus label="possessionProven" body="true — the gate accepts. Same address." good />}
-            </div>
-          )}
-        />
-
-        {/* 4 — Threat shatter */}
-        <Shatter />
-
-        {/* 5 — Dark contrast stage: live diagram + terminal log */}
-        <section className="rk-stage" data-dark id="stage">
-          <div className="rk-wrap rk-stage__grid">
-            <div>
-              <Rise as="h2" className="rk-h2 rk-h2--light" text="What the chain actually returns." />
-              <p className="rk-stage__lead">
-                One call, <code>pqcKeyStatus</code>, on the precompile. Four values.
-                The fourth one decides whether the account gets in.
-              </p>
-              <svg viewBox="0 0 560 220" className="rk-diagram" role="img" aria-label="Diagram: address goes into pqcKeyStatus, four values come out, possessionProven decides the gate">
-                <motion.path d="M40 110 H150 M410 110 H520" stroke="#B7791F" strokeWidth="2" fill="none"
-                  initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1] }} />
-                <rect x="150" y="55" width="260" height="110" rx="10" fill="none" stroke="#F5F1E6" strokeOpacity="0.35" />
-                <text x="170" y="90" fill="#F5F1E6" fontSize="15" fontFamily="monospace">pqcKeyStatus(0x2e46…97cb)</text>
-                <text x="170" y="118" fill="#F5F1E6" fontSize="13" fontFamily="monospace" opacity="0.7">0x…0a02 · evm-testnet</text>
-                <text x="170" y="145" fill="#B7791F" fontSize="13" fontFamily="monospace">→ (true, 1, 2,592 bytes, true)</text>
-                <text x="40" y="40" fill="#F5F1E6" fontSize="13" opacity="0.7">address in</text>
-                <text x="410" y="40" fill="#F5F1E6" fontSize="13" opacity="0.7">gate decides</text>
-              </svg>
-            </div>
-            <div className="rk-terminal" data-testid="terminal-log">
-              <p className="rk-terminal__head">Terminal — real events <Tag kind="RECORDED" /></p>
-              <pre>{`$ rekey status qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu
-registered:        true
-algorithmId:       1 (ML-DSA-87)
-pubkey length:     2592 bytes
-possessionProven:  true
-
-$ rotation tx 322794CE…52492D
-height 10940416 · code 0 · gas 437189 · fee 0.06 QOR
-2026-11-29T00:50:13Z`}</pre>
-              <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">Open the rotation tx in the explorer →</a>
-            </div>
-          </div>
-        </section>
-
-        {/* 6 — Proof wall dual marquee */}
+        {/* 3 — Proof wall: an irregular wall of records, no duplicates. */}
         <section className="rk-proof" id="proof">
           <div className="rk-wrap">
             <Rise as="h2" className="rk-h2" text="Every claim has a record." />
             <p className="rk-lead">Real hashes, real heights. Click any record to open it.</p>
-          </div>
-          <div className="rk-marquee" aria-label="Recorded proofs">
-            <div className="rk-marquee__track">
-              {[...PROOF_ITEMS, ...PROOF_ITEMS].map((it, i) => (
-                <a key={i} className="rk-marquee__item" href={it.href} target="_blank" rel="noreferrer">
-                  <span className="rk-marquee__k">{it.k}</span>
-                  <span className="rk-mono">{it.v}</span>
-                </a>
-              ))}
+            <div className="rk-proof__ctas">
+              <Link to="/app" className="rk-btn rk-btn--primary"><span>Check an address</span><span className="rk-btn__arrow">→</span></Link>
             </div>
-          </div>
-          <div className="rk-marquee rk-marquee--rev" aria-hidden>
-            <div className="rk-marquee__track">
-              {[...PROOF_ITEMS_2, ...PROOF_ITEMS_2].map((it, i) => (
-                <span key={i} className="rk-marquee__item">
-                  <span className="rk-marquee__k">{it.k}</span>
-                  <span className="rk-mono">{it.v}</span>
-                </span>
-              ))}
+            <div className="rk-wall" data-testid="proof-wall">
+              <WallBlock span={8} k="Rotation — the recorded one" tag={{ kind: 'RECORDED', title: 'Cosmos tx, verified against the chain' }}>
+                <p className="rk-wall__hash rk-mono">{ROTATION_TX}</p>
+                <p>height {ROTATION_HEIGHT.toLocaleString('en-US')} · code 0 · gas {ROTATION_GAS_USED.toLocaleString('en-US')} of {ROTATION_GAS_LIMIT.toLocaleString('en-US')} · fee {ROTATION_FEE} · {ROTATION_TIME} · signatures {SIG_BYTES_LEN.toLocaleString('en-US')} bytes each</p>
+                <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">Open the rotation tx in the explorer →</a>
+              </WallBlock>
+              <WallBlock span={4} k="Registry counter" testid="registry-counter">
+                {countQ.data !== null && countQ.data !== undefined ? (
+                  <>
+                    <p className="rk-wall__big"><Count to={countQ.data} /></p>
+                    <p>account{countQ.data === 1 ? '' : 's'} upgraded</p>
+                    <p className="rk-wall__sub"><Tag kind="LIVE" title="Read from RekeyRegistry on chain" /> RekeyRegistry {short(REGISTRY_ADDRESS)}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="rk-wall__big">—</p>
+                    <p>accounts upgraded</p>
+                    <p className="rk-wall__sub"><Tag kind="ILLUSTRATION" title="The counter could not be read on this visit" /> No number is claimed until the counter is read from chain.</p>
+                  </>
+                )}
+              </WallBlock>
+              <WallBlock span={4} k="Registry record" tag={{ kind: 'RECORDED', title: 'Counter 0 → 1, on chain' }}>
+                <p className="rk-wall__hash rk-mono">{short(RECORD_TX)}</p>
+                <p>counter 0 → 1 · block {RECORD_BLOCK.toLocaleString('en-US')}</p>
+                <a href={`${EXPLORER_TX}${RECORD_TX}`} target="_blank" rel="noreferrer">Open the record tx →</a>
+              </WallBlock>
+              <WallBlock span={4} k="PopGate refuses the legacy key" tag={{ kind: 'RECORDED', title: 'Reverted on chain' }}>
+                <p className="rk-wall__hash rk-mono">{short(REJECT_TX)}</p>
+                <p>reverted · block {REJECT_BLOCK.toLocaleString('en-US')}</p>
+                <a href={`${EXPLORER_TX}${REJECT_TX}`} target="_blank" rel="noreferrer">Open the reject tx →</a>
+              </WallBlock>
+              <WallBlock span={4} k="PopGate accepts the rotated key" tag={{ kind: 'RECORDED', title: 'Passed on chain' }}>
+                <p className="rk-wall__hash rk-mono">{short(PASS_TX)}</p>
+                <p>passed · block {PASS_BLOCK.toLocaleString('en-US')}</p>
+                <a href={`${EXPLORER_TX}${PASS_TX}`} target="_blank" rel="noreferrer">Open the pass tx →</a>
+              </WallBlock>
+              <WallBlock span={7} dark k="Terminal — rekey status, live run" tag={{ kind: 'RECORDED', title: 'Verbatim output of a live `rekey status` run, 2026-11-29' }} testid="terminal-log">
+                <pre className="rk-wall__pre">{TERMINAL_VERBATIM}</pre>
+                <p className="rk-wall__note">Live run, 2026-11-29, block {STATUS_RUN_BLOCK.toLocaleString('en-US')}. The account rotated again after
+                {ROTATION_TX.slice(0, 8)} — the current key fingerprint here (sha256…{CURRENT_KEY_FP.slice(0, 8)}…) differs from the
+                rotation&rsquo;s key above (sha256…{PROVEN_KEY_FP.slice(0, 8)}…). The rotation is the recorded event;
+                this is the account now.</p>
+              </WallBlock>
+              <WallBlock span={5} k="REST proxy" testid="proxy-status">
+                {proxyQ.data === true ? (
+                  <>
+                    <p className="rk-wall__big">Live</p>
+                    <p>REST proxy answers /health</p>
+                    <p className="rk-wall__sub"><Tag kind="LIVE" title="GET /health on the proxy, this visit" /> rekey-rest-proxy · ok:true</p>
+                  </>
+                ) : proxyQ.data === false ? (
+                  <>
+                    <p className="rk-wall__big">Down</p>
+                    <p>REST proxy /health did not answer ok</p>
+                    <p className="rk-wall__sub"><Tag kind="LIVE" title="Checked on this visit" /> REST reads fall back to the snapshot.</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="rk-wall__big">—</p>
+                    <p>REST proxy status unavailable</p>
+                    <p className="rk-wall__sub">Could not be read on this visit — no status is claimed.</p>
+                  </>
+                )}
+              </WallBlock>
+              <WallBlock span={8} dark k="What the chain actually returns" tag={{ kind: 'RECORDED', title: 'The sample account’s actual pqcKeyStatus return' }}>
+                <svg viewBox="0 0 560 220" className="rk-diagram" role="img" aria-label="Diagram: address goes into pqcKeyStatus, four values come out, possessionProven decides the gate">
+                  <motion.path d="M40 110 H150 M410 110 H520" stroke="#B7791F" strokeWidth="2" fill="none"
+                    initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1] }} />
+                  <rect x="150" y="55" width="260" height="110" rx="10" fill="none" stroke="#F5F1E6" strokeOpacity="0.35" />
+                  <text x="170" y="90" fill="#F5F1E6" fontSize="15" fontFamily="monospace">pqcKeyStatus({short(SAMPLE_HEX)})</text>
+                  <text x="170" y="118" fill="#F5F1E6" fontSize="13" fontFamily="monospace" opacity="0.7">{short(PQC_PRECOMPILE)} · evm-testnet</text>
+                  <text x="170" y="145" fill="#B7791F" fontSize="13" fontFamily="monospace">→ (true, 1, {KEY_BYTES_LEN.toLocaleString('en-US')} bytes, true)</text>
+                  <text x="40" y="40" fill="#F5F1E6" fontSize="13" opacity="0.7">address in</text>
+                  <text x="410" y="40" fill="#F5F1E6" fontSize="13" opacity="0.7">gate decides</text>
+                </svg>
+              </WallBlock>
+              <WallBlock span={4} k="Sample account" tag={{ kind: 'RECORDED', title: 'The account the rotation belongs to' }}>
+                <p className="rk-wall__hash rk-mono">{SAMPLE_BECH32}</p>
+                <p className="rk-mono">{SAMPLE_HEX}</p>
+                <a href={`${EXPLORER_ADDRESS}${SAMPLE_HEX}`} target="_blank" rel="noreferrer">Open the account in the explorer →</a>
+              </WallBlock>
             </div>
+            <p className="rk-note">
+              <Tag kind="RECORDED" title="All items above are verbatim chain records" /> Key hashes are
+              keccak256 of the exact {KEY_BYTES_LEN.toLocaleString('en-US')}-byte keys in the rotation transaction. The legacy
+              sample is <span className="rk-mono">{LEGACY_BECH32}</span> — never rotated.
+            </p>
           </div>
-          <p className="rk-wrap rk-note">
-            <Tag kind="RECORDED" title="All items above are verbatim chain records" /> Key hashes are
-            keccak256 of the exact 2,592-byte keys in the rotation transaction.
-          </p>
         </section>
 
-        {/* 7 — Checklist + CLI receipt */}
+        {/* 4 — Checklist + paper receipt */}
         <section className="rk-verify" id="verify">
           <div className="rk-wrap rk-verify__grid">
             <div>
-              <Rise as="h2" className="rk-h2" text="Verify it yourself." />
+              <Rise as="h2" className="rk-h2" text="Rotate in five steps." />
               <ul className="rk-verify__list">
                 {[
-                  'Read pqcKeyStatus for the sample address — four values, possessionProven true.',
-                  'Open the rotation tx in the explorer — code 0, height 10940416.',
-                  'Hash the proven key — keccak256 matches 0x5f91ee56…ba8b7.',
-                  'Run the companion CLI status command — same four values, no secret needed.',
+                  'Check the address — read pqcKeyStatus. Four values; possessionProven decides.',
+                  'Make the new key — ML-DSA-87, generated locally in QoreX or the CLI. It never leaves your device.',
+                  'Rotate — dual-signed MsgRotatePQCKey. The old key signs, the new key signs.',
+                  'Re-check — possessionProven reads true, the gate accepts, the registry counter goes up by one.',
+                  'Retire the old key — it no longer opens anything. Rotation closes any EVM window and deletes 7702 consent.',
                 ].map((t) => (
                   <li key={t}><SvgCheck on /> <span>{t}</span></li>
                 ))}
               </ul>
             </div>
             <div className="rk-receipt" data-testid="cli-receipt">
-              <p className="rk-receipt__head">CLI receipt <Tag kind="RECORDED" title="Commands and outputs from the recorded rotation" /></p>
-              <pre>{`$ rekey status 0x4fd1348f5156eb49bd5d4511765317677e3795cc
-registered: true · algorithmId: 1
-pubkey: 2592 bytes · possessionProven: true
-
-$ rekey upgrade --old-key ./old-key.json
-new key written (0600) before broadcast
-tx 322794CE83E9F42CEFD0D1C5E813B0D841FB18B7
-    DA7B88996B2B68CFDA52492D · code 0`}</pre>
-              <p className="rk-note">The CLI never prints a secret and never reads a mnemonic from argv.</p>
+              <p className="rk-receipt__head">Rotation receipt <Tag kind="RECORDED" title="Commands and outputs from the recorded rotation" /></p>
+              <pre>{RECEIPT}</pre>
+              <p className="rk-receipt__foot">This receipt prints no secret. The new key file was written mode 0600 before broadcast.</p>
             </div>
           </div>
         </section>
 
-        {/* App preview strip */}
-        <section className="rk-appstrip" id="app-preview">
-          <div className="rk-wrap">
-            <Rise as="h2" className="rk-h2" text="Check an address. See the proof." />
-            <StatusCheck initialAddress={SAMPLE_HEX} compact />
-            <p className="rk-note"><Link to="/app">Open the full app →</Link> for grants, EVM window, 7702 consent and the upgrade panel.</p>
-          </div>
-        </section>
-
+        {/* 5 — Closing: one line + the action */}
         <ExpandingCta />
       </main>
       <Footer />
@@ -234,27 +209,59 @@ tx 322794CE83E9F42CEFD0D1C5E813B0D841FB18B7
   );
 }
 
-function MiniStatus({ label, body, bad, good }: { label: string; body: string; bad?: boolean; good?: boolean }) {
+function WallBlock({ span, dark, k, tag, children, testid }: {
+  span: 4 | 5 | 7 | 8; dark?: boolean; k: string;
+  tag?: { kind: TagKind; title: string }; children: React.ReactNode; testid?: string;
+}) {
   return (
-    <div className={`rk-mini ${bad ? 'is-bad' : ''} ${good ? 'is-good' : ''}`}>
-      <p className="rk-mini__label">{label}</p>
-      <p className="rk-mini__body">{body}</p>
+    <div className={`rk-wall__block rk-wall__span-${span} ${dark ? 'is-dark' : ''}`} data-testid={testid}>
+      <p className="rk-wall__k">{k} {tag && <Tag kind={tag.kind} title={tag.title} />}</p>
+      {children}
     </div>
   );
 }
 
-const PROOF_ITEMS = [
-  { k: 'rotation tx', v: '322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D', href: `${EXPLORER_TX}${ROTATION_TX}` },
-  { k: 'proven key hash', v: PROVEN_HASH, href: `${EXPLORER_TX}${ROTATION_TX}` },
-  { k: 'legacy key hash', v: LEGACY_HASH, href: `${EXPLORER_TX}${ROTATION_TX}` },
-  { k: 'sample account', v: SAMPLE_HEX, href: `${EXPLORER_TX}${ROTATION_TX}` },
-];
+/** The receipt: the exact `rekey upgrade` print lines (cli/src/cli.ts) for
+ *  the recorded rotation, with the real values. */
+const RECEIPT = `$ rekey upgrade ${SAMPLE_BECH32} --old-key ./old-key.json --new-key-out ./new-key.json --execute --confirm ROTATE
+New key written to ./new-key.json (mode 0600).
+Old key fingerprint: sha256…${LEGACY_KEY_FP}
+New key fingerprint: sha256…${PROVEN_KEY_FP}
+Fee: ${ROTATION_FEE_UQOR} uqor, gas limit: ${ROTATION_GAS_LIMIT}
+Rotation broadcast. Tx hash: ${ROTATION_TX}
+Explorer: ${EXPLORER_TX}${ROTATION_TX}
+Re-run \`rekey status\` to confirm possession_proven=true.`;
 
-const PROOF_ITEMS_2 = [
-  { k: 'rotation height', v: '10940416' },
-  { k: 'rotation gas', v: '437189' },
-  { k: 'rotation fee', v: '0.06 QOR' },
-  { k: 'key created height', v: '10940395' },
-  { k: 'precompile', v: '0x0000000000000000000000000000000000000a02' },
-  { k: 'rotation time', v: '2026-11-29T00:50:13Z' },
-];
+/** Verbatim output of a live `rekey status` run on the sample account
+ *  (node cli/dist/cli.js status, 2026-11-29, block 10943231). */
+const TERMINAL_VERBATIM = `Rekey status — ${SAMPLE_BECH32}
+  EVM address: ${SAMPLE_HEX}
+
+Post-quantum key status (precompile pqcKeyStatus):
+  registered:        true
+  algorithm_id:      1 (1 = ML-DSA-87)
+  pubkey:            ${KEY_BYTES_LEN} bytes (sha256…${CURRENT_KEY_FP})
+  possession_proven: true
+  source: EVM eth_call ${PQC_PRECOMPILE} @ https://evm-testnet.qore.host
+  block height (EVM): ${STATUS_RUN_BLOCK}
+
+Post-quantum key status (REST):
+  found:               true
+  possession_proven:   true
+  algorithm_id:        1 (dilithium5)
+  key_type:            hybrid
+  classical_key_source: stored
+  created_at_height:   ${SAMPLE_CREATED_HEIGHT}
+  migration_public_key: none
+  source: REST GET https://api-testnet.qore.host/qorechain/pqc/v1/account/{address}
+  block height (Cosmos): ${STATUS_RUN_BLOCK}
+
+Standing permissions the rotation will touch:
+  authz grants:        0 grant(s)
+  source: REST GET https://api-testnet.qore.host/cosmos/authz/v1beta1/grants/granter/{address} (height ${STATUS_RUN_BLOCK})
+  EVM window:          none
+  source: REST GET https://api-testnet.qore.host/qorechain/pqc/v1/evm_window/{address} (height ${STATUS_RUN_BLOCK})
+  EIP-7702 consent:    none
+  source: REST GET https://api-testnet.qore.host/qorechain/pqc/v1/evm_delegation_consent/{address} (height ${STATUS_RUN_BLOCK})
+
+Verdict: PROVEN — key is registered with proof of possession. No upgrade needed.`;

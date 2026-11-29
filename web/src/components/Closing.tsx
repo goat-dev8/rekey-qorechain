@@ -1,17 +1,22 @@
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { useRef } from 'react';
+import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { EXPLORER_TX, ROTATION_TX } from '../config';
 import { Lattice } from './Lattice';
 import { Rise } from './bits';
 
+/**
+ * Single-screen closing: one line + the action. The old version animated
+ * marginInline/borderRadius with scroll (layout animation, jank-prone);
+ * this one only fades and rises (transform/opacity).
+ */
 export function ExpandingCta() {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start start'] });
-  const inset = useTransform(scrollYProgress, [0, 0.85], ['5%', '0%']);
-  const radius = useTransform(scrollYProgress, [0, 0.85], [40, 0]);
   return (
-    <section ref={ref} className="rk-final">
-      <motion.div className="rk-final__card" style={{ marginInline: inset, borderRadius: radius }} data-dark>
+    <section className="rk-final">
+      <motion.div className="rk-final__card" data-dark
+        initial={{ opacity: 0, y: 32 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.4 }}
+        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}>
         <Lattice variant="accent" spacing={30} intensity={0.9} scrollFollow={false} />
         <div className="rk-final__in">
           <Rise as="h2" className="rk-final__h" text="Check an address. See the proof." />
@@ -34,7 +39,7 @@ export function Footer() {
         <nav aria-label="Footer">
           <Link to="/">Landing</Link>
           <Link to="/app">Check an address</Link>
-          <a href="https://explore.qore.network/tx/322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D" target="_blank" rel="noreferrer">Rotation tx 322794CE…</a>
+          <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">Rotation tx {ROTATION_TX.slice(0, 8)}…</a>
         </nav>
         <div>
           <p>This page never asks for a key or a secret. Rotation runs in QoreX&rsquo;s own key screen or the local companion CLI.</p>

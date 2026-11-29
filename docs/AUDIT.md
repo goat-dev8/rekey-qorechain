@@ -36,9 +36,11 @@ Audited file: the flattened `RekeyRegistry.flat.sol` (see
   Same score as Stage 1 on the **same unchanged source** — the findings
   are the same themes, reworded (the "unchecked external calls" finding
   is now phrased as "unrestricted record()").
-- **Report:** dashboard audit ID `1795980028744` (generated 2026-11-29
-  21:20:28 EET; setting "Ethereum (EVM/Solidity)"). Full dashboard link
-  to be added when the browser task reports it.
+- **Report:** https://dashboard.qorechain.io/audits/QCAIA-1795980014741-B28EB2E9
+  (public; generated 2026-11-29 21:20:28 EET; setting "Ethereum
+  (EVM/Solidity)"; profile short ID #B2E9). The earlier recorded numeric
+  ID `1795980028744` was wrong — the report's real ID is
+  `QCAIA-1795980014741-B28EB2E9`.
 - **Files:** `docs/audit/stage-2-2026-11-29.pdf` — **the authentic
   dashboard-exported PDF** (uploaded by the user), not a locally
   generated copy.

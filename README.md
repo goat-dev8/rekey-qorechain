@@ -185,7 +185,7 @@ setting. Cost: 150 QOR.
 
 ## QCAI Stage 2 audit — 85/100 MEDIUM
 
-Stage 2 (29 Nov 2026): **85/100 MEDIUM** (0 Critical, 0 High, 1 Medium, 1 Low, 1 Info) on the same unchanged source — the same three themes reworded, **0 real findings** (unrestricted `record()` by design, replay by design, ERC not applicable); authentic dashboard PDF: [`docs/audit/stage-2-2026-11-29.pdf`](docs/audit/stage-2-2026-11-29.pdf), per-finding verdicts: [`docs/AUDIT.md`](docs/AUDIT.md).
+Stage 2 (29 Nov 2026): **85/100 MEDIUM** (0 Critical, 0 High, 1 Medium, 1 Low, 1 Info) on the same unchanged source — the same three themes reworded, **0 real findings** (unrestricted `record()` by design, replay by design, ERC not applicable); report: <https://dashboard.qorechain.io/audits/QCAIA-1795980014741-B28EB2E9> (profile short ID #B2E9); authentic dashboard PDF: [`docs/audit/stage-2-2026-11-29.pdf`](docs/audit/stage-2-2026-11-29.pdf), per-finding verdicts: [`docs/AUDIT.md`](docs/AUDIT.md).
 
 ## Test results — re-run 29 Nov 2026 (this README round)
 
@@ -209,6 +209,8 @@ older notes — 102 is the count from this run.
 | All tx hashes, blocks, gas in the proof tables | RECORDED | Receipts re-read from `eth_getTransactionReceipt` / Cosmos REST 29 Nov 2026 |
 | Rotation tx, new 2,592-byte key | RECORDED | Cosmos tx code 0, height 10940416; key bytes in `web/src/data/provenKey.ts` |
 | QCAI 85/100, 0C/0H/1M/1L/1I | RECORDED | Dashboard report + committed JSON copy (see verification note) |
+| QCAI Stage 2 85/100, 0 real findings | RECORDED | Same unchanged source, 29 Nov 2026 — [report](https://dashboard.qorechain.io/audits/QCAIA-1795980014741-B28EB2E9) (profile short ID #B2E9), authentic dashboard PDF in `docs/audit/stage-2-2026-11-29.pdf`, verdicts in `docs/AUDIT.md` |
+| Harsh QA defects, 29 Nov 2026 (VM) | FIXED — 20/20, LIVE | All 20 defects fixed in the round and live on Vercel (fix commits `471035b`, `12b6ec6`, `6308351`, `8b9f446`, `ecda273` — #1–#20, every one named). Suites re-run 29 Nov 2026: forge 46/46, web 102/102, CLI 38/38, server 21/21. Full report: `~/workspace/qorechain-friend/harsh-qa-vm-2026-11-29-rekey.md` (outside this repo). |
 | signArbitrary 4,627-byte sig, on-chain `pqcVerify = true` | RECORDED | Probe A, 29 Nov 2026, tx `B181F4AC8…` (receipt re-read: code 0, height 10957400) |
 | "17 of 190" legacy sample | RECORDED (sample) | One walk of recent signers, 28 Nov 2026 — a sample, not a census |
 | Counter / status shown on the site when the chain is unreachable | SNAPSHOT | Committed `snapshot.json` fallback, always labelled "Recorded snapshot", never shown as live |
@@ -314,8 +316,7 @@ Chromium.*
 
 ## Verification — how every number above was checked
 
-**Last verification: 29 Nov 2026, 21:08 EET — EVM head 10,990,159**
-(first read 20:52 EET, head 10,984,659).
+**Last verification: 29 Nov 2026, 21:44 EET — EVM head 10,986,871**
 Re-run the check any time with:
 
 ```sh

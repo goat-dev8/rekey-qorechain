@@ -1,5 +1,5 @@
 import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 export type TagKind = 'LIVE' | 'RECORDED' | 'ILLUSTRATION' | 'SNAPSHOT';
 
@@ -58,9 +58,22 @@ export function Rise({ text, as = 'h2', className, delay = 0, muted }: {
       aria-label={muted ? `${text} ${muted}` : text}
     >
       <span aria-hidden>
-        {words.map((w, i) => renderWord(w, i, false))}
+        {words.map((w, i) => (
+          <Fragment key={`w-${i}`}>
+            {/* Real space text nodes between word masks: without them
+                textContent collapses to "Turnthekey.Proveit." (breaks
+                getByText) and words can only separate via a CSS margin. */}
+            {i > 0 && ' '}
+            {renderWord(w, i, false)}
+          </Fragment>
+        ))}
         {muted && <br className="rk-rise-br" />}
-        {mwords.map((w, i) => renderWord(w, words.length + i, true))}
+        {mwords.map((w, i) => (
+          <Fragment key={`m-${i}`}>
+            {i > 0 && ' '}
+            {renderWord(w, words.length + i, true)}
+          </Fragment>
+        ))}
       </span>
     </TagEl>
   );

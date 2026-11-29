@@ -57,7 +57,9 @@ test.describe('landing', () => {
     await expect(page.getByTestId('strip-legacy')).toContainText('190');
     await expect(page.getByTestId('terminal-log')).toBeVisible();
     await expect(page.getByTestId('cli-receipt')).toBeVisible();
-    await expect(page.getByText('Check an address. See the proof.')).toBeVisible();
+    // Scoped to the appstrip: the same headline also heads the closing
+    // section (Closing.tsx), so a page-wide getByText is ambiguous.
+    await expect(page.locator('#app-preview').getByText('Check an address. See the proof.')).toBeVisible();
     // Every asserted string above rendered; no console/page errors.
     expect(errors).toEqual([]);
   });

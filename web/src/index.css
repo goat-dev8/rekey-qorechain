@@ -43,7 +43,6 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 
 /* Rise masks */
 .rk-rise-mask { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.08em; margin-bottom: -0.08em; }
-.rk-rise-mask + .rk-rise-mask { margin-left: 0.28em; }
 
 /* Tag */
 .rk-tag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--rk-mono); font-size: 11px; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--rk-line); background: var(--rk-surface); color: var(--rk-ink-soft); white-space: nowrap; vertical-align: middle; }
@@ -86,6 +85,11 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 
 /* Hero */
 .rk-hero { position: relative; padding: 150px 0 90px; overflow: hidden; }
+/* Grid children must be allowed to shrink below their content size, or a
+   wide child (canvas, marquee) blows its track out and squeezes its
+   siblings — this is what crushed the hero text column to 231px. */
+.rk-hero__grid > *, .rk-story__grid > *, .rk-shatter__grid > *, .rk-stage__grid > *,
+.rk-verify__grid > *, .rk-footer__grid > * { min-width: 0; }
 .rk-lattice { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .rk-hero__grid { position: relative; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; }
 .rk-hero__ctas { display: flex; gap: 14px; flex-wrap: wrap; margin: 28px 0 22px; }
@@ -93,7 +97,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-hero__art { position: relative; }
 .rk-hero__art-tag { margin-top: 12px; font-size: 14px; color: var(--rk-ink-soft); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .rk-bytefield { position: relative; background: var(--rk-surface); border: 1px solid var(--rk-line); border-radius: 16px; padding: 18px 14px 8px; }
-.rk-bytefield canvas { display: block; width: 100%; }
+.rk-bytefield canvas { display: block; width: 100%; height: auto; }
 .rk-bytefield__probe { position: absolute; z-index: 5; pointer-events: none; background: var(--rk-ink); color: var(--rk-ground); font-family: var(--rk-mono); font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
 .rk-bytefield__cap { font-size: 13px; color: var(--rk-ink-soft); margin: 10px 4px 6px; }
 

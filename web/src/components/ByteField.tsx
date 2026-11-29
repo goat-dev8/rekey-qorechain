@@ -36,16 +36,24 @@ export function ByteField({ bytes, label, scatter }: Props) {
     const ROWS = Math.ceil(bytes.length / COLS); // 36 rows for 2,592 bytes
     let W = 0, H = 0, raf = 0, visible = true, last = 0, t0 = performance.now();
     let settled: HTMLCanvasElement | null = null;
+    // One reused offscreen canvas for the settled bitmap (the old code
+    // created a fresh canvas inside every draw call).
+    let cacheCv: HTMLCanvasElement | null = null;
     const CELL = 9, GAP = 2, STEP = CELL + GAP;
 
     const resize = () => {
       const r = wrap.getBoundingClientRect();
       W = r.width; H = ROWS * STEP + 4;
-      cv.width = Math.max(1, W * dpr); cv.height = Math.max(1, H * dpr);
-      cv.style.width = `${W}px`; cv.style.height = `${H}px`;
+      // Bitmap size only — the display size comes from CSS (width: 100%),
+      // so the canvas can never feed its own width back into the grid track.
+      // The old code set cv.style.width from W, which blew the hero grid to
+      // 2199px, squeezed the text column to 231px, and left the field blank:
+      // resetting cv.width clears the bitmap while the idle loop was stopped.
+      cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       settled = null;
-      if (still) draw(1, 0, -1, true);
+      if (still) { draw(1, 0, -1, true); return; }
+      kick(); // repaint: the width reset cleared the bitmap
     };
 
     function cellXY(i: number) {
@@ -55,17 +63,25 @@ export function ByteField({ bytes, label, scatter }: Props) {
     }
 
     function draw(progress: number, scatterAmt: number, hover: number, force = false) {
-      if (settled && scatterAmt === 0 && hover < 0 && progress >= 1 && !force) {
+      const useCache = progress >= 1 && scatterAmt === 0 && hover < 0;
+      if (settled && useCache && !force) {
         ctx.clearRect(0, 0, W, H);
         ctx.drawImage(settled, 0, 0, W, H);
         return;
       }
-      ctx.clearRect(0, 0, W, H);
       const cx0 = W / 2, cy0 = H / 2;
-      const off = document.createElement('canvas');
-      const useCache = progress >= 1 && scatterAmt === 0 && hover < 0;
-      const target = useCache ? off.getContext('2d')! : ctx;
-      if (useCache) { off.width = W * dpr; off.height = H * dpr; target.setTransform(dpr, 0, 0, dpr, 0, 0); }
+      let target = ctx;
+      if (useCache) {
+        if (!cacheCv) cacheCv = document.createElement('canvas');
+        if (cacheCv.width !== Math.round(W * dpr) || cacheCv.height !== Math.round(H * dpr)) {
+          cacheCv.width = Math.round(W * dpr); cacheCv.height = Math.round(H * dpr);
+        }
+        target = cacheCv.getContext('2d')!;
+        target.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      // Clear the actual target: the main canvas, or the reused offscreen
+      // (redrawing semi-transparent cells on top would darken them).
+      target.clearRect(0, 0, W, H);
       for (let i = 0; i < bytes.length; i++) {
         const { cx, cy } = cellXY(i);
         const v = bytes[i];
@@ -85,7 +101,7 @@ export function ByteField({ bytes, label, scatter }: Props) {
         target.fillRect(x - s / 2, y - s / 2, s, s);
       }
       target.globalAlpha = 1;
-      if (useCache) { settled = off; ctx.drawImage(off, 0, 0, W, H); }
+      if (useCache && cacheCv) { settled = cacheCv; ctx.drawImage(cacheCv, 0, 0, W, H); }
     }
 
     const loop = (now: number) => {

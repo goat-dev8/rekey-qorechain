@@ -1,0 +1,76 @@
+{
+  "auditId": "QCAIA-1795976848027-09E00BBF",
+  "status": "completed",
+  "blockchain": "ethereum",
+  "language": "solidity",
+  "framework": "EVM/Solidity",
+  "overallScore": 85,
+  "riskLevel": "MEDIUM",
+  "quantumReadiness": null,
+  "findings": [
+    {
+      "category": "Access Control",
+      "description": "The contract uses staticcall to external precompiles (PQC_KEY_STATUS and PQC_VERIFY) without proper validation of the return data structure. While there's a minimum length check, there's no validation that the returned data matches the expected ABI structure.",
+      "id": "ETH-001",
+      "impact": "Could lead to incorrect interpretation of precompile responses if the ABI changes or if malformed data is returned.",
+      "location": "PqcStatus.read() and PqcStatus.verify()",
+      "recommendation": "Add more robust validation of the decoded return data structure to ensure it matches expected types and values.",
+      "severity": "MEDIUM",
+      "title": "Unchecked External Calls"
+    },
+    {
+      "category": "Logic Flaws",
+      "description": "In recordWithSignature(), while replaying the same valid signature doesn't increment the upgradeCount, an attacker could potentially submit multiple valid signatures for the same account in different transactions, causing unnecessary gas consumption.",
+      "id": "ETH-002",
+      "impact": "Gas waste and potential denial-of-service through transaction spamming.",
+      "location": "RekeyRegistry.recordWithSignature()",
+      "recommendation": "Consider implementing a nonce or timestamp-based mechanism to prevent signature reuse.",
+      "severity": "LOW",
+      "title": "Potential Replay Attack Vector"
+    },
+    {
+      "category": "ERC Standards Compliance",
+      "description": "The contract does not implement any standard interfaces like ERC-165 or ERC-721, which might be needed for integration with wallets or other systems.",
+      "id": "ETH-003",
+      "impact": "Limited interoperability with standard tools and protocols.",
+      "location": "RekeyRegistry contract",
+      "recommendation": "Consider implementing relevant ERC standards if integration with other systems is required.",
+      "severity": "INFO",
+      "title": "Missing ERC Standards Implementation"
+    }
+  ],
+  "summary": "The RekeyRegistry contract implements a system for recording post-quantum key upgrades using chain state verification rather than self-reporting. It includes both unsigned and signed recording paths with proper checks for ML-DSA-87 keys. The contract handles PQC key status verification through precompiles and ensures only proven keys can be recorded. While the core logic appears sound, there are some medium-severity concerns around external call validation and potential replay attacks.",
+  "recommendations": [
+    "Implement additional validation for precompile return data structures",
+    "Add protection against signature replay attacks",
+    "Consider adding access control modifiers to restrict who can call certain functions",
+    "Implement proper error handling for edge cases in signature verification"
+  ],
+  "gasOptimizations": [
+    "Use assembly for hex conversion functions (_toHexAddress, _toHexBytes32, _toHex) to reduce gas costs",
+    "Cache frequently accessed storage variables like 'upgraded[account]' in local variables to reduce SLOAD operations",
+    "Consider using packed encoding for mappings where possible to reduce storage costs"
+  ],
+  "bestPractices": [
+    "Using staticcall for precompile interactions is appropriate",
+    "Proper separation of concerns between verification and storage logic",
+    "Clear documentation of the contract's purpose and behavior",
+    "Use of constants for magic numbers and fixed values"
+  ],
+  "positiveAspects": [
+    "Well-documented code with clear explanations of purpose and behavior",
+    "Proper use of precompiles for cryptographic verification",
+    "Robust validation of PQC key requirements",
+    "Separation of unsigned and signed recording paths",
+    "Good use of events for tracking state changes"
+  ],
+  "findingsCount": 3,
+  "criticalCount": 0,
+  "highCount": 0,
+  "mediumCount": 1,
+  "lowCount": 1,
+  "infoCount": 1,
+  "createdAt": "2026-11-29T18:27:28.027Z",
+  "isPublic": true,
+  "userEmail": "go***@gmail.com"
+}

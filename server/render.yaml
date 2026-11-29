@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: rekey-rest-proxy
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "60"

@@ -1,1 +1,12 @@
 .tools/
+node_modules/
+.env
+*.log
+*.key.json
+*.new-key.json
+.DS_Store
+coverage/
+dist/
+contracts/cache/
+contracts/out/
+contracts/broadcast/

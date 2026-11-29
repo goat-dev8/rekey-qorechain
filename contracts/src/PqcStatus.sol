@@ -12,6 +12,15 @@ library PqcStatus {
     address internal constant PQC_KEY_STATUS =
         0x0000000000000000000000000000000000000a02;
 
+    /// @notice pqcVerify precompile (0x...0a01): verifies an ML-DSA-87
+    ///         signature over arbitrary bytes against a public key.
+    ///         Distinct from pqcKeyStatus (0x...0a02).
+    address internal constant PQC_VERIFY =
+        0x0000000000000000000000000000000000000a01;
+
+    /// @notice ML-DSA-87 signature length in bytes.
+    uint256 internal constant ML_DSA_87_SIG_LEN = 4627;
+
     /// @notice ML-DSA-87 algorithm id.
     uint8 internal constant ALGORITHM_ML_DSA_87 = 1;
 
@@ -58,5 +67,29 @@ library PqcStatus {
             algorithmId == ALGORITHM_ML_DSA_87 &&
             possessionProven &&
             pubkey.length == ML_DSA_87_PUBKEY_LEN;
+    }
+
+    /// @notice Verify an ML-DSA-87 signature with the pqcVerify precompile.
+    ///         Returns false (never reverts on a bad signature) when the call
+    ///         fails, the return data is short, or the precompile says
+    ///         invalid — so callers can use it in a view pre-flight as well
+    ///         as in a recording call. An inactive precompile also reads as
+    ///         false; on Diana it is active (see the ProbeVerifier proof in
+    ///         ~/workspace/qorechain-friend/probes/).
+    function verify(
+        bytes memory pubkey,
+        bytes memory signature,
+        bytes memory message
+    ) internal view returns (bool) {
+        (bool ok, bytes memory ret) = PQC_VERIFY.staticcall(
+            abi.encodeWithSignature(
+                "pqcVerify(bytes,bytes,bytes)",
+                pubkey,
+                signature,
+                message
+            )
+        );
+        if (!ok || ret.length < 32) return false;
+        return abi.decode(ret, (bool));
     }
 }

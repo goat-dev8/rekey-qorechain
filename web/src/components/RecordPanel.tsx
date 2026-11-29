@@ -7,7 +7,7 @@ import {
   isSignArbitraryNotSupported,
   pubkeyHashOf,
   signatureToHex,
-  submitRecord,
+  submitVerifiedRecord,
   translateSignArbitraryError,
   type RelayerLiveness,
 } from '../lib/record';
@@ -104,10 +104,16 @@ export function RecordPanel({
     setSignature(sigHex);
     setPhase('submitting');
     try {
-      const { txHash: hash } = await submitRecord({
+      // Client-side gate (stale-signer finding, R2 29 Nov 2026): the
+      // signature is verified against the current proven key BEFORE
+      // any POST. A signature QoreX made with the pre-rotation key
+      // fails here with a plain message and never reaches the relayer;
+      // a matching signature submits exactly as before.
+      const { txHash: hash } = await submitVerifiedRecord({
         account: hexAddress,
         data: recordText,
         signature: sigHex,
+        pubkey,
       });
       setTxHash(hash);
       setPhase('done');

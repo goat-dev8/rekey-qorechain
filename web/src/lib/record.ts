@@ -37,6 +37,7 @@
 // itself, and the contract is the final authority on it.
 import { keccak256 } from 'ethers/crypto';
 import { getBytes, hexlify } from 'ethers/utils';
+import { mldsa87 } from '@qorechain/pqc';
 
 const B64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -138,9 +139,13 @@ export function parseRecordText(text: string): {
   return { account: account.toLowerCase(), newKeyHash: newKeyHash.toLowerCase() };
 }
 
-/** The exact bytes QoreX signs: prefix + record text, UTF-8. */
+/** The exact bytes QoreX signs: prefix + record text, UTF-8. The
+ *  copy into a fresh Uint8Array matters: under jsdom, TextEncoder
+ *  returns a cross-realm Uint8Array, which @qorechain/pqc rejects
+ *  with "message must be a Uint8Array" — a plain copy is this
+ *  realm's Uint8Array. Harmless in a real browser. */
 export function prefixedRecordBytes(text: string): Uint8Array {
-  return new TextEncoder().encode(SIGN_ARBITRARY_PREFIX + text);
+  return new Uint8Array(new TextEncoder().encode(SIGN_ARBITRARY_PREFIX + text));
 }
 
 /** True when the error is QoreX refusing signArbitrary in this build. */
@@ -470,6 +475,87 @@ export interface RecordSubmission {
   account: string;
   data: string;
   signature: string;
+}
+
+/**
+ * The message shown when the signature does not match the current
+ * proven key. Stale-signer finding, outside-user sim R2 (29 Nov 2026,
+ * docs/EVIDENCE.md): after a rotation, QoreX `signArbitrary` keeps
+ * signing with the PRE-rotation key — the fresh signature verifies
+ * against the old key and fails against the new one, and on-chain
+ * `verifyRecord` is false while `statusOf` reads the new key as
+ * proven. The relayer and the contract are behaving correctly; the
+ * record can never succeed from that signature, so the page refuses
+ * it here instead of spending a relayer attempt on a generic 400.
+ */
+export const STALE_SIGNER_MESSAGE =
+  'QoreX signed this record with the key from before your rotation — ' +
+  'the signature does not match your current proven key, so the chain ' +
+  'would refuse it and nothing was submitted. Record before you rotate, ' +
+  'or sign again once QoreX is using the current key.';
+
+/**
+ * Verify a record signature client-side against the current proven
+ * public key (the `statusOf` / `pqcKeyStatus` key the page checked),
+ * using the same library the CLI uses (`@qorechain/pqc` 0.2.3,
+ * `mldsa87.verify`) over the exact bytes QoreX signs
+ * (`prefixedRecordBytes`). No new crypto: the verifier is the
+ * library, the message is the record text, the key is the proven one.
+ * Never throws — a malformed key, signature or text is simply false,
+ * so a bad input can never slip past the gate as a crash.
+ */
+export function verifyRecordSignature(
+  pubkey: Uint8Array,
+  recordText: string,
+  signatureHex: string,
+): boolean {
+  try {
+    if (!(pubkey instanceof Uint8Array) || pubkey.length !== 2592) {
+      return false;
+    }
+    // Copy into this realm's Uint8Array (see prefixedRecordBytes):
+    // keys and signatures arriving from ethers / the wallet can be
+    // cross-realm under jsdom, and mldsa87.verify checks instanceof.
+    const key = new Uint8Array(pubkey);
+    const sig = new Uint8Array(getBytes(signatureHex));
+    if (sig.length !== RECORD_SIG_BYTES_LEN) return false;
+    return mldsa87.verify(key, prefixedRecordBytes(recordText), sig);
+  } catch {
+    return false;
+  }
+}
+
+/** A record submission plus the current proven key to check it against. */
+export interface VerifiedRecordSubmission extends RecordSubmission {
+  pubkey: Uint8Array;
+}
+
+/**
+ * The gated submit: verify the signature against the current proven
+ * key first, and only then POST to the relayer. A stale-signer
+ * signature throws STALE_SIGNER_MESSAGE and the relayer is never
+ * called — no POST, no wasted attempt, no generic 400 for the user
+ * to decode. A matching signature goes through `submitRecord`
+ * unchanged: the success path is exactly the old one.
+ */
+export async function submitVerifiedRecord(
+  submission: VerifiedRecordSubmission,
+  fetchFn: typeof fetch = fetch,
+  retryOptions: RelayerRetryOptions = {},
+): Promise<{ txHash: string }> {
+  if (
+    !verifyRecordSignature(
+      submission.pubkey,
+      submission.data,
+      submission.signature,
+    )
+  ) {
+    throw new Error(STALE_SIGNER_MESSAGE);
+  }
+  // The proven key is only for the local check — strip it before the
+  // POST so the relayer body stays exactly {account, data, signature}.
+  const { pubkey: _checkedPubkey, ...record } = submission;
+  return submitRecord(record, fetchFn, retryOptions);
 }
 
 /**

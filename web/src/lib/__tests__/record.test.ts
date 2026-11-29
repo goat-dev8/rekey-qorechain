@@ -1,5 +1,6 @@
 import { ethers } from 'ethers';
 import { describe, expect, it, vi } from 'vitest';
+import { mldsa87 } from '@qorechain/pqc';
 import { KEY_BYTES } from '../../data/provenKey';
 import {
   RECORD_SIG_BYTES_LEN,
@@ -7,6 +8,7 @@ import {
   RELAYER_MAX_ATTEMPTS,
   SECP_SIGNATURE_MESSAGE,
   SIGN_ARBITRARY_REFUSED_MESSAGE,
+  STALE_SIGNER_MESSAGE,
   RelayerRefusal,
   buildRecordText,
   decodeBase64ToBytes,
@@ -21,7 +23,9 @@ import {
   relayerBase,
   signatureToHex,
   submitRecord,
+  submitVerifiedRecord,
   translateSignArbitraryError,
+  verifyRecordSignature,
 } from '../record';
 
 const HEX = '0x4fd1348f5156eb49bd5d4511765317677e3795cc';
@@ -417,5 +421,76 @@ describe('relayer health detail (N-6 round 3)', () => {
     await expect(
       fetchRelayerHealthDetail(fetchFn as never, fastRetry),
     ).resolves.toBe('down');
+  });
+});
+
+describe('client-side signature check before the relayer POST (stale signer, R2)', () => {
+  // Two fresh keypairs generated in memory for this run only (never
+  // committed, never a real key): "old" is the pre-rotation key QoreX
+  // keeps signing with after a rotation, "current" is the proven key
+  // `statusOf` reads on chain now. The R2 finding, reproduced: the
+  // old key's signature verifies against the old key and fails
+  // against the current one.
+  const oldKeys = mldsa87.keygen();
+  const currentKeys = mldsa87.keygen();
+  const text = buildRecordText(HEX, HASH);
+  const oldSigHex = ethers.hexlify(
+    mldsa87.sign(oldKeys.secretKey, prefixedRecordBytes(text)),
+  );
+  const currentSigHex = ethers.hexlify(
+    mldsa87.sign(currentKeys.secretKey, prefixedRecordBytes(text)),
+  );
+  const fastRetry = { attempts: 1, delaysMs: [0], timeoutMs: 5_000 };
+
+  it('a signature by the current proven key verifies', () => {
+    expect(verifyRecordSignature(currentKeys.publicKey, text, currentSigHex)).toBe(true);
+  });
+
+  it('a signature by the pre-rotation key fails against the current key — and verifies against the old key', () => {
+    expect(verifyRecordSignature(currentKeys.publicKey, text, oldSigHex)).toBe(false);
+    expect(verifyRecordSignature(oldKeys.publicKey, text, oldSigHex)).toBe(true);
+  });
+
+  it('a wrong text, a short signature or a short key never verifies', () => {
+    expect(
+      verifyRecordSignature(currentKeys.publicKey, buildRecordText(HEX, `0x${'00'.repeat(32)}`), currentSigHex),
+    ).toBe(false);
+    expect(
+      verifyRecordSignature(currentKeys.publicKey, text, ethers.hexlify(new Uint8Array(64))),
+    ).toBe(false);
+    expect(
+      verifyRecordSignature(new Uint8Array(2592), text, currentSigHex),
+    ).toBe(false);
+    expect(verifyRecordSignature(currentKeys.publicKey, text, 'not-hex')).toBe(false);
+  });
+
+  it('a stale-signer signature is refused with the plain message and the relayer is never called', async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ txHash: `0x${'ab'.repeat(32)}` }), { status: 200 }));
+    await expect(
+      submitVerifiedRecord(
+        { account: HEX, data: text, signature: oldSigHex, pubkey: currentKeys.publicKey },
+        fetchFn as never,
+        fastRetry,
+      ),
+    ).rejects.toThrow(STALE_SIGNER_MESSAGE);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('a matching signature submits exactly as before — one POST, no proven key in the body', async () => {
+    const txHash = `0x${'ab'.repeat(32)}`;
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ txHash }), { status: 200 }));
+    await expect(
+      submitVerifiedRecord(
+        { account: HEX, data: text, signature: currentSigHex, pubkey: currentKeys.publicKey },
+        fetchFn as never,
+        fastRetry,
+      ),
+    ).resolves.toEqual({ txHash });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${relayerBase()}/record`);
+    expect(init.method).toBe('POST');
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(body).toEqual({ account: HEX, data: text, signature: currentSigHex });
   });
 });

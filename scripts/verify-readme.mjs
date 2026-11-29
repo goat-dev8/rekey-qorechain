@@ -1,0 +1,209 @@
+// verify-readme.mjs — re-checks every on-chain and live claim in README.md.
+// Fails (exit 1) if any address, counter, tx receipt or live link has drifted.
+// Usage: node scripts/verify-readme.mjs
+// Reads only. No secrets. No wallet. No writes to chain.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const RPC = 'https://evm-testnet.qore.host';
+const REST = 'https://api-testnet.qore.host';
+const EXPLORER = 'https://explore.qore.network';
+
+// --- Expected values. Change these ONLY together with a redeploy / new
+// --- recorded tx, and update README.md in the same commit.
+const EXPECT = {
+  registry: '0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd',
+  registryDeployTx: '0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812',
+  registryDeployBlock: 10955915,
+  registryDeployGas: 906669,
+  registryCodeBytes: 3947,
+  popgate: '0x19632c1e3da259e19f049ed6a5090f40d7f4e797',
+  popgateDeployTx: '0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d',
+  popgateDeployBlock: 10941351,
+  popgateDeployGas: 364390,
+  popgateCodeBytes: 1439,
+  upgradeCount: 1,
+  proven: '0x4fd1348f5156eb49bd5d4511765317677e3795cc',
+  provenBech32: 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu',
+  legacy: '0xb9c49f02fbcfad4390a255f5647410e2e38d0d48',
+  legacyBech32: 'qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz',
+  pubkeyHashProven: '0x16c2046fa9808b122168434b11e3497ff28365ba68062d36577ff8e9791de8bd',
+  recordTxV2: '0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c',
+  recordBlockV2: 10955920,
+  recordGasV2: 126221,
+  rotationTx: '322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D',
+  rotationHeight: 10940416,
+  rotationGas: 437189,
+  qcaiAuditId: 'QCAIA-1795976848027-09E00BBF',
+  qcaiScore: 85,
+};
+
+const failures = [];
+const passes = [];
+function check(name, ok, detail = '') {
+  if (ok) passes.push(name + (detail ? ` — ${detail}` : ''));
+  else failures.push(name + (detail ? ` — ${detail}` : ''));
+}
+
+async function rpc(method, params) {
+  const r = await fetch(RPC, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
+  if (!r.ok) throw new Error(`RPC HTTP ${r.status} on ${method}`);
+  const j = await r.json();
+  if (j.error) throw new Error(`${method}: ${JSON.stringify(j.error)}`);
+  return j.result;
+}
+
+async function main() {
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+
+  // 1. README contains every claimed identifier (no silent drift).
+  for (const [k, v] of Object.entries(EXPECT)) {
+    if (typeof v === 'string' && v.length > 10) {
+      // Case-insensitive: README uses EIP-55 checksummed addresses.
+      check(`README contains ${k}`, readme.toLowerCase().includes(v.toLowerCase()), v);
+    }
+    if (typeof v === 'number') {
+      check(`README contains ${k}=${v}`,
+        readme.includes(String(v)) || readme.includes(v.toLocaleString('en-US')), String(v));
+    }
+  }
+
+  // 2. Chain is reachable.
+  const blockHex = await rpc('eth_blockNumber', []);
+  const block = parseInt(blockHex, 16);
+  check('RPC reachable', block > EXPECT.registryDeployBlock, `head=${block}`);
+
+  // 3. Deployed bytecode lengths (byte-identical to the forge build sizes
+  //    recorded at deploy time).
+  const regCode = await rpc('eth_getCode', [EXPECT.registry, 'latest']);
+  check('registry code length', (regCode.length - 2) / 2 === EXPECT.registryCodeBytes,
+    `${(regCode.length - 2) / 2} bytes`);
+  const popCode = await rpc('eth_getCode', [EXPECT.popgate, 'latest']);
+  check('popgate code length', (popCode.length - 2) / 2 === EXPECT.popgateCodeBytes,
+    `${(popCode.length - 2) / 2} bytes`);
+
+  // 4. Live counter + account state, via raw eth_call with selectors taken
+  //    from the compiled contract artifacts' methodIdentifiers
+  //    (contracts/out), not hand-typed.
+  const artifact = JSON.parse(readFileSync(
+    join(ROOT, 'contracts/out/RekeyRegistry.sol/RekeyRegistry.json'), 'utf8'));
+  const popArtifact = JSON.parse(readFileSync(
+    join(ROOT, 'contracts/out/PopGate.sol/PopGate.json'), 'utf8'));
+  const sel = (art, sig) => {
+    const h = art.methodIdentifiers?.[sig];
+    if (!h) throw new Error(`selector missing for ${sig} — run forge build first`);
+    return '0x' + h;
+  };
+  const encAddr = (a) => a.toLowerCase().replace('0x', '').padStart(64, '0');
+  const call = (to, data) => rpc('eth_call', [{ to, data }, 'latest']);
+
+  const ucSel = sel(artifact, 'upgradeCount()');
+  const upSel = sel(artifact, 'upgraded(address)');
+  const phSel = sel(artifact, 'pubkeyHash(address)');
+  const stSel = sel(artifact, 'statusOf(address)');
+  const ipSel = sel(popArtifact, 'isProven(address)');
+  const count = Number(BigInt(await call(EXPECT.registry, ucSel)));
+  check('upgradeCount == 1', count === EXPECT.upgradeCount, `live=${count}`);
+  const upProven = await call(EXPECT.registry, upSel + encAddr(EXPECT.proven));
+  check('upgraded(proven) == true', BigInt(upProven) === 1n);
+  const upLegacy = await call(EXPECT.registry, upSel + encAddr(EXPECT.legacy));
+  check('upgraded(legacy) == false', BigInt(upLegacy) === 0n);
+  const ph = await call(EXPECT.registry, phSel + encAddr(EXPECT.proven));
+  check('pubkeyHash(proven) matches', ('0x' + ph.slice(-64)).toLowerCase() === EXPECT.pubkeyHashProven,
+    '0x' + ph.slice(-64));
+
+  // statusOf 4-tuple: (bool registered, uint8 algorithmId, bytes pubkey,
+  // bool possessionProven). Decode offsets, not fixed positions.
+  const decodeStatus = (hex) => {
+    const b = Buffer.from(hex.replace(/^0x/, ''), 'hex');
+    const registered = b[31] === 1;
+    const algorithmId = b.readUInt8(63);
+    const pubkeyOff = Number(b.readBigUInt64BE(64 + 24));
+    const pubkeyLen = Number(b.readBigUInt64BE(pubkeyOff + 24));
+    const provenFlag = b[127] === 1;
+    return { registered, algorithmId, pubkeyLen, possessionProven: provenFlag };
+  };
+  const stP = decodeStatus(await call(EXPECT.registry, stSel + encAddr(EXPECT.proven)));
+  check('statusOf(proven) tuple', stP.registered && stP.algorithmId === 1 && stP.pubkeyLen === 2592 && stP.possessionProven,
+    JSON.stringify(stP));
+  const stL = decodeStatus(await call(EXPECT.registry, stSel + encAddr(EXPECT.legacy)));
+  check('statusOf(legacy) tuple', stL.registered && stL.algorithmId === 1 && stL.pubkeyLen === 2592 && !stL.possessionProven,
+    JSON.stringify(stL));
+  const ipP = await call(EXPECT.popgate, ipSel + encAddr(EXPECT.proven));
+  check('PopGate.isProven(proven) == true', BigInt(ipP) === 1n);
+  const ipL = await call(EXPECT.popgate, ipSel + encAddr(EXPECT.legacy));
+  check('PopGate.isProven(legacy) == false', BigInt(ipL) === 0n);
+
+  // 5. Receipts: status + block (+ gas where pinned).
+  const receipts = [
+    ['deploy registry', EXPECT.registryDeployTx, '0x1', EXPECT.registryDeployBlock, EXPECT.registryDeployGas],
+    ['deploy popgate', EXPECT.popgateDeployTx, '0x1', EXPECT.popgateDeployBlock, EXPECT.popgateDeployGas],
+    ['record proven (v2)', EXPECT.recordTxV2, '0x1', EXPECT.recordBlockV2, EXPECT.recordGasV2],
+  ];
+  for (const [name, tx, status, blk, gas] of receipts) {
+    const rc = await rpc('eth_getTransactionReceipt', [tx]);
+    if (!rc) { check(`receipt ${name}`, false, 'no receipt'); continue; }
+    check(`receipt ${name} status`, rc.status === status, rc.status);
+    check(`receipt ${name} block`, parseInt(rc.blockNumber, 16) === blk, rc.blockNumber);
+    if (gas) check(`receipt ${name} gas`, parseInt(rc.gasUsed, 16) === gas, rc.gasUsed);
+  }
+
+  // 6. Rotation tx (Cosmos REST).
+  const rot = await (await fetch(`${REST}/cosmos/tx/v1beta1/txs/${EXPECT.rotationTx}`)).json();
+  const tr = rot.tx_response;
+  check('rotation tx code 0', tr && Number(tr.code) === 0, tr ? `height=${tr.height}` : 'no tx_response');
+  check('rotation tx height', tr && Number(tr.height) === EXPECT.rotationHeight, tr?.height);
+  check('rotation tx gas', tr && Number(tr.gas_used) === EXPECT.rotationGas, tr?.gas_used);
+
+  // 7. Live services + site (HTTP status only — bodies are checked by hand
+  //    and by the e2e suite, not here).
+  for (const [name, url, want] of [
+    ['relayer /health', 'https://rekey-record-relayer.onrender.com/health', 200],
+    ['rest proxy /health', 'https://rekey-rest-proxy.onrender.com/health', 200],
+    ['live site', 'https://rekey-app.vercel.app/', 200],
+    ['QCAI report page', `https://dashboard.qorechain.io/audits/${EXPECT.qcaiAuditId}`, 200],
+    ['explorer registry', `${EXPLORER}/address/${EXPECT.registry}`, 200],
+    ['explorer record tx', `${EXPLORER}/tx/${EXPECT.recordTxV2}`, 200],
+  ]) {
+    try {
+      const r = await fetch(url, { method: 'GET', redirect: 'follow' });
+      check(`${name} HTTP ${want}`, r.status === want, `got ${r.status}`);
+    } catch (e) {
+      check(`${name} reachable`, false, String(e.message || e));
+    }
+  }
+
+  // 8. QCAI score cross-check against the committed audit JSON
+  //    (the dashboard page is a JS SPA — a plain fetch only returns its
+  //    loading shell, so the score is pinned from the report the team
+  //    saved at audit time; re-open the dashboard link to re-confirm).
+  try {
+    const audit = JSON.parse(readFileSync(join(ROOT, 'docs/audit/stage-1-2026-11-29.json'), 'utf8'));
+    check('QCAI audit id matches', audit.auditId === EXPECT.qcaiAuditId, audit.auditId);
+    check('QCAI score matches', audit.overallScore === EXPECT.qcaiScore, `score=${audit.overallScore}`);
+    check('QCAI counts 0C/0H/1M/1L/1I',
+      audit.criticalCount === 0 && audit.highCount === 0 && audit.mediumCount === 1 &&
+      audit.lowCount === 1 && audit.infoCount === 1,
+      `${audit.criticalCount}C/${audit.highCount}H/${audit.mediumCount}M/${audit.lowCount}L/${audit.infoCount}I`);
+  } catch (e) {
+    check('QCAI audit JSON readable', false, String(e.message || e));
+  }
+
+  console.log(`\nPASS (${passes.length}):`);
+  for (const p of passes) console.log(`  ✓ ${p}`);
+  if (failures.length) {
+    console.log(`\nFAIL (${failures.length}):`);
+    for (const f of failures) console.log(`  ✗ ${f}`);
+    console.log('\nREADME is OUT OF DATE — fix the drift (or the README) before shipping.');
+    process.exit(1);
+  }
+  console.log('\nAll README claims verified against chain + live services.');
+}
+
+main().catch((e) => { console.error('verify-readme crashed:', e); process.exit(1); });

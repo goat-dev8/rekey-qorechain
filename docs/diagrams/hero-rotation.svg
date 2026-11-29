@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-label="Rekey rotation diagram: a legacy key is refused, rotation in QoreX creates a fresh ML-DSA-87 key, the registry records it">
+  <title>Rekey — old key refused, one rotation, new key proven</title>
+  <rect width="1200" height="560" fill="#F5F1E6"/>
+  <text x="60" y="52" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="bold" fill="#12110E">Old key refused. One rotation. New key proven.</text>
+  <text x="60" y="82" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#6b6558">Same address. The chain — not the caller — decides what counts.</text>
+
+  <!-- Stage 1: legacy key refused -->
+  <g>
+    <rect x="60" y="120" width="250" height="300" rx="10" fill="#12110E"/>
+    <text x="80" y="152" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#B7791F">1 · THE OLD KEY</text>
+    <!-- cracked key -->
+    <g stroke="#8a8378" stroke-width="7" fill="none" stroke-linecap="round">
+      <circle cx="155" cy="205" r="26"/>
+      <line x1="181" y1="205" x2="255" y2="205"/>
+      <line x1="228" y1="205" x2="228" y2="222"/>
+      <line x1="245" y1="205" x2="245" y2="218"/>
+    </g>
+    <line x1="140" y1="180" x2="172" y2="232" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>
+    <line x1="172" y1="182" x2="146" y2="210" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>
+    <text x="80" y="272" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#F5F1E6">possessionProven</text>
+    <text x="80" y="294" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#F5F1E6">= false</text>
+    <text x="80" y="330" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">qor1h8zf7qhme7k58y…</text>
+    <text x="80" y="350" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">0xB9c49f02…0D48</text>
+    <rect x="80" y="372" width="110" height="28" rx="4" fill="none" stroke="#c0392b" stroke-width="2"/>
+    <text x="135" y="391" font-family="ui-monospace, Menlo, monospace" font-size="13" font-weight="bold" fill="#e74c3c" text-anchor="middle">REFUSED</text>
+  </g>
+
+  <!-- Arrow 1 -->
+  <g>
+    <line x1="322" y1="270" x2="392" y2="270" stroke="#B7791F" stroke-width="4"/>
+    <polygon points="392,270 378,258 378,282" fill="#B7791F"/>
+  </g>
+
+  <!-- Stage 2: rotation -->
+  <g>
+    <rect x="404" y="120" width="250" height="300" rx="10" fill="#FBF8F0" stroke="#B7791F" stroke-width="2"/>
+    <text x="424" y="152" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#B7791F">2 · ROTATION</text>
+    <!-- turning key -->
+    <g stroke="#B7791F" stroke-width="7" fill="none" stroke-linecap="round">
+      <circle cx="499" cy="205" r="26"/>
+      <line x1="525" y1="205" x2="599" y2="205"/>
+      <line x1="572" y1="205" x2="572" y2="222"/>
+      <line x1="589" y1="205" x2="589" y2="218"/>
+    </g>
+    <path d="M 540 165 A 52 52 0 0 1 585 168" stroke="#B7791F" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
+    <defs><marker id="arrowhead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#B7791F"/></marker></defs>
+    <text x="424" y="272" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#12110E">MsgRotatePQCKey</text>
+    <text x="424" y="294" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#12110E">in QoreX / local CLI</text>
+    <text x="424" y="330" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">tx 322794CE…52492D</text>
+    <text x="424" y="350" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">height 10940416 · code 0</text>
+    <text x="424" y="386" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">Never from a web page.</text>
+  </g>
+
+  <!-- Arrow 2 -->
+  <g>
+    <line x1="666" y1="270" x2="736" y2="270" stroke="#B7791F" stroke-width="4"/>
+    <polygon points="736,270 722,258 722,282" fill="#B7791F"/>
+  </g>
+
+  <!-- Stage 3: new key proven -->
+  <g>
+    <rect x="748" y="120" width="392" height="300" rx="10" fill="#12110E"/>
+    <text x="768" y="152" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#B7791F">3 · THE NEW KEY — PROVEN</text>
+    <g stroke="#B7791F" stroke-width="7" fill="none" stroke-linecap="round">
+      <circle cx="833" cy="205" r="26"/>
+      <line x1="859" y1="205" x2="933" y2="205"/>
+      <line x1="906" y1="205" x2="906" y2="222"/>
+      <line x1="923" y1="205" x2="923" y2="218"/>
+    </g>
+    <text x="768" y="272" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#F5F1E6">ML-DSA-87 · 2,592 bytes</text>
+    <text x="768" y="294" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#F5F1E6">possessionProven = true</text>
+    <text x="768" y="330" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">qor1flgnfr632m45n02a…</text>
+    <text x="768" y="350" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">0x4fd1348f…795cc</text>
+    <rect x="768" y="372" width="110" height="28" rx="4" fill="none" stroke="#B7791F" stroke-width="2"/>
+    <text x="823" y="391" font-family="ui-monospace, Menlo, monospace" font-size="13" font-weight="bold" fill="#B7791F" text-anchor="middle">PROVEN</text>
+    <text x="970" y="391" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">key: f3d461e9…</text>
+  </g>
+
+  <!-- Stage 4: registry strip -->
+  <g>
+    <rect x="60" y="450" width="1080" height="70" rx="10" fill="#FBF8F0" stroke="#d8d2c4" stroke-width="1"/>
+    <text x="80" y="478" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#12110E">4 · REGISTRY RECORDS IT — RekeyRegistry reads the chain, never the caller:</text>
+    <text x="80" y="503" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#12110E">upgradeCount 0 → 1 · tx 0x2f629da4…47533c · block 10955920 · registry 0xbe6ee0e5…940dd</text>
+  </g>
+  <text x="60" y="548" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#6b6558">Diagram: Rekey identity — paper #F5F1E6, dark stage #12110E, brass #B7791F. All hashes are the recorded ones; see the proof tables below.</text>
+</svg>

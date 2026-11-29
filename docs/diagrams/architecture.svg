@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" role="img" aria-label="Rekey architecture: browser reads status only, rotation happens in QoreX or the local CLI, the relayer submits signed records, the registry verifies against chain precompiles">
+  <title>Rekey — architecture</title>
+  <rect width="1200" height="660" fill="#F5F1E6"/>
+  <text x="60" y="52" font-family="Georgia, 'Times New Roman', serif" font-size="28" font-weight="bold" fill="#12110E">Architecture — the web page never touches a key</text>
+  <text x="60" y="80" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#6b6558">Testnet only: qorechain-diana · EVM chain id 9800 · all reads are public, all writes are signed by the key itself.</text>
+
+  <!-- Browser -->
+  <g>
+    <rect x="60" y="110" width="330" height="150" rx="10" fill="#12110E"/>
+    <text x="80" y="142" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#B7791F">VISITOR BROWSER</text>
+    <text x="80" y="170" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#F5F1E6">rekey-app.vercel.app</text>
+    <text x="80" y="194" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">status · proof · record panel</text>
+    <text x="80" y="214" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">paste an address — no wallet</text>
+    <text x="80" y="238" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#e74c3c">NO key input. NO rotation.</text>
+  </g>
+
+  <!-- QoreX / CLI -->
+  <g>
+    <rect x="60" y="290" width="330" height="150" rx="10" fill="#FBF8F0" stroke="#B7791F" stroke-width="2"/>
+    <text x="80" y="322" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#B7791F">ROTATION — OFF THE WEB</text>
+    <text x="80" y="350" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#12110E">QoreX key screen / local CLI</text>
+    <text x="80" y="374" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">MsgRotatePQCKey (old + new key,</text>
+    <text x="80" y="394" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">dual-signed, hybrid-signed)</text>
+    <text x="80" y="418" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">signArbitrary → 4,627-byte sig</text>
+  </g>
+
+  <!-- Proxy -->
+  <g>
+    <rect x="480" y="110" width="300" height="150" rx="10" fill="#FBF8F0" stroke="#d8d2c4" stroke-width="1"/>
+    <text x="500" y="142" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#B7791F">READ PROXY (GET only)</text>
+    <text x="500" y="170" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#12110E">rekey-rest-proxy</text>
+    <text x="500" y="194" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">Render · forwards REST reads</text>
+    <text x="500" y="214" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">that send no CORS headers</text>
+    <text x="500" y="238" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">cannot submit anything</text>
+  </g>
+
+  <!-- Relayer -->
+  <g>
+    <rect x="480" y="290" width="300" height="150" rx="10" fill="#FBF8F0" stroke="#d8d2c4" stroke-width="1"/>
+    <text x="500" y="322" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#B7791F">RECORD RELAYER (POST /record)</text>
+    <text x="500" y="350" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#12110E">rekey-record-relayer</text>
+    <text x="500" y="374" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">Render · pays gas, key in env</text>
+    <text x="500" y="394" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">pre-flights verifyRecord()</text>
+    <text x="500" y="418" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">can censor, never forge</text>
+  </g>
+
+  <!-- Chain -->
+  <g>
+    <rect x="870" y="110" width="270" height="330" rx="10" fill="#12110E"/>
+    <text x="890" y="142" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#B7791F">DIANA TESTNET (CHAIN)</text>
+    <text x="890" y="170" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#F5F1E6">RekeyRegistry v2</text>
+    <text x="890" y="190" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">0xbe6ee0e5…940dd</text>
+    <text x="890" y="222" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#F5F1E6">PopGate (demo gate)</text>
+    <text x="890" y="242" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">0x19632c1e…4e797</text>
+    <text x="890" y="282" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#B7791F">PRECOMPILES</text>
+    <text x="890" y="304" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#F5F1E6">0x…0a02 pqcKeyStatus</text>
+    <text x="890" y="324" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#F5F1E6">0x…0a01 pqcVerify</text>
+    <text x="890" y="356" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">EVM RPC direct (CORS-ok)</text>
+    <text x="890" y="376" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">evm-testnet.qore.host</text>
+    <text x="890" y="404" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">REST via proxy:</text>
+    <text x="890" y="422" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#9a938a">api-testnet.qore.host</text>
+  </g>
+
+  <!-- Arrows -->
+  <g stroke="#B7791F" stroke-width="3" fill="none">
+    <line x1="390" y1="185" x2="480" y2="185"/>
+    <line x1="780" y1="185" x2="870" y2="185"/>
+    <line x1="390" y1="365" x2="480" y2="365"/>
+    <line x1="780" y1="365" x2="870" y2="365"/>
+    <line x1="225" y1="260" x2="225" y2="290"/>
+  </g>
+  <g fill="#B7791F">
+    <polygon points="480,185 466,177 466,193"/>
+    <polygon points="870,185 856,177 856,193"/>
+    <polygon points="480,365 466,357 466,373"/>
+    <polygon points="870,365 856,357 856,373"/>
+    <polygon points="225,290 217,276 233,276"/>
+  </g>
+  <text x="395" y="170" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#6b6558">reads</text>
+  <text x="785" y="170" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#6b6558">reads</text>
+  <text x="395" y="350" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#6b6558">signs</text>
+  <text x="785" y="350" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#6b6558">submits</text>
+
+  <!-- Gate strip -->
+  <g>
+    <rect x="60" y="480" width="1080" height="130" rx="10" fill="#FBF8F0" stroke="#d8d2c4" stroke-width="1"/>
+    <text x="80" y="512" font-family="ui-monospace, Menlo, monospace" font-size="13" font-weight="bold" fill="#12110E">THE GATE — what counts as “upgraded” (enforced in RekeyRegistry._requireProven, read from the precompile, never self-reported):</text>
+    <text x="80" y="540" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#12110E">registered  &amp;&amp;  algorithmId == 1 (ML-DSA-87)  &amp;&amp;  possessionProven  &amp;&amp;  pubkey.length == 2592</text>
+    <text x="80" y="568" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">recordWithSignature additionally requires: keccak256(current pubkey) == newKeyHash, a 4,627-byte signature, and</text>
+    <text x="80" y="588" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#6b6558">pqcVerify(pubkey, sig, “qorechain-msg-v1|qorechain-diana|” + record text) == true. Replay re-records the same account only.</text>
+  </g>
+  <text x="60" y="645" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#6b6558">Diagram: Rekey identity — paper #F5F1E6, dark stage #12110E, brass #B7791F. Full addresses, tx hashes and receipts are in the proof tables below.</text>
+</svg>

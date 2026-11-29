@@ -78,9 +78,9 @@ export function LandingPage() {
             <HeroDiagram />
             <p className="rk-opening__live" data-testid="hero-live-line">
               {block !== null ? (
-                <><Tag kind="LIVE" title="Block height read from evm-testnet on this visit" /> Diana testnet · block {block.toLocaleString('en-US')}</>
+                <>Diana testnet · block {block.toLocaleString('en-US')} <Tag kind="LIVE" title="Block height read from evm-testnet on this visit" /></>
               ) : (
-                <><Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /> Diana testnet · snapshot block {SNAPSHOT_BLOCK.toLocaleString('en-US')}</>
+                <>Diana testnet · snapshot block {SNAPSHOT_BLOCK.toLocaleString('en-US')} <Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /></>
               )}
             </p>
             <p className="rk-opening__hint">Scroll — the rotation, in three scenes ↓</p>
@@ -110,7 +110,7 @@ export function LandingPage() {
                 <p>height {ROTATION_HEIGHT.toLocaleString('en-US')} · code 0 · gas {ROTATION_GAS_USED.toLocaleString('en-US')} of {ROTATION_GAS_LIMIT.toLocaleString('en-US')} · fee {ROTATION_FEE} · {ROTATION_TIME} · signatures {SIG_BYTES_LEN.toLocaleString('en-US')} bytes each</p>
                 <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">Open the rotation tx in the explorer →</a>
               </WallBlock>
-              <WallBlock span={4} k="Registry counter" testid="registry-counter">
+              <WallBlock span={4} k="Registry counter" testid="registry-counter" tag={countQ.isPending ? undefined : countQ.data != null ? { kind: 'LIVE', title: 'Read from RekeyRegistry on chain' } : { kind: 'SNAPSHOT', title: `Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}` }}>
                 {countQ.isPending ? (
                   <>
                     <p className="rk-wall__big">Reading…</p>
@@ -121,13 +121,13 @@ export function LandingPage() {
                   <>
                     <p className="rk-wall__big"><Count to={countQ.data} /></p>
                     <p>account{countQ.data === 1 ? '' : 's'} upgraded</p>
-                    <p className="rk-wall__sub"><Tag kind="LIVE" title="Read from RekeyRegistry on chain" /> RekeyRegistry {short(REGISTRY_ADDRESS)}</p>
+                    <p className="rk-wall__sub">RekeyRegistry {short(REGISTRY_ADDRESS)}</p>
                   </>
                 ) : (
                   <>
                     <p className="rk-wall__big"><Count to={SNAPSHOT_COUNT} /></p>
                     <p>account{SNAPSHOT_COUNT === 1 ? '' : 's'} upgraded</p>
-                    <p className="rk-wall__sub"><Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /> The live read failed on this visit — the snapshot value, labelled.</p>
+                    <p className="rk-wall__sub">Live read failed on this visit — snapshot value, labelled.</p>
                   </>
                 )}
               </WallBlock>
@@ -148,23 +148,20 @@ export function LandingPage() {
               </WallBlock>
               <WallBlock span={7} dark k="The account today — a later run" tag={{ kind: 'RECORDED', title: 'A live `rekey status` run after the recorded rotation, 2026-11-29' }} testid="terminal-log">
                 <pre className="rk-wall__pre">{TERMINAL_VERBATIM}</pre>
-                <p className="rk-wall__note">Later run — 2026-11-29, block {STATUS_RUN_BLOCK.toLocaleString('en-US')}. The account rotated
-                again after the recorded rotation, so the key on chain now (sha256…{CURRENT_KEY_FP.slice(0, 8)}…) is newer
-                than the rotation&rsquo;s key (sha256…{PROVEN_KEY_FP.slice(0, 8)}…). The rotation tx above is still the
-                recorded event; this block is the account today.</p>
+                <p className="rk-wall__note">Later run — 2026-11-29, block {STATUS_RUN_BLOCK.toLocaleString('en-US')}. The key on chain now (sha256…{CURRENT_KEY_FP.slice(0, 8)}…) is newer than the rotation&rsquo;s key (sha256…{PROVEN_KEY_FP.slice(0, 8)}…).</p>
               </WallBlock>
-              <WallBlock span={5} k="REST proxy" testid="proxy-status">
+              <WallBlock span={5} k="REST proxy" testid="proxy-status" tag={proxyQ.data === true ? { kind: 'LIVE', title: 'GET /health on the proxy, this visit' } : proxyQ.data === false ? { kind: 'LIVE', title: 'Checked on this visit' } : undefined}>
                 {proxyQ.data === true ? (
                   <>
                     <p className="rk-wall__big">Live</p>
                     <p>REST proxy answers /health</p>
-                    <p className="rk-wall__sub"><Tag kind="LIVE" title="GET /health on the proxy, this visit" /> rekey-rest-proxy · ok:true</p>
+                    <p className="rk-wall__sub">rekey-rest-proxy · ok:true</p>
                   </>
                 ) : proxyQ.data === false ? (
                   <>
                     <p className="rk-wall__big">Down</p>
                     <p>REST proxy /health did not answer ok</p>
-                    <p className="rk-wall__sub"><Tag kind="LIVE" title="Checked on this visit" /> REST reads fall back to the snapshot.</p>
+                    <p className="rk-wall__sub">REST reads fall back to the snapshot.</p>
                   </>
                 ) : (
                   <>
@@ -193,8 +190,7 @@ export function LandingPage() {
               </WallBlock>
             </div>
             <p className="rk-note">
-              <Tag kind="RECORDED" title="All items above are verbatim chain records" /> Key hashes are
-              keccak256 of the exact {KEY_BYTES_LEN.toLocaleString('en-US')}-byte keys in the rotation transaction. The legacy
+              Key hashes are keccak256 of the exact {KEY_BYTES_LEN.toLocaleString('en-US')}-byte keys in the rotation transaction. The legacy
               sample is <span className="rk-mono">{LEGACY_BECH32}</span> — never rotated.
             </p>
           </div>
@@ -218,7 +214,7 @@ export function LandingPage() {
               </ul>
             </div>
             <div className="rk-receipt" data-testid="cli-receipt">
-              <p className="rk-receipt__head">Rotation receipt <Tag kind="RECORDED" title="Commands and outputs from the recorded rotation" /></p>
+              <p className="rk-receipt__head"><span>Rotation receipt</span> <Tag kind="RECORDED" title="Commands and outputs from the recorded rotation" /></p>
               <pre>{RECEIPT}</pre>
               <p className="rk-receipt__foot">This receipt prints no secret. The new key file was written mode 0600 before broadcast.</p>
             </div>
@@ -239,7 +235,7 @@ function WallBlock({ span, dark, k, tag, children, testid }: {
 }) {
   return (
     <div className={`rk-wall__block rk-wall__span-${span} ${dark ? 'is-dark' : ''}`} data-testid={testid}>
-      <p className="rk-wall__k">{k} {tag && <Tag kind={tag.kind} title={tag.title} />}</p>
+      <p className="rk-wall__k"><span className="rk-wall__title">{k}</span> {tag && <span className="rk-wall__chip"><Tag kind={tag.kind} title={tag.title} /></span>}</p>
       {children}
     </div>
   );

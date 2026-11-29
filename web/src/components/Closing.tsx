@@ -31,12 +31,12 @@ export function ExpandingCta() {
           now carries the three on-chain anchors, so no empty cream strip
           remains. All three are recorded (config.ts), not live-read. */}
       <p className="rk-final__proof">
-        <Tag kind="RECORDED" title="Recorded on Diana testnet, 2026-11-29" />{' '}
         Rotation <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">{ROTATION_TX.slice(0, 8)}…</a>{' '}
         (height {ROTATION_HEIGHT.toLocaleString('en-US')}) · RekeyRegistry{' '}
         <a href={`${EXPLORER_ADDRESS}${REGISTRY_ADDRESS}`} target="_blank" rel="noreferrer">{REGISTRY_ADDRESS.slice(0, 10)}…</a>{' '}
         · PopGate{' '}
-        <a href={`${EXPLORER_ADDRESS}${POPGATE_ADDRESS}`} target="_blank" rel="noreferrer">{POPGATE_ADDRESS.slice(0, 10)}…</a>
+        <a href={`${EXPLORER_ADDRESS}${POPGATE_ADDRESS}`} target="_blank" rel="noreferrer">{POPGATE_ADDRESS.slice(0, 10)}…</a>{' '}
+        <Tag kind="RECORDED" title="Recorded on Diana testnet, 2026-11-29" />
       </p>
     </section>
   );

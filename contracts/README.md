@@ -14,6 +14,16 @@ Testnet only: `qorechain-diana`, EVM chain id 9800. Solidity 0.8.24, Foundry.
   public key), `upgradedAt[addr]`, a distinct-account `upgradeCount`, and
   emits `Upgraded(account, pubkeyHash, upgradedAt)`. Re-recording the same
   account updates its hash/timestamp but does not increment the counter.
+- **Signed record (Pattern A, PROBE-GATED)** —
+  `recordWithSignature(account, newKeyHash, signature)` additionally
+  requires the CURRENT key itself to have signed the record text
+  `rekey:record|<0x address>|<0x keccak256(pubkey)>`, verified on chain
+  with `pqcVerify` (precompile `0x...0a01`) over the QoreX-prefixed bytes
+  `qorechain-msg-v1|qorechain-diana|` + record text. `verifyRecord(...)`
+  is the pre-flight view; `recordData(...)` / `prefixedRecordData(...)`
+  expose the exact bytes. The deployed registry does NOT have this
+  function yet — redeploy required, see `../docs/PART_B.md`. The signed
+  path is also gated on live QoreX signArbitrary (day-1 probe A, NOT RUN).
 - **PopGate** — demo gate. `requireProven(address)` reverts unless the same
   four conditions hold, with the revert reason
   `The key was registered without a proof of possession` for a legacy key.
@@ -64,6 +74,18 @@ double-record, record-after-key-goes-legacy, PopGate revert on legacy. Note:
 `vm.etch` copies code only, not storage, so the mock derives its answers
 from the queried address plus one `epoch` word set via `vm.store` — see the
 mock's header comment.
+
+Signed-record tests (`test/RekeyRegistrySigned.t.sol`, 15 tests, added
+29 Nov 2026, run pending): `recordWithSignature` happy path + both
+events, `verifyRecord` view, replay counting once, reverts on wrong
+signature / wrong account / wrong key hash / stale hash after rotation /
+legacy key / short signature. `pqcVerify` is mocked the same way
+(`test/MockPqcVerify.sol`, etched at `0x...0a01`, true only for the exact
+triple the test sets) — the mock pins the contract logic, not ML-DSA
+maths; the maths is proven on chain by the ProbeVerifier fixture, whose
+shape one test pins by reading
+`../../probes/signarbitrary-prefix-fixture.json` (see `foundry.toml`
+`fs_permissions`).
 
 ## Threat model
 

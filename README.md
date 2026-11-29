@@ -16,9 +16,13 @@ proof of possession refuse them. Re-registering the same key is refused.
   secret.
 - `cli/` — **this executor**: local companion CLI that holds the old key on
   the user's own device and performs the rotation. See `cli/README.md`.
+  Install name: `npx @qorechain/rekey-cli --address qor1…` (publish pending).
 - `server/` — **this executor**: tiny read-only GET proxy so the browser
-  can read REST/RPC endpoints that send no CORS headers. See
-  `server/README.md`.
+  can read REST/RPC endpoints that send no CORS headers, plus the
+  separate POST-only record relayer. See `server/README.md` and
+  `server/RELAYER.md`.
+- `docs/PART_B.md` — the Part B1 delivery note: npx name decision,
+  signed record, PROBE-GATED items, redeploy + relayer checklist.
 
 ## The one rule
 
@@ -39,6 +43,12 @@ upgrade-registry layer.
   [`322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D`](https://explore.qore.network/tx/322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D)
 
 ## Deployed contracts (Diana testnet, EVM 9800) — LIVE 29 Nov 2026
+
+> The deployed Registry below is v1 (unsigned `record()` only). The
+> signed record (`recordWithSignature`, Part B1) is implemented +
+> unit-tested in source but NOT deployed — redeploy required before the
+> web app's "Record it" step or the relayer can use it. Checklist:
+> `docs/PART_B.md`.
 
 | Contract | Address | Deploy tx |
 |---|---|---|

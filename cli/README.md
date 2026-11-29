@@ -17,11 +17,29 @@ secret: this CLI runs on the user's own device and holds the old key there.
 
 ## Install
 
+No install needed (Node 24+):
+
+```sh
+npx @qorechain/rekey-cli --address qor1…
+# Read-only status for that address. Same as `rekey status <address>`.
+```
+
+Package name: **`@qorechain/rekey-cli`**. Plain `rekey` is taken on npm
+by an unrelated package (`rekey@0.9.0`, 2014, forbesmyester — verified
+against the npm registry 29 Nov 2026), so the scoped name is the install
+name. `@qorechain/rekey-cli` returned 404 from the registry on the same
+day (not published) — publishing it still needs access to the
+`@qorechain` npm org, which is a pending decision (see
+`../docs/PART_B.md`). Until it is published, `npx` above fails with
+404 and the local install below is the way to run it.
+
+Local install from this repo:
+
 ```sh
 cd cli
 npm install
 npm run build
-npm test        # 31 unit tests, no network needed
+npm test        # 31 unit tests + the --address parser tests, no network needed
 ```
 
 Node 24+. The binary is `rekey` (`node dist/cli.js`).
@@ -29,7 +47,8 @@ Node 24+. The binary is `rekey` (`node dist/cli.js`).
 ## Usage
 
 ```sh
-# Read-only status for any address (qor1... or 0x...)
+# Read-only status for any address (qor1... or 0x...) — also the npx form:
+npx @qorechain/rekey-cli --address qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz
 node dist/cli.js status qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz
 
 # Dry-run a rotation (builds + dual-signs, broadcasts nothing)

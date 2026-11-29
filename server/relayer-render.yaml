@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: rekey-record-relayer
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run start:relayer
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: EVM_RPC_URL
+        value: "https://evm-testnet.qore.host"
+      # The NEW registry address (with recordWithSignature) — set in the
+      # Render dashboard after the redeploy (docs/PART_B.md). sync:false
+      # so the value is never committed anywhere.
+      - key: REGISTRY_ADDRESS
+        sync: false
+      # The funded relayer EVM key (testnet only). Dashboard only, never
+      # in the repo, never in the page, never logged.
+      - key: RELAYER_PRIVATE_KEY
+        sync: false

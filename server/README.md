@@ -9,6 +9,10 @@ and never uses this proxy for EVM reads.
 It exists ONLY for that CORS gap. No backend is needed otherwise — the
 chain is the backend.
 
+> The signed-record relayer is a SEPARATE service, not part of this
+> proxy: `relayer.mjs` + `RELAYER.md` + `relayer-render.yaml`. This proxy
+> stays GET-only and can never submit a transaction.
+
 ## Run locally
 
 ```sh

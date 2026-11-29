@@ -7,6 +7,14 @@ Status, proof and registry for post-quantum key upgrades on QoreChain Diana
 
 - Paste an address (`0x…` or `qor1…`) and read `pqcKeyStatus` live from
   `evm-testnet`: registered, algorithmId, public-key length, possessionProven.
+  No wallet is needed — the check is paste-only. QoreX connects only in
+  the "Record it" step, for the owner, after a LIVE proven status.
+- "Record it" (owner only, PROBE-GATED): QoreX signs
+  `rekey:record|<address>|<newKeyHash>` with the account's ML-DSA-87 key
+  (`signArbitrary`); the relayer submits it to
+  `RekeyRegistry.recordWithSignature`, which verifies on chain that the
+  key is proven now AND that it signed. See `../docs/PART_B.md` — the
+  step is off until day-1 probe A passes live.
 - Shows authz grants, open EVM windows and EIP-7702 consent (REST via `/rest/*`).
 - Demo gate: refuses unless the key is a proven ML-DSA-87 key. The gate
   contract address lives in `src/config.ts` (empty until deployed — the UI
@@ -40,7 +48,9 @@ api-testnet: the proxy carries the allow-list and the rate limiter, so
 browser REST reads must go through it (decision, 2026-11-29 — direct
 api-testnet rewrites bypassed both). The SPA falls back to `index.html`
 for its routes. Optional env: `VITE_PROXY_URL` for a custom REST proxy
-base (default `/rest`).
+base (default `/rest`); `VITE_RELAYER_URL` for the record relayer base
+(default same-origin `/record-relay`, which needs a Vercel rewrite to
+the relayer service once it exists — see `../server/RELAYER.md`).
 
 ## Routes
 

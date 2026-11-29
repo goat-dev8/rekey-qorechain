@@ -1,0 +1,178 @@
+# Rekey — Part B1 delivery note (29 Nov 2026)
+
+Approved decision: `~/workspace/user/files/WALLET_DECISION_FRIEND_ENTRIES.md`
+(§B1). Verification status: `~/workspace/qorechain-friend/probes/README.md`.
+Built on top of commits `da0b281` + `7725e00` (QoreX connect EVM + native +
+auto-reconnect + live `pqcKeyStatus`) — not rewritten.
+
+## What changed
+
+### 1. Visitor: paste-only, no wallet anywhere on entry
+- `/app` no longer mounts `WalletConnect` at the top. The start-here box
+  says "no wallet needed": paste an address → live `pqcKeyStatus` read.
+- The QoreX connect button now lives ONLY inside `RecordPanel`
+  (`web/src/components/RecordPanel.tsx`), shown only after a LIVE proven
+  status, for the owner. `WalletConnect` gained a `recordMode` prop: in
+  it the EVM lane is hidden (recording signs with the native lane only),
+  a remembered EVM connection is not auto-reconnected, and the native
+  provider + qor1 address are exposed to the parent
+  (`onNativeProvider`, `onBech32Connected`).
+- `StatusCheck` no longer auto-checks a connected wallet address.
+
+### 2. Rotation: local CLI, runnable with npx
+- Package name: **`@qorechain/rekey-cli`** (`cli/package.json`,
+  `private` removed, `files: [dist, README]`, `publishConfig.access:
+  public`, `prepublishOnly: build`).
+  - Plain `rekey` is TAKEN on npm: `rekey@0.9.0` (2014, Matthew
+    Forrester / forbesmyester, an unrelated array→object helper) —
+    verified against the npm registry 29 Nov 2026.
+  - `@qorechain/rekey-cli` returned **404** from the registry the same
+    day (not published). `@rekey/cli` also 404s — but the `@qorechain`
+    scope matches the QoreChain org and is the documented name.
+  - **Pending: publish access to the `@qorechain` npm org.** Until it is
+    published, `npx @qorechain/rekey-cli` fails with 404 and the local
+    install (`cd cli && npm install && npm run build`) is the way in.
+- Exact command (read-only status, the form on the site):
+  `npx @qorechain/rekey-cli --address qor1…`
+  New: `--address <addr>` works with no command (means `status`), after
+  `status`, or after `upgrade` (`cli/src/args.ts`, pure parser, 7 new
+  vitest cases in `cli/test/args.test.ts`).
+- The CLI never sends a secret anywhere: it reads a key file on the
+  device only, never takes a mnemonic (the decision doc's "reads the
+  mnemonic locally" is shorthand — recovery from a mnemonic is the
+  wallet's job, not this CLI's; see `cli/README.md`), and its only
+  network traffic is testnet reads + the rotation broadcast itself.
+- **Clean-install end-to-end test NOT RUN yet** (see "Not verified"
+  below): `npx @qorechain/rekey-cli --address qor1…` from a clean
+  directory on Diana testnet, after publishing. Do not claim it works
+  until that run exists.
+
+### 3. Record: QoreX signArbitrary (Pattern A), signed on chain
+- Contract: `RekeyRegistry.recordWithSignature(account, newKeyHash,
+  signature)` (`contracts/src/RekeyRegistry.sol`).
+  - Rebuilds the record text `rekey:record|<0x address>|<0x
+    keccak256(current pubkey)>` itself (`recordData`, pure) and the
+    QoreX-prefixed bytes `qorechain-msg-v1|qorechain-diana| + text`
+    (`prefixedRecordData`, pure).
+  - Requires: current key proven (same gate as `record()`); `newKeyHash`
+    == keccak256 of the CURRENT public key; 4627-byte signature;
+    `pqcVerify(pubkey, sig, prefixed)` == true (new `PqcStatus.verify`,
+    precompile `0x...0a01`).
+  - `verifyRecord(...)` view for the relayer / page pre-flight.
+  - `RecordSigned` event alongside the existing `Upgraded` event.
+  - Replay: the same valid signature re-records the same account; the
+    counter counts distinct accounts, so a replay cannot inflate it. A
+    signature for another account / another hash / stale key (after a
+    second rotation) reverts.
+  - The unsigned `record(address)` is UNCHANGED — the deployed, live
+    path keeps working.
+- Forge tests: `contracts/test/RekeyRegistrySigned.t.sol` (15 tests) +
+  `MockPqcVerify.sol`. The mock returns true only for the exact
+  (pubkey, signature, prefixed-message) triple the test sets — it pins
+  the contract logic, NOT ML-DSA maths. The maths is proven on chain by
+  the ProbeVerifier fixture (`test_realFixtureShapePinsLengths` reads
+  `probes/signarbitrary-prefix-fixture.json` and pins the real 2592-byte
+  key / 4627-byte signature / exact prefix; `foundry.toml` grants read
+  access to `../../probes` for that one file).
+- Web: `web/src/lib/record.ts` (record text, refusal detection +
+  PROBE-GATED message, signature normalisation, relayer client) +
+  `RecordPanel` + `requestSignArbitrary` in `web/src/lib/wallet.ts`.
+  A refusal shows the human message; the rest of the page keeps working.
+
+### 4. PROBE-GATED — signArbitrary (the critical gate)
+- Documented conflict, unchanged: the docs say the capability exists
+  from extension 0.4.0, but `@qorechain/qorex-types@0.1.0` (installed)
+  says "Present but refused in current builds: rejects with 'QoreX:
+  signArbitrary not yet supported'" (`signArbitrary(...):
+  Promise<never>`).
+- Built defensively: refusal → PROBE-GATED message in the panel, no
+  crash, status/CLI flows unaffected. The panel is labelled PROBE-GATED
+  even before any attempt.
+- **No record-via-QoreX claim is made anywhere** until probe A passes
+  live (`probes/day1-probe.html` + ProbeVerifier
+  `0xd54575191095b863459119E7b853Dad50E569241`). Probe A: NOT RUN.
+
+### 5. Relayer — decision
+- **Separate Render web service** `rekey-record-relayer`
+  (`server/relayer.mjs`, `server/relayer-render.yaml`,
+  `server/RELAYER.md`); the read proxy stays GET-only and cannot submit.
+- Key (`RELAYER_PRIVATE_KEY`) in Render env only (`sync: false`),
+  never in the repo/page/logs. Funded Diana EVM key; pays the gas.
+- Pre-flights every request with `verifyRecord` (eth_call); a missing
+  function on the old registry is a 502 "redeploy pending".
+- Can censor, never forge (the contract verifies the signature).
+- 10 POSTs/min per IP, 64 KB body cap, `POST /record` + `GET /health`.
+
+### QoreX's own rotate screen — UNCONFIRMED
+- The decision doc lists it as an alternative "if the day-1 probe
+  confirms it exists". **No probe step checks it**: probes A–D cover
+  signArbitrary, EVM send, MsgRevoke, feegrant — none opens or records
+  a QoreX rotate screen, and no doc in the repo evidences one. The site
+  now says so in the upgrade panel ("unconfirmed — do not assume it
+  exists"). Do NOT claim QoreX can rotate from its own screen until a
+  probe records it.
+
+## Redeploy checklist (NOT done — needs the deployer)
+
+The deployed Registry (`0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345`) does
+NOT have `recordWithSignature`. Until the redeploy lands:
+- [ ] Deploy the new `RekeyRegistry` (same deployer flow as
+  `contracts/README.md` / `docs/EVIDENCE.md`); record address + tx.
+- [ ] Update `web/src/config.ts` `REGISTRY_ADDRESS` (+ deploy tx/block)
+      and `contracts/README.md` deployment table.
+- [ ] Deploy the relayer (Render blueprint `server/relayer-render.yaml`),
+      set `REGISTRY_ADDRESS` (new) + `RELAYER_PRIVATE_KEY` in the
+      dashboard, fund the key with testnet QOR.
+- [ ] Set Vercel `VITE_RELAYER_URL` to the relayer URL (or add a
+      `/record-relay/*` rewrite in `web/vercel.json`).
+- [ ] Live `eth_call` `verifyRecord` against the new registry, then a
+      live signed record once probe A passes.
+- [ ] Publish `@qorechain/rekey-cli` to npm (needs `@qorechain` org
+      access), then run the clean-install `npx` test end to end.
+
+## Not verified by this change (blocked — see below)
+
+- `forge test` (new: 15 signed-record tests; existing suite 25).
+- `npm test` in `cli/` (31 existing + 7 new parser tests), `web/`
+  (vitest incl. new `record.test.ts`), `server/` (proxy + new
+  relayer tests; `ethers` dep added for the relayer runtime).
+- `npm run build` (web) + Playwright (`web/e2e/wallet.spec.ts`
+  rewritten for the Record-only flow; 7 specs).
+- `npx @qorechain/rekey-cli --address qor1…` clean-install end to end
+  on Diana (needs the npm publish first).
+- Live `eth_call` against the new registry (needs the redeploy first).
+- No git commits were made by this change (see below).
+
+Why: the runtime blocked shell execution for this session after an
+execution-risk check on a directory listing (git / package-manager /
+test commands inside the repo were not run). All code above is written
+and self-reviewed in source; the parent must run the commands below in
+a trusted shell (or explicitly authorise this agent to run them) before
+anything is claimed green or committed.
+
+```sh
+cd ~/workspace/qorechain-friend/rekey/contracts && forge test
+cd ../cli && npm test && npm run build
+cd ../web && npm test && npm run build && npm run test:e2e
+cd ../server && npm install && npm test
+```
+
+Commits (when green, as goat-dev8
+<246204126+goat-dev8@users.noreply.github.com>, medium-sized):
+1. contracts: signed record + tests
+2. cli: npx name + --address
+3. web: Record-only connect + RecordPanel + record lib/tests/e2e
+4. server: relayer + docs (this file + RELAYER.md + READMEs)
+
+## Honesty table
+
+| Claim | Label | Evidence |
+|---|---|---|
+| `rekey` taken on npm (0.9.0, 2014) | LIVE | npm registry read 29 Nov 2026 |
+| `@qorechain/rekey-cli` not published | LIVE | registry 404, 29 Nov 2026 |
+| Signed record verifies on chain | UNIT-TESTED, RUN PENDING | forge tests written, not run |
+| Record via live QoreX signature | PROBE-GATED | probe A NOT RUN |
+| QoreX rotate screen exists | UNCONFIRMED | no probe covers it |
+| Relayer design / key in env only | DESIGNED | `server/RELAYER.md`; not deployed |
+| CLI sends no secret anywhere | CODE (reviewed) | key-file only, no mnemonic input |
+| Tests green / Vercel READY | NOT VERIFIED | runs blocked (see above) |

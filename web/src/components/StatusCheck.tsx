@@ -64,7 +64,7 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
   }
 
   return (
-    <div className="rk-check" data-testid="status-check">
+    <div className="rk-statuscheck" data-testid="status-check">
       <form onSubmit={submit} className="rk-check__form">
         <label htmlFor="rk-addr">Paste an address</label>
         <div className="rk-check__row">

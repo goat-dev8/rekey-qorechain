@@ -176,8 +176,11 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 /* App strip on landing */
 .rk-appstrip { padding: 80px 0; }
 
-/* Status check */
-.rk-check { margin-top: 24px; }
+/* Status check — NOTE: the container class must NOT be .rk-check: that name
+   is the 40x40 SvgCheck icon above, and sharing it crushed this whole
+   form (label, input, button, status result) into a 40px box that spilled
+   over the footer. */
+.rk-statuscheck { margin-top: 24px; }
 .rk-check__form label { display: block; font-weight: 700; margin-bottom: 10px; }
 .rk-check__row { display: flex; gap: 12px; }
 .rk-check__row input { flex: 1; min-width: 0; font-family: var(--rk-mono); font-size: 16px; padding: 14px 18px; border-radius: 999px; border: 1.5px solid var(--rk-ink); background: var(--rk-surface); color: var(--rk-ink); }

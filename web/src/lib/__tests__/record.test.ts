@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { KEY_BYTES } from '../../data/provenKey';
 import {
   RECORD_SIG_BYTES_LEN,
+  RELAYER_DIRECT_URL,
   RELAYER_MAX_ATTEMPTS,
   SECP_SIGNATURE_MESSAGE,
   SIGN_ARBITRARY_REFUSED_MESSAGE,
@@ -10,6 +11,7 @@ import {
   buildRecordText,
   decodeBase64ToBytes,
   fetchRelayerHealth,
+  fetchRelayerHealthDetail,
   fetchRelayerWithRetry,
   isSignArbitraryNotSupported,
   isWrongKeySignatureError,
@@ -337,7 +339,13 @@ describe('relayer health probe (N-3)', () => {
       json: async () => ({ ok: true, service: 'rekey-record-relayer' }),
     }));
     await expect(fetchRelayerHealth(fetchFn as never, fastRetry)).resolves.toBe(true);
-    expect(fetchFn).toHaveBeenCalledWith('/record-relay/health', expect.anything());
+    // N-6 round 3: the probe hits the relayer DIRECTLY, never the
+    // Vercel rewrite — the rewrite can answer while the service
+    // behind it is 502ing.
+    expect(fetchFn).toHaveBeenCalledWith(
+      `${RELAYER_DIRECT_URL}/health`,
+      expect.anything(),
+    );
   });
   it('false when the relayer answers ok:false', async () => {
     const fetchFn = vi.fn(async () => ({
@@ -369,5 +377,45 @@ describe('relayer health probe (N-3)', () => {
       });
     await expect(fetchRelayerHealth(fetchFn as never, fastRetry)).resolves.toBe(true);
     expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('relayer health detail (N-6 round 3)', () => {
+  const fastRetry = { attempts: 2, delaysMs: [0], timeoutMs: 5_000 };
+  const live = {
+    ok: true,
+    status: 200,
+    json: async () => ({ ok: true }),
+  };
+  it("'live' when the direct probe answers — the proxy is never asked", async () => {
+    const fetchFn = vi.fn(async () => live);
+    await expect(
+      fetchRelayerHealthDetail(fetchFn as never, fastRetry),
+    ).resolves.toBe('live');
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledWith(
+      `${RELAYER_DIRECT_URL}/health`,
+      expect.anything(),
+    );
+  });
+  it("'proxy-only' when direct never answers but the rewrite does", async () => {
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url.startsWith(RELAYER_DIRECT_URL)) throw new Error('network down');
+      return live;
+    });
+    await expect(
+      fetchRelayerHealthDetail(fetchFn as never, fastRetry),
+    ).resolves.toBe('proxy-only');
+    expect(
+      fetchFn.mock.calls.some(([url]) => url === '/record-relay/health'),
+    ).toBe(true);
+  });
+  it("'down' when neither the direct probe nor the rewrite answers", async () => {
+    const fetchFn = vi.fn(async () => {
+      throw new Error('network down');
+    });
+    await expect(
+      fetchRelayerHealthDetail(fetchFn as never, fastRetry),
+    ).resolves.toBe('down');
   });
 });

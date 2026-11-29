@@ -27,6 +27,15 @@
 //
 // Testnet only (qorechain-diana, EVM 9800). Rate limit: 10 POSTs/minute
 // per client IP. Body cap 64 KB (a signature is ~9.3 KB of hex).
+//
+// N-3 (29 Nov 2026, round 3): GET /health is EXEMPT from the rate
+// limit — it is answered before the limiter runs. Before this fix the
+// limiter ran first, so Render's own health checker (healthCheckPath
+// /health, every few seconds, no X-Forwarded-For of its own) shared
+// one 10/min bucket with all other XFF-less traffic, tripped 429s on
+// /health, and Render marked the service unhealthy and restarted it —
+// the ~50% fast-502 windows pass 3 saw. A health probe must never be
+// able to fail the service it is checking.
 import { createServer } from "node:http";
 import { createRateLimiter, rateLimitKey } from "./server.mjs";
 
@@ -78,7 +87,26 @@ export function validateRecordRequest(body) {
  * recordWithSignature from the relayer key. `ethers` is imported
  * dynamically so the pure validation + the test suite do not need it
  * installed; Render installs it (package.json dependency) at build.
+ *
+ * Hardening (N-3 round 3): the provider is destroyed in a finally
+ * (its polling loop otherwise lives forever after each submit), and
+ * the pre-flight call and tx.wait() both race a timeout — a hung RPC
+ * must fail the request, never hang the handler forever.
  */
+const PRE_FLIGHT_TIMEOUT_MS = 30_000;
+const TX_WAIT_TIMEOUT_MS = 120_000;
+
+function withTimeout(promise, ms, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([
+    promise.finally(() => clearTimeout(timer)),
+    timeout,
+  ]);
+}
+
 export async function submitRecordTx({
   rpcUrl,
   registryAddress,
@@ -90,60 +118,89 @@ export async function submitRecordTx({
 }) {
   const { ethers } = await import("ethers");
   const provider = new ethers.JsonRpcProvider(rpcUrl);
-  const iface = new ethers.Interface([
-    "function verifyRecord(address account, bytes32 newKeyHash, bytes signature) returns (bool)",
-    "function recordWithSignature(address account, bytes32 newKeyHash, bytes signature)",
-  ]);
-  let valid;
   try {
-    const raw = await provider.call({
-      to: registryAddress,
-      data: iface.encodeFunctionData("verifyRecord", [
-        account,
-        newKeyHash,
-        signature,
-      ]),
+    const iface = new ethers.Interface([
+      "function verifyRecord(address account, bytes32 newKeyHash, bytes signature) returns (bool)",
+      "function recordWithSignature(address account, bytes32 newKeyHash, bytes signature)",
+    ]);
+    let valid;
+    try {
+      const raw = await withTimeout(
+        provider.call({
+          to: registryAddress,
+          data: iface.encodeFunctionData("verifyRecord", [
+            account,
+            newKeyHash,
+            signature,
+          ]),
+        }),
+        PRE_FLIGHT_TIMEOUT_MS,
+        "registry pre-flight timed out after 30s",
+      );
+      [valid] = iface.decodeFunctionResult("verifyRecord", raw);
+    } catch (err) {
+      const error = new Error(
+        "registry pre-flight failed — the deployed registry may not have " +
+          "recordWithSignature yet (redeploy pending): " +
+          (err instanceof Error ? err.message : "unknown error"),
+      );
+      error.status = 502;
+      throw error;
+    }
+    if (!valid) {
+      const error = new Error(
+        "the chain refuses this record: the key is not proven now, the " +
+          "hash is not the current key, or the signature does not verify",
+      );
+      error.status = 400;
+      throw error;
+    }
+    const wallet = new ethers.Wallet(privateKey, provider);
+    const registry = new ethers.Contract(registryAddress, iface, wallet);
+    const tx = await registry.recordWithSignature(account, newKeyHash, signature, {
+      gasLimit: 1_000_000,
     });
-    [valid] = iface.decodeFunctionResult("verifyRecord", raw);
-  } catch (err) {
-    const error = new Error(
-      "registry pre-flight failed — the deployed registry may not have " +
-        "recordWithSignature yet (redeploy pending): " +
-        (err instanceof Error ? err.message : "unknown error"),
+    const receipt = await withTimeout(
+      tx.wait(),
+      TX_WAIT_TIMEOUT_MS,
+      "record transaction was not mined within 120s",
     );
-    error.status = 502;
-    throw error;
+    if (receipt.status !== 1) {
+      const error = new Error("record transaction reverted on chain");
+      error.status = 502;
+      throw error;
+    }
+    return tx.hash;
+  } finally {
+    // The provider polls the chain forever unless destroyed — one
+    // leaked polling loop per submit would pile up on a long-lived
+    // service. destroy() is safe to call even if the call above threw.
+    try {
+      provider.destroy();
+    } catch {
+      // Already torn down; nothing to do.
+    }
   }
-  if (!valid) {
-    const error = new Error(
-      "the chain refuses this record: the key is not proven now, the " +
-        "hash is not the current key, or the signature does not verify",
-    );
-    error.status = 400;
-    throw error;
-  }
-  const wallet = new ethers.Wallet(privateKey, provider);
-  const registry = new ethers.Contract(registryAddress, iface, wallet);
-  const tx = await registry.recordWithSignature(account, newKeyHash, signature, {
-    gasLimit: 1_000_000,
-  });
-  const receipt = await tx.wait();
-  if (receipt.status !== 1) {
-    const error = new Error("record transaction reverted on chain");
-    error.status = 502;
-    throw error;
-  }
-  return tx.hash;
 }
 
 function sendJson(res, status, obj) {
-  const body = JSON.stringify(obj);
-  res.writeHead(status, {
-    "content-type": "application/json",
-    "access-control-allow-origin": "*",
-    "cache-control": "no-store",
-  });
-  res.end(body);
+  // Defensive: a write to a destroyed response (client gone) must not
+  // throw out of the handler and kill the process (N-3 round 3).
+  try {
+    const body = JSON.stringify(obj);
+    res.writeHead(status, {
+      "content-type": "application/json",
+      "access-control-allow-origin": "*",
+      "cache-control": "no-store",
+    });
+    res.end(body);
+  } catch {
+    try {
+      res.destroy();
+    } catch {
+      // Already gone; nothing to do.
+    }
+  }
 }
 
 async function readBody(req) {
@@ -171,15 +228,46 @@ export function createRelayerServer({
 } = {}) {
   if (!registryAddress) throw new Error("registryAddress is required");
   const allow = createRateLimiter(rateLimitPerMinute);
-  const server = createServer(async (req, res) => {
+  const server = createServer((req, res) => {
+    // Top-level guard (N-3 round 3): an async http handler's
+    // rejection is an unhandled rejection, and Node exits on one — a
+    // single weird request (e.g. new URL() throwing on a malformed
+    // request-target) must never take the whole service down. Log it
+    // and answer 500 instead, if the response is still writable.
+    handleRequest(req, res).catch((err) => {
+      console.error("rekey-record-relayer: unhandled request error", err);
+      if (!res.headersSent && !res.writableEnded) {
+        sendJson(res, 500, { error: "relayer failed" });
+      } else if (!res.writableEnded) {
+        try {
+          res.end();
+        } catch {
+          // Client already gone.
+        }
+      }
+    });
+  });
+
+  async function handleRequest(req, res) {
+    // Health FIRST, before the rate limiter (N-3 round 3): the
+    // Render health checker hits /health every few seconds without
+    // its own X-Forwarded-For, and rate-limiting it made Render
+    // restart the service. /health is a static 200 and costs
+    // nothing; it must never consume a rate-limit token.
+    let url;
+    try {
+      url = new URL(req.url ?? "/", "http://relayer");
+    } catch {
+      sendJson(res, 400, { error: "malformed request target" });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/health") {
+      sendJson(res, 200, { ok: true, service: "rekey-record-relayer" });
+      return;
+    }
     const ip = rateLimitKey(req);
     if (!allow(ip)) {
       sendJson(res, 429, { error: "rate limited: try again in a minute" });
-      return;
-    }
-    const url = new URL(req.url ?? "/", "http://relayer");
-    if (req.method === "GET" && url.pathname === "/health") {
-      sendJson(res, 200, { ok: true, service: "rekey-record-relayer" });
       return;
     }
     if (url.pathname !== "/record") {
@@ -225,7 +313,7 @@ export function createRelayerServer({
           err instanceof Error ? err.message : "relayer failed to submit",
       });
     }
-  });
+  }
   return server;
 }
 
@@ -244,6 +332,17 @@ if (isMain) {
     process.exit(1);
   }
   const port = Number(process.env.PORT ?? "3001");
+  // Log, don't die, on a stray uncaught error (N-3 round 3): the
+  // request handler already catches per-request failures, but a
+  // failure outside any request must not silently restart the
+  // service and open another 502 window either. This service is
+  // stateless (in-memory limiter only), so staying up is safe.
+  process.on("uncaughtException", (err) => {
+    console.error("rekey-record-relayer: uncaughtException", err);
+  });
+  process.on("unhandledRejection", (reason) => {
+    console.error("rekey-record-relayer: unhandledRejection", reason);
+  });
   const server = createRelayerServer({
     registryAddress,
     rpcUrl: process.env.EVM_RPC_URL ?? DEFAULT_RPC_URL,

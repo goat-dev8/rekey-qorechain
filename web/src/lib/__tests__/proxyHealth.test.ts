@@ -16,7 +16,7 @@ function okTrue() {
 }
 
 describe('proxy /health probe (R-5)', () => {
-  it('the timeout is 90s — long enough for a cold Render free-plan wake', () => {
+  it('the timeout is 90s — long enough for a slow or restarting Render service', () => {
     expect(PROXY_HEALTH_TIMEOUT_MS).toBe(90_000);
     expect(PROXY_HEALTH_MAX_ATTEMPTS).toBe(2);
   });

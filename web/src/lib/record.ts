@@ -365,18 +365,30 @@ export async function fetchRelayerWithRetry(
 }
 
 /**
- * GET the relayer's /health with the same retry as a submit: true only
- * on 200 + {ok:true}; false when it answers anything else; null when
- * it never answers (down or still waking after all retries).
+ * The relayer's own address, for the liveness probe. N-6 (29 Nov
+ * 2026, round 3): the probe must hit the relayer DIRECTLY, not the
+ * Vercel rewrite (/record-relay) — pass 3 caught the line reading
+ * "live" off the rewrite while direct probes were 502ing. The
+ * relayer answers Access-Control-Allow-Origin: *, so the browser may
+ * call it cross-origin. The submit still goes through relayerBase()
+ * (the rewrite), which is the path the record itself travels.
  */
-export async function fetchRelayerHealth(
-  fetchFn: typeof fetch = fetch,
-  retryOptions: RelayerRetryOptions = {},
+export const RELAYER_DIRECT_URL =
+  'https://rekey-record-relayer.onrender.com';
+
+/** One health probe against one base URL. Shared by the direct and
+ *  the proxy checks below: true only on 200 + {ok:true}; false when
+ *  it answers anything else; null when it never answers (down or
+ *  still waking after all retries). */
+async function probeRelayerHealthAt(
+  base: string,
+  fetchFn: typeof fetch,
+  retryOptions: RelayerRetryOptions,
 ): Promise<boolean | null> {
   let res: Response;
   try {
     res = await fetchRelayerWithRetry(
-      `${relayerBase()}/health`,
+      `${base}/health`,
       undefined,
       fetchFn,
       retryOptions,
@@ -391,6 +403,52 @@ export async function fetchRelayerHealth(
   } catch {
     return false;
   }
+}
+
+/**
+ * GET the relayer's /health DIRECTLY (RELAYER_DIRECT_URL) with the
+ * same retry as a submit: true only on 200 + {ok:true}; false when it
+ * answers anything else; null when it never answers (down or still
+ * waking after all retries). N-6 round 3: this is the only probe the
+ * "live" line may rest on — the Vercel rewrite can answer while the
+ * service behind it is 502ing.
+ */
+export async function fetchRelayerHealth(
+  fetchFn: typeof fetch = fetch,
+  retryOptions: RelayerRetryOptions = {},
+): Promise<boolean | null> {
+  return probeRelayerHealthAt(RELAYER_DIRECT_URL, fetchFn, retryOptions);
+}
+
+/** What the RecordPanel liveness line may claim. 'live' means the
+ *  direct probe answered 200 + {ok:true}; 'proxy-only' means direct
+ *  failed but the Vercel rewrite answered — the relayer may still be
+ *  reachable for a submit, but "live" would be a lie; 'down' means
+ *  neither answered. */
+export type RelayerLiveness = 'live' | 'proxy-only' | 'down';
+
+/**
+ * The full liveness verdict: direct first, then the Vercel rewrite
+ * as a fallback. The line reads "live" only on a direct 200 (N-6
+ * round 3); a proxy-only answer is reported honestly as such.
+ */
+export async function fetchRelayerHealthDetail(
+  fetchFn: typeof fetch = fetch,
+  retryOptions: RelayerRetryOptions = {},
+): Promise<RelayerLiveness> {
+  const direct = await probeRelayerHealthAt(
+    RELAYER_DIRECT_URL,
+    fetchFn,
+    retryOptions,
+  );
+  if (direct === true) return 'live';
+  const proxy = await probeRelayerHealthAt(
+    relayerBase(),
+    fetchFn,
+    retryOptions,
+  );
+  if (proxy === true) return 'proxy-only';
+  return 'down';
 }
 
 /**

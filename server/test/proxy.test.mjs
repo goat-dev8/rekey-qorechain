@@ -119,11 +119,21 @@ describe("live server", () => {
   it(
     "rate limits per X-Forwarded-For client, not per socket address",
     withServer(async (base) => {
+      // /nope (404) consumes a token; /health does not (N-3 round 3).
       const get = (xff) =>
-        fetch(`${base}/health`, { headers: { "x-forwarded-for": xff } });
-      for (let i = 0; i < 60; i++) assert.equal((await get("1.2.3.4")).status, 200);
+        fetch(`${base}/nope`, { headers: { "x-forwarded-for": xff } });
+      for (let i = 0; i < 60; i++) assert.equal((await get("1.2.3.4")).status, 404);
       assert.equal((await get("1.2.3.4")).status, 429); // 61st from A
-      assert.equal((await get("5.6.7.8")).status, 200); // B is unaffected
+      assert.equal((await get("5.6.7.8")).status, 404); // B is unaffected
+    }),
+  );
+
+  it(
+    "GET /health stays 200 past the rate limit (N-3 round 3)",
+    withServer(async (base) => {
+      const get = () =>
+        fetch(`${base}/health`, { headers: { "x-forwarded-for": "1.2.3.4" } });
+      for (let i = 0; i < 65; i++) assert.equal((await get()).status, 200);
     }),
   );
 });

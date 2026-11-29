@@ -3,12 +3,13 @@ import { EXPLORER_TX } from '../config';
 import {
   SIGN_ARBITRARY_REFUSED_MESSAGE,
   buildRecordText,
-  fetchRelayerHealth,
+  fetchRelayerHealthDetail,
   isSignArbitraryNotSupported,
   pubkeyHashOf,
   signatureToHex,
   submitRecord,
   translateSignArbitraryError,
+  type RelayerLiveness,
 } from '../lib/record';
 import { requestSignArbitrary, type QorexNativeProvider } from '../lib/wallet';
 import { WalletConnect } from './WalletConnect';
@@ -61,15 +62,19 @@ export function RecordPanel({
   const [error, setError] = useState<string | null>(null);
   const [signRefused, setSignRefused] = useState(false);
   const [copied, setCopied] = useState(false);
-  // Relayer liveness (N-3): probed once on mount, with the same retry
-  // the submit uses. Display only — signing never depends on it, and a
-  // submit retries on its own even if this probe says down.
-  const [relayer, setRelayer] = useState<'checking' | 'live' | 'down'>('checking');
+  // Relayer liveness (N-3, N-6 round 3): probed once on mount, with
+  // the same retry the submit uses. Display only — signing never
+  // depends on it, and a submit retries on its own even if this probe
+  // says down. The probe hits the relayer DIRECTLY: the line may read
+  // "live" only on a direct 200 — pass 3 caught it reading "live"
+  // off the Vercel rewrite while direct probes were 502ing. A
+  // proxy-only answer is shown honestly as such, never as "live".
+  const [relayer, setRelayer] = useState<'checking' | RelayerLiveness>('checking');
   useEffect(() => {
     let cancelled = false;
-    fetchRelayerHealth()
-      .then((ok) => {
-        if (!cancelled) setRelayer(ok === true ? 'live' : 'down');
+    fetchRelayerHealthDetail()
+      .then((liveness) => {
+        if (!cancelled) setRelayer(liveness);
       })
       .catch(() => {
         if (!cancelled) setRelayer('down');
@@ -157,8 +162,10 @@ export function RecordPanel({
         {relayer === 'checking'
           ? 'Checking the record relayer…'
           : relayer === 'live'
-            ? 'Record relayer live — it answers /health.'
-            : 'The record relayer did not answer (it may be waking up). Signing still works — submitting retries automatically, and your signature stays valid if the relayer is down.'}
+            ? 'Record relayer live — it answers /health directly.'
+            : relayer === 'proxy-only'
+              ? 'Record relayer reachable via the site proxy, but the direct check is failing — submitting may still work, and it retries automatically.'
+              : 'The record relayer did not answer (it may be waking up). Signing still works — submitting retries automatically, and your signature stays valid if the relayer is down.'}
       </p>
       <dl className="rk-status__grid">
         <div>

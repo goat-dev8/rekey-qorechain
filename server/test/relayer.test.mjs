@@ -83,6 +83,65 @@ test("GET /health answers ok", async () => {
   });
 });
 
+test("GET /health is exempt from the rate limit (N-3 round 3)", async () => {
+  await withServer(async (base) => {
+    // 15 health probes from one client — over the 10/min POST limit —
+    // must all answer 200: Render's health checker shares one bucket
+    // with all XFF-less traffic, and rate-limiting it restarted the
+    // service in pass 3.
+    for (let i = 0; i < 15; i++) {
+      const res = await fetch(`${base}/health`, {
+        headers: { "x-forwarded-for": "1.2.3.4" },
+      });
+      assert.equal(res.status, 200);
+    }
+    // ...and the health probes consumed no tokens: 10 POSTs still pass.
+    for (let i = 0; i < 10; i++) {
+      const res = await fetch(`${base}/record`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "1.2.3.4",
+        },
+        body: JSON.stringify(validBody()),
+      });
+      assert.equal(res.status, 200);
+    }
+    const limited = await fetch(`${base}/record`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": "1.2.3.4",
+      },
+      body: JSON.stringify(validBody()),
+    });
+    assert.equal(limited.status, 429);
+  });
+});
+
+test("a failing submit does not kill the server", async () => {
+  const server = createRelayerServer({
+    registryAddress: "0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd",
+    submit: async () => {
+      throw new Error("boom");
+    },
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/record`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validBody()),
+    });
+    assert.equal(res.status, 502);
+    const health = await fetch(`http://127.0.0.1:${port}/health`);
+    assert.equal(health.status, 200);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("POST /record with a valid body returns the tx hash", async () => {
   await withServer(async (base) => {
     const res = await fetch(`${base}/record`, {

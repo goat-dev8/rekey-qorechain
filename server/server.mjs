@@ -21,7 +21,9 @@
 // rateLimitKey — the socket address is shared by all Render users),
 // 15 s upstream timeout, 5 MB response cap,
 // hop-by-hop headers stripped, upstream query strings passed through
-// unchanged. Responses carry Access-Control-Allow-Origin: * because the
+// unchanged. GET /health is exempt from the limiter (N-3 round 3 —
+// rate-limiting Render's own health checker restarted the service).
+// Responses carry Access-Control-Allow-Origin: * because the
 // proxied data is public chain state.
 import { createServer } from "node:http";
 
@@ -109,18 +111,63 @@ export function routeFor(method, pathname) {
 }
 
 function sendJson(res, status, obj) {
-  const body = JSON.stringify(obj);
-  res.writeHead(status, {
-    "content-type": "application/json",
-    "access-control-allow-origin": "*",
-    "cache-control": "no-store",
-  });
-  res.end(body);
+  // Defensive: a write to a destroyed response (client gone) must not
+  // throw out of the handler (N-3 round 3, same fix as the relayer).
+  try {
+    const body = JSON.stringify(obj);
+    res.writeHead(status, {
+      "content-type": "application/json",
+      "access-control-allow-origin": "*",
+      "cache-control": "no-store",
+    });
+    res.end(body);
+  } catch {
+    try {
+      res.destroy();
+    } catch {
+      // Already gone; nothing to do.
+    }
+  }
 }
 
 export function createServerInstance() {
   const allow = createRateLimiter(rateLimitPerMinute());
-  const server = createServer(async (req, res) => {
+  const server = createServer((req, res) => {
+    // Top-level guard (N-3 round 3): an async http handler's
+    // rejection is an unhandled rejection, and Node exits on one — a
+    // single weird request must never take the whole service down.
+    handleRequest(req, res).catch((err) => {
+      console.error("rekey-rest-proxy: unhandled request error", err);
+      if (!res.headersSent && !res.writableEnded) {
+        sendJson(res, 500, { error: "proxy failed" });
+      } else if (!res.writableEnded) {
+        try {
+          res.end();
+        } catch {
+          // Client already gone.
+        }
+      }
+    });
+  });
+
+  async function handleRequest(req, res) {
+    // Health FIRST, before the rate limiter (N-3 round 3): the
+    // Render health checker hits /health every few seconds without
+    // its own X-Forwarded-For, and rate-limiting it made Render
+    // restart the service — the same failure mode as the relayer,
+    // hidden here only by the higher 60/min limit. /health is a
+    // static 200 and must never consume a rate-limit token.
+    let url;
+    try {
+      url = new URL(req.url ?? "/", "http://proxy");
+    } catch {
+      sendJson(res, 400, { error: "malformed request target" });
+      return;
+    }
+    if ((req.method ?? "GET") === "GET" && url.pathname === "/health") {
+      sendJson(res, 200, { ok: true, service: "rekey-rest-proxy" });
+      return;
+    }
     const ip = rateLimitKey(req);
     if (!allow(ip)) {
       res.writeHead(429, {
@@ -131,7 +178,6 @@ export function createServerInstance() {
       res.end(JSON.stringify({ error: "rate limited: try again in a minute" }));
       return;
     }
-    const url = new URL(req.url ?? "/", "http://proxy");
     const route = routeFor(req.method ?? "GET", url.pathname);
     if (route.health) {
       sendJson(res, 200, { ok: true, service: "rekey-rest-proxy" });
@@ -169,7 +215,7 @@ export function createServerInstance() {
     } finally {
       clearTimeout(timer);
     }
-  });
+  }
   return server;
 }
 
@@ -178,6 +224,14 @@ const isMain =
   import.meta.url === new URL(`file://${process.argv[1]}`).href;
 if (isMain) {
   const port = Number(process.env.PORT ?? "3000");
+  // Log, don't die, on a stray uncaught error (N-3 round 3, same
+  // reasoning as the relayer: stateless service, staying up is safe).
+  process.on("uncaughtException", (err) => {
+    console.error("rekey-rest-proxy: uncaughtException", err);
+  });
+  process.on("unhandledRejection", (reason) => {
+    console.error("rekey-rest-proxy: unhandledRejection", reason);
+  });
   const server = createServerInstance();
   server.listen(port, () => {
     console.log(`rekey-rest-proxy listening on :${port}`);

@@ -200,6 +200,21 @@ test.describe('/app flow with mocked chain', () => {
     await page.goto(`/check/${SAMPLE_HEX}?nolenis`);
     await expect(page.getByTestId('status-proven')).toHaveText('true');
   });
+
+  test('/app has no horizontal overflow once the status, gate and upgrade panel render', async ({ page }) => {
+    // Regression: the CLI <pre> inside the upgrade grid used to force its
+    // <li> (and the whole page) to 665px on a 390px viewport. Runs at
+    // 1280px on desktop and 390px on the mobile project.
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto('/app?nolenis');
+    await page.getByTestId('address-input').fill(SAMPLE_HEX);
+    await page.getByTestId('check-button').click();
+    await expect(page.getByTestId('status-result')).toBeVisible();
+    await expect(page.getByTestId('upgrade-panel')).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
 });
 
 test.describe('reduced motion', () => {

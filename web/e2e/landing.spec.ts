@@ -68,6 +68,9 @@ test.describe('landing', () => {
     await mockHealth(page);
     await page.goto('/?nolenis');
     await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
+    // The hero H1 is plain text: fully visible on the first paint, no rise
+    // masks hiding words mid-animation.
+    await expect(page.locator('.rk-opening h1 .rk-rise-mask')).toHaveCount(0);
     await expect(page.getByTestId('hero-live-line')).toContainText('Diana testnet');
     // Hero diagram: interactive, three steps. Initial state is Rejected.
     await expect(page.getByTestId('hero-diagram')).toBeVisible();
@@ -75,6 +78,12 @@ test.describe('landing', () => {
     await expect(page.getByTestId('hero-reject-reason')).toContainText('without a proof of possession');
     await expect(page.getByTestId('hero-gate-old')).toHaveAttribute('data-open', 'false');
     await expect(page.getByTestId('hero-gate-new')).toHaveAttribute('data-open', 'false');
+    // The new key's gate never reads "closed" while the key is labelled
+    // fully protected: before rotation it opens on rotation, after it open.
+    await expect(page.getByTestId('hero-gate-new')).toContainText('opens on rotation');
+    // Step buttons render their full text — no clipping mid-word.
+    await expect(page.getByTestId('hero-step-2')).toContainText('the new key is born');
+    await expect(page.getByTestId('hero-step-3')).toContainText('fully protected');
     await expect(page.getByTestId('hero-rotate-button')).toContainText('Rotate key');
     // Rotate: the old key shatters, the new key is born, the gate opens.
     await page.getByTestId('hero-rotate-button').click();
@@ -82,6 +91,7 @@ test.describe('landing', () => {
     await expect(page.getByTestId('hero-step-3')).toHaveAttribute('aria-current', 'step', { timeout: 8000 });
     await expect(page.getByTestId('hero-stamp')).toBeVisible();
     await expect(page.getByTestId('hero-gate-new')).toHaveAttribute('data-open', 'true');
+    await expect(page.getByTestId('hero-gate-new')).toContainText('gate: open');
     await expect(page.getByTestId('hero-status')).toContainText('proven');
     await expect(page.getByTestId('hero-diagram')).toContainText('possessionProven: true');
     await expect(page.getByTestId('hero-diagram')).toContainText('322794CE');
@@ -93,11 +103,11 @@ test.describe('landing', () => {
     await page.getByTestId('hero-step-3').click();
     await expect(page.getByTestId('hero-stamp')).toBeVisible();
     await expect(page.getByTestId('hero-gate-new')).toHaveAttribute('data-open', 'true');
-    // Strip: the real numbers count up on scroll (Count starts at 0 and
-    // only runs once 60% in view, so scroll it into view first).
+    // Strip: the real numbers are final on first paint (Count no longer
+    // starts at 0), so the sample reads 17 of 190 the moment it is seen —
+    // never a mid-flight intermediate like 8 of 90.
     await page.getByTestId('strip-legacy').scrollIntoViewIfNeeded();
-    await expect(page.getByTestId('strip-legacy')).toContainText('17');
-    await expect(page.getByTestId('strip-legacy')).toContainText('190');
+    await expect(page.getByTestId('strip-legacy')).toContainText('17 of 190');
     await expect(page.getByTestId('strip-bytes')).toContainText('2,592');
     await expect(page.getByTestId('strip-sig')).toContainText('4,627');
     await page.getByTestId('strip-counter').scrollIntoViewIfNeeded();
@@ -108,10 +118,13 @@ test.describe('landing', () => {
     await page.getByTestId('scene1-sample').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('scene1-sample')).toContainText('17');
     await expect(page.getByTestId('scene1-sample')).toContainText('190');
-    // The dark stage: the brass key turns, the 2,592 real bytes reveal.
+    // The dark stage: the brass key turns, the 2,592 real bytes reveal —
+    // the field is ~full the moment the section enters view, never blank.
     await page.getByTestId('dark-stage').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('keyturn')).toBeVisible();
     await expect(page.getByTestId('bytefield')).toBeVisible();
+    const fieldBox = await page.getByTestId('bytefield').boundingBox();
+    expect(fieldBox?.height).toBeGreaterThan(300);
     await expect(page.getByRole('heading', { name: 'The new key, byte by byte.' })).toBeVisible();
     // Scene 2: the live registry counter counts up.
     await expect(page.getByRole('heading', { name: 'Proven.' })).toBeVisible();
@@ -162,6 +175,16 @@ test.describe('/app flow with mocked chain', () => {
     await expect(page.getByTestId('status-proven')).toHaveText('false');
     await expect(page.getByTestId('status-verdict')).toContainText('Legacy key');
     await expect(page.getByTestId('upgrade-panel')).toContainText('Rotation closes any open EVM window');
+  });
+
+  test('counter shows the snapshot value when the chain read fails', async ({ page }) => {
+    // Every evm-testnet call fails: the counter must show the committed
+    // snapshot (1, labelled Recorded snapshot), never a bare dash next
+    // to a Live tag.
+    await page.route('https://evm-testnet.qore.host/**', (route) => route.abort('failed'));
+    await page.goto('/app?nolenis');
+    await expect(page.getByTestId('registry-counter')).toHaveText('1', { timeout: 15000 });
+    await expect(page.getByText('Recorded snapshot')).toBeVisible();
   });
 
   test('invalid address is rejected by the form', async ({ page }) => {

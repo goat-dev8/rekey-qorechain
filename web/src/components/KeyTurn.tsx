@@ -14,35 +14,48 @@ export function KeyTurn({ bytes = KEY_BYTES }: { bytes?: Uint8Array }) {
   const still = useReducedMotion();
   const teeth = TEETH_Y.map((_, i) => 18 + (bytes[(i * 371) % bytes.length] % 44));
   const draw = (delay: number) => ({
-    initial: { pathLength: still ? 1 : 0 },
-    whileInView: { pathLength: 1 },
+    initial: { pathLength: still ? 1 : 0, opacity: still ? 1 : 0 },
+    whileInView: { pathLength: 1, opacity: 1 },
     viewport: { once: true, amount: 0.6 },
-    transition: { duration: 1.1, delay: still ? 0 : delay, ease: [0.65, 0, 0.35, 1] as const },
+    transition: { duration: 0.9, delay: still ? 0 : delay, ease: [0.65, 0, 0.35, 1] as const },
+  });
+  const fade = (delay: number) => ({
+    initial: { opacity: still ? 1 : 0 },
+    whileInView: { opacity: 1 },
+    viewport: { once: true, amount: 0.6 },
+    transition: { duration: 0.6, delay: still ? 0 : delay },
   });
   return (
     <svg viewBox="0 0 520 520" className="rk-keyturn" role="img"
       aria-label="The ML-DSA-87 key from rotation 322794CE: drawn, turned once, locked proven"
       data-testid="keyturn">
+      <defs>
+        <linearGradient id="rk-brass-grad-turn" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#d4a55a" />
+          <stop offset="1" stopColor="#8a5a12" />
+        </linearGradient>
+      </defs>
       <motion.g
         style={{ transformOrigin: '170px 170px' }}
         initial={{ rotate: still ? 90 : 0 }}
         whileInView={{ rotate: 90 }}
         viewport={{ once: true, amount: 0.6 }}
-        transition={{ duration: 1.8, delay: still ? 0 : 1.4, ease: [0.65, 0, 0.35, 1] }}
+        transition={{ duration: 1.6, delay: still ? 0 : 0.9, ease: [0.65, 0, 0.35, 1] }}
       >
-        <motion.circle cx="170" cy="170" r="56" fill="none" stroke="var(--rk-brass)" strokeWidth="3" {...draw(0)} />
-        <motion.circle cx="170" cy="170" r="36" fill="none" stroke="var(--rk-brass)" strokeWidth="1.5" opacity="0.55" {...draw(0.15)} />
-        <motion.line x1="170" y1="226" x2="170" y2="460" stroke="var(--rk-brass)" strokeWidth="3" strokeLinecap="round" {...draw(0.3)} />
+        <motion.circle cx="170" cy="170" r="56" fill="url(#rk-brass-grad-turn)" stroke="#d4a55a" strokeWidth="2" {...draw(0)} />
+        <motion.circle cx="170" cy="170" r="44" fill="none" stroke="#f5f1e6" strokeWidth="1.5" opacity="0.5" {...fade(0.2)} />
+        <motion.circle cx="170" cy="170" r="36" fill="var(--rk-dark)" {...fade(0.15)} />
+        <motion.rect x="164" y="226" width="12" height="234" rx="6" fill="url(#rk-brass-grad-turn)" stroke="#d4a55a" strokeWidth="2" {...draw(0.3)} />
         {TEETH_Y.map((y, i) => (
-          <motion.line key={y} x1="170" y1={y} x2={170 + teeth[i]} y2={y}
-            stroke="var(--rk-brass)" strokeWidth="2.5" strokeLinecap="round" {...draw(0.45 + i * 0.08)} />
+          <motion.rect key={y} x="176" y={y} width={teeth[i]} height="10" rx="3"
+            fill="#b7791f" stroke="#d4a55a" strokeWidth="1" {...draw(0.45 + i * 0.06)} />
         ))}
       </motion.g>
       <motion.g
         initial={{ opacity: still ? 1 : 0, scale: still ? 1 : 1.5 }}
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={{ once: true, amount: 0.6 }}
-        transition={{ delay: still ? 0 : 3.2, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ delay: still ? 0 : 2.2, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         style={{ transformOrigin: '330px 325px' }}
       >
         <g transform="rotate(-8 330 325)">

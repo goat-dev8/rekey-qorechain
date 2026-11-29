@@ -41,11 +41,11 @@ const STEPS: { n: 1 | 2 | 3; title: string; stage: Stage; text: string }[] = [
   },
   {
     n: 2, title: 'Rotate', stage: 'rotating',
-    text: 'One rotation, dual-signed by the old and new keys. The old key shatters; the new key is born.',
+    text: 'One rotation, dual-signed by both keys. The old key shatters; the new key is born.',
   },
   {
     n: 3, title: 'Proven', stage: 'proven',
-    text: `The new key proves possession. The gate opens — the same account, fully protected. Rotation ${ROTATION_TX.slice(0, 8)}…`,
+    text: 'The new key proves possession. The gate opens — the same account, fully protected.',
   },
 ];
 
@@ -61,9 +61,10 @@ export function HeroDiagram() {
   const oldTeeth = teeth(LEGACY_KEY);
   const newTeeth = teeth(PROVEN_KEY);
   // Deterministic scatter for the old key's byte cells (no Math.random —
-  // stable across renders and tests).
+  // stable across renders and tests). The cells are inlaid in the shaft —
+  // the key's own bytes, not a row floating above it.
   const cells = Array.from({ length: 12 }, (_, i) => ({
-    x: 100 + i * 16,
+    x: 130 + i * 16,
     dx: ((i % 4) - 1.5) * 34,
     dy: (Math.floor(i / 4) - 1) * 30 + 22,
     v: LEGACY_KEY[(i * 53) % LEGACY_KEY.length],
@@ -88,17 +89,29 @@ export function HeroDiagram() {
     } else setStage('rotating');
   }
 
-  const draw = (delay: number) => ({
-    initial: { pathLength: still ? 1 : 0 },
-    animate: { pathLength: 1 },
+  // Filled parts draw their outline and fade their fill in together, so
+  // the keys read as finished illustrations, not wireframe placeholders.
+  const drawFill = (delay: number) => ({
+    initial: { pathLength: still ? 1 : 0, opacity: still ? 1 : 0 },
+    animate: { pathLength: 1, opacity: 1 },
     transition: { duration: 0.9, delay: still ? 0 : delay, ease: [0.65, 0, 0.35, 1] as const },
+  });
+  const fade = (delay: number) => ({
+    initial: { opacity: still ? 1 : 0 },
+    animate: { opacity: 1 },
+    transition: { duration: 0.6, delay: still ? 0 : delay },
   });
   // The new key only exists once the rotation starts. Jumped to directly
   // (step 3) it appears fully drawn; rotated to, it draws.
-  const drawNew = (delay: number) => ({
-    initial: { pathLength: stage === 'proven' || still ? 1 : 0 },
-    animate: { pathLength: 1 },
+  const drawNewFill = (delay: number) => ({
+    initial: { pathLength: stage === 'proven' || still ? 1 : 0, opacity: stage === 'proven' || still ? 1 : 0 },
+    animate: { pathLength: 1, opacity: 1 },
     transition: { duration: 0.9, delay: still ? 0 : delay, ease: [0.65, 0, 0.35, 1] as const },
+  });
+  const fadeNew = (delay: number) => ({
+    initial: { opacity: stage === 'proven' || still ? 1 : 0 },
+    animate: { opacity: 1 },
+    transition: { duration: 0.6, delay: still ? 0 : delay },
   });
   const dur = (d: number) => (still ? 0 : d);
 
@@ -108,16 +121,24 @@ export function HeroDiagram() {
         {/* Zone A — the old key + the closed gate. */}
         <motion.div className="rk-hero-diagram__cell is-old"
           animate={{ opacity: stage === 'proven' ? 0.45 : 1 }} transition={{ duration: dur(0.5) }}>
-          <svg viewBox="0 0 320 200" className="rk-hero-diagram__key" aria-hidden="true">
-            <motion.circle cx="56" cy="90" r="42" fill="none" stroke="#4a463d" strokeWidth="5" strokeDasharray="6 4" {...draw(0)} />
-            <motion.circle cx="56" cy="90" r="24" fill="none" stroke="#4a463d" strokeWidth="2.5" strokeDasharray="6 4" {...draw(0.1)} />
-            <motion.line x1="98" y1="90" x2="300" y2="90" stroke="#4a463d" strokeWidth="5" strokeDasharray="6 4" {...draw(0.2)} />
+          <svg viewBox="0 0 360 200" className="rk-hero-diagram__key" aria-hidden="true">
+            <defs>
+              <linearGradient id="rk-ink-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#5c574c" />
+                <stop offset="1" stopColor="#3a372f" />
+              </linearGradient>
+            </defs>
+            <ellipse cx="180" cy="188" rx="150" ry="7" fill="#161513" opacity="0.08" />
+            <motion.circle cx="70" cy="100" r="52" fill="url(#rk-ink-grad)" stroke="#4a463d" strokeWidth="2" {...drawFill(0)} />
+            <motion.circle cx="70" cy="100" r="40" fill="none" stroke="var(--rk-ground)" strokeWidth="1.5" opacity="0.5" {...fade(0.2)} />
+            <motion.circle cx="70" cy="100" r="30" fill="var(--rk-ground)" {...fade(0.15)} />
+            <motion.rect x="118" y="92" width="212" height="16" rx="8" fill="url(#rk-ink-grad)" stroke="#4a463d" strokeWidth="2" {...drawFill(0.2)} />
             {TEETH_X.map((x, i) => (
-              <motion.line key={x} x1={x} y1="90" x2={x} y2={90 + oldTeeth[i]}
-                stroke="#4a463d" strokeWidth="4.5" strokeDasharray="6 4" {...draw(0.3 + i * 0.07)} />
+              <motion.rect key={x} x={x - 5} y="108" width="10" height={oldTeeth[i]} rx="2"
+                fill="#4a463d" stroke="#4a463d" strokeWidth="1" {...drawFill(0.3 + i * 0.07)} />
             ))}
             {cells.map((c, i) => (
-              <motion.rect key={i} x={c.x - 7} y="83" width="14" height="14" fill="#4a463d"
+              <motion.rect key={i} x={c.x - 6.5} y="93.5" width="13" height="13" rx="2" fill="#f5f1e6"
                 initial={{ x: 0, y: 0, opacity: c.base }}
                 animate={{
                   x: stage === 'rejected' ? 0 : c.dx,
@@ -128,7 +149,7 @@ export function HeroDiagram() {
               />
             ))}
           </svg>
-          <Gate open={false} still={still} testid="hero-gate-old" />
+          <Gate open={false} still={still} testid="hero-gate-old" label="gate: closed" />
           <p className="rk-hero-diagram__label"><strong>old key</strong> · ML-DSA-87 · half-protected</p>
           <p className="rk-hero-diagram__state is-bad">possessionProven: false</p>
           <p className="rk-hero-diagram__fp">sha256…{LEGACY_KEY_FP.slice(0, 8)}…</p>
@@ -162,20 +183,29 @@ export function HeroDiagram() {
         <motion.div className="rk-hero-diagram__cell is-new"
           animate={{ opacity: stage === 'rejected' ? 0.6 : 1 }} transition={{ duration: dur(0.5) }}>
           {stage === 'rejected' ? (
-            <svg viewBox="0 0 320 200" className="rk-hero-diagram__key" aria-hidden="true">
-              <circle cx="56" cy="90" r="42" fill="none" stroke="#4a463d" strokeWidth="4" strokeDasharray="6 4" opacity="0.7" />
-              <circle cx="56" cy="90" r="24" fill="none" stroke="#4a463d" strokeWidth="2.5" strokeDasharray="6 4" opacity="0.7" />
-              <line x1="98" y1="90" x2="300" y2="90" stroke="#4a463d" strokeWidth="4" strokeDasharray="6 4" opacity="0.7" />
-              <text x="190" y="185" textAnchor="middle" fontSize="13" fontFamily="ui-monospace, monospace" fill="#4a463d">not yet rotated</text>
+            <svg viewBox="0 0 360 200" className="rk-hero-diagram__key" aria-hidden="true">
+              <ellipse cx="180" cy="188" rx="150" ry="7" fill="#161513" opacity="0.05" />
+              <circle cx="70" cy="100" r="52" fill="rgba(74,70,61,0.06)" stroke="#4a463d" strokeWidth="3" strokeDasharray="7 5" opacity="0.65" />
+              <circle cx="70" cy="100" r="30" fill="none" stroke="#4a463d" strokeWidth="2" strokeDasharray="7 5" opacity="0.65" />
+              <rect x="118" y="92" width="212" height="16" rx="8" fill="rgba(74,70,61,0.06)" stroke="#4a463d" strokeWidth="3" strokeDasharray="7 5" opacity="0.65" />
+              <text x="200" y="152" textAnchor="middle" fontSize="13" fontFamily="ui-monospace, monospace" fill="#4a463d">not yet rotated</text>
             </svg>
           ) : (
-            <svg viewBox="0 0 320 200" className="rk-hero-diagram__key" aria-hidden="true">
-              <motion.circle cx="56" cy="90" r="42" fill="none" stroke="var(--rk-brass)" strokeWidth="5" {...drawNew(0)} />
-              <motion.circle cx="56" cy="90" r="24" fill="none" stroke="var(--rk-brass)" strokeWidth="2.5" opacity="0.55" {...drawNew(0.1)} />
-              <motion.line x1="98" y1="90" x2="300" y2="90" stroke="var(--rk-brass)" strokeWidth="5" strokeLinecap="round" {...drawNew(0.2)} />
+            <svg viewBox="0 0 360 200" className="rk-hero-diagram__key" aria-hidden="true">
+              <defs>
+                <linearGradient id="rk-brass-grad-hero" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#d4a55a" />
+                  <stop offset="1" stopColor="#8a5a12" />
+                </linearGradient>
+              </defs>
+              <ellipse cx="180" cy="188" rx="150" ry="7" fill="#161513" opacity="0.1" />
+              <motion.circle cx="70" cy="100" r="52" fill="url(#rk-brass-grad-hero)" stroke="#8a5a12" strokeWidth="2" {...drawNewFill(0)} />
+              <motion.circle cx="70" cy="100" r="40" fill="none" stroke="var(--rk-ground)" strokeWidth="1.5" opacity="0.6" {...fadeNew(0.2)} />
+              <motion.circle cx="70" cy="100" r="30" fill="var(--rk-ground)" {...fadeNew(0.15)} />
+              <motion.rect x="118" y="92" width="212" height="16" rx="8" fill="url(#rk-brass-grad-hero)" stroke="#8a5a12" strokeWidth="2" {...drawNewFill(0.2)} />
               {TEETH_X.map((x, i) => (
-                <motion.line key={x} x1={x} y1="90" x2={x} y2={90 + newTeeth[i]}
-                  stroke="var(--rk-brass)" strokeWidth="4.5" strokeLinecap="round" {...drawNew(0.3 + i * 0.07)} />
+                <motion.rect key={x} x={x - 5} y="108" width="10" height={newTeeth[i]} rx="2"
+                  fill="#b7791f" stroke="#8a5a12" strokeWidth="1" {...drawNewFill(0.3 + i * 0.07)} />
               ))}
               <motion.g
                 initial={{ opacity: stage === 'proven' || still ? 1 : 0, scale: stage === 'proven' || still ? 1 : 1.5 }}
@@ -192,7 +222,8 @@ export function HeroDiagram() {
               </motion.g>
             </svg>
           )}
-          <Gate open={stage === 'proven'} still={still} testid="hero-gate-new" />
+          <Gate open={stage === 'proven'} still={still} testid="hero-gate-new"
+            label={stage === 'proven' ? 'gate: open' : 'gate: opens on rotation'} />
           <p className="rk-hero-diagram__label"><strong>new key</strong> · ML-DSA-87 · fully protected</p>
           <p className="rk-hero-diagram__state is-good">possessionProven: true</p>
           <p className="rk-hero-diagram__fp">sha256…{PROVEN_KEY_FP.slice(0, 8)}…</p>
@@ -230,8 +261,11 @@ export function HeroDiagram() {
 
 /** The app gate: a doorway with bars and a lock. Closed, the bars are down
  *  and the lock is on; open, the bars slide up and fade and the lock goes
- *  away. Transform/opacity only. */
-function Gate({ open, still, testid }: { open: boolean; still: boolean; testid: string }) {
+ *  away. The visible label is passed in: the new key's gate must never
+ *  read "closed" while the key is labelled fully protected — before the
+ *  rotation it reads "opens on rotation", after it "open". Transform/opacity
+ *  only. */
+function Gate({ open, still, testid, label }: { open: boolean; still: boolean; testid: string; label: string }) {
   const dur = still ? 0 : 0.6;
   return (
     <div className="rk-hero-gate" data-testid={testid} data-open={open}>
@@ -255,7 +289,7 @@ function Gate({ open, still, testid }: { open: boolean; still: boolean; testid: 
           <path d="M 34 62 v -6 a 6 6 0 0 1 12 0 v 6" fill="none" stroke="#4a463d" strokeWidth="2.5" />
         </motion.g>
       </svg>
-      <p className="rk-hero-gate__label">gate: {open ? 'open' : 'closed'}</p>
+      <p className="rk-hero-gate__label">{label}</p>
     </div>
   );
 }

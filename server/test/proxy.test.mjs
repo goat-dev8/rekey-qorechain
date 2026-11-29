@@ -2,7 +2,7 @@
 // and one live proxied read against the real testnet REST endpoint.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createRateLimiter, createServerInstance, routeFor } from "../server.mjs";
+import { createRateLimiter, createServerInstance, rateLimitKey, routeFor } from "../server.mjs";
 
 function withServer(fn) {
   return async () => {
@@ -41,6 +41,25 @@ describe("routeFor (pure)", () => {
     assert.equal(routeFor("POST", "/rest/qorechain/pqc/v1/x").status, 405);
     assert.equal(routeFor("GET", "/nope").status, 404);
     assert.equal(routeFor("GET", "/health").health, true);
+  });
+});
+
+describe("rateLimitKey", () => {
+  it("prefers the leftmost X-Forwarded-For entry over the socket address", () => {
+    const req = (headers, remoteAddress) => ({
+      headers,
+      socket: { remoteAddress },
+    });
+    assert.equal(
+      rateLimitKey(req({ "x-forwarded-for": "1.2.3.4, 10.0.0.1" }, "10.0.0.9")),
+      "1.2.3.4",
+    );
+    assert.equal(
+      rateLimitKey(req({ "x-forwarded-for": " 5.6.7.8 " }, "10.0.0.9")),
+      "5.6.7.8",
+    );
+    assert.equal(rateLimitKey(req({}, "10.0.0.9")), "10.0.0.9");
+    assert.equal(rateLimitKey(req({}, undefined)), "unknown");
   });
 });
 
@@ -94,6 +113,17 @@ describe("live server", () => {
         })).status,
         405,
       );
+    }),
+  );
+
+  it(
+    "rate limits per X-Forwarded-For client, not per socket address",
+    withServer(async (base) => {
+      const get = (xff) =>
+        fetch(`${base}/health`, { headers: { "x-forwarded-for": xff } });
+      for (let i = 0; i < 60; i++) assert.equal((await get("1.2.3.4")).status, 200);
+      assert.equal((await get("1.2.3.4")).status, 429); // 61st from A
+      assert.equal((await get("5.6.7.8")).status, 200); // B is unaffected
     }),
   );
 });

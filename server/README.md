@@ -13,7 +13,7 @@ chain is the backend.
 
 ```sh
 npm start          # listens on :3000 (PORT env overrides)
-npm test           # 8 tests, incl. one live proxied read
+npm test           # 10 tests, incl. one live proxied read + XFF rate-limit test
 ```
 
 ## Endpoints
@@ -35,8 +35,11 @@ Allow-lists (anything else → 403, non-GET → 405):
 
 - GET only. No request bodies are read or forwarded. No keys, no secrets,
   no auth of any kind is handled.
-- Per-IP rate limit: 60 requests/minute by default
-  (`RATE_LIMIT_PER_MINUTE` env), 429 with `Retry-After: 60`.
+- Per-client rate limit: 60 requests/minute by default
+  (`RATE_LIMIT_PER_MINUTE` env), 429 with `Retry-After: 60`. The limit is
+  keyed by the client IP from `X-Forwarded-For` (see `rateLimitKey` in
+  `server.mjs`): behind Render the socket address is the shared Render
+  router IP, so keying on it would put every user in one bucket.
 - 15 s upstream timeout, 5 MB response cap.
 - Responses carry `Access-Control-Allow-Origin: *` (the data is public
   chain state) and `Cache-Control: public, max-age=5`.

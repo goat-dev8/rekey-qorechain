@@ -33,5 +33,24 @@ upgrade-registry layer.
 
 - CLI usage + threat model: [`cli/README.md`](cli/README.md)
 - Proxy deploy: [`server/README.md`](server/README.md)
+- Live deployment evidence (addresses, tx hashes, test results):
+  [`docs/EVIDENCE.md`](docs/EVIDENCE.md)
 - Live rotation (testnet):
   [`322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D`](https://explore.qore.network/tx/322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D)
+
+## Deployed contracts (Diana testnet, EVM 9800) — LIVE 29 Nov 2026
+
+| Contract | Address | Deploy tx |
+|---|---|---|
+| RekeyRegistry | [`0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345`](https://explore.qore.network/address/0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345) | [`0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17`](https://explore.qore.network/tx/0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17) |
+| PopGate | [`0x19632c1e3da259e19f049ed6a5090f40d7f4e797`](https://explore.qore.network/address/0x19632c1e3da259e19f049ed6a5090f40d7f4e797) | [`0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d`](https://explore.qore.network/tx/0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d) |
+
+Live proof: `record()` on the rotated account
+(`qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu`) moved the counter 0 → 1 —
+tx
+[`0x8e1217a3f6a1da6f9d21807fdee9dbe38c50f963f18531e35eef2627df880c7d`](https://explore.qore.network/tx/0x8e1217a3f6a1da6f9d21807fdee9dbe38c50f963f18531e35eef2627df880c7d);
+`PopGate.requireProven()` reverts on the legacy account
+(`qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz`) — tx
+[`0x9fcbb451b727e5ad7060dd3bc3be48252511361aed41c64c5e0f2431ee7e6873`](https://explore.qore.network/tx/0x9fcbb451b727e5ad7060dd3bc3be48252511361aed41c64c5e0f2431ee7e6873)
+— and passes on the rotated account — tx
+[`0x45cb0b5c5fad4cfe6ce3d78518f96714aae94c7e5e9b58861998c414b4ad9133`](https://explore.qore.network/tx/0x45cb0b5c5fad4cfe6ce3d78518f96714aae94c7e5e9b58861998c414b4ad9133).

@@ -151,6 +151,16 @@ Live `status` also verified against a real legacy account
 and a real proven account
 (`qor19ertczyd0ytget4ajvsm6hldct96r97ta57mjy`, `possession_proven=true`).
 
+## Deploy scripts (testnet)
+
+`scripts/stage1-reclaim.mjs` → `stage2-funder-setup.mjs` →
+`stage3-deploy-verify.mjs` → `stage4-p03-p04.mjs` ran the deployment
+end to end on 29 Nov 2026 (reclaim funds, register/open the deployer's
+EVM window, deploy both contracts, live `record()` / `PopGate` tests,
+P0.3 + P0.4 probes). They read the deployer seed from `$REKEY_ENV_FILE`
+(default `~/workspace/user/files/env.txt`) at runtime and never print it.
+Results: [`../docs/EVIDENCE.md`](../docs/EVIDENCE.md).
+
 Notes from the live run: the funded test account is eth-native, so funding
 had to sign through `EthNativeSigner` (a plain secp256k1 direct signer is
 refused with "pubKey does not match signer address"); and the legacy

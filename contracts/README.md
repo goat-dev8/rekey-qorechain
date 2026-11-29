@@ -26,17 +26,27 @@ Testnet only: `qorechain-diana`, EVM chain id 9800. Solidity 0.8.24, Foundry.
 
 ## Deployment (testnet)
 
+Deployer: `0xB9c49f02fBcFaD4390A255F5647410e2E38d0D48`
+(`qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz`). EVM window opened first
+(tx `5AE90BFA155C974059B2CD5CDE15F37EA8B6E424043421C3AB3ED45AE8AAA580`).
+Full live evidence: [`../docs/EVIDENCE.md`](../docs/EVIDENCE.md).
+
 | Contract | Address | Deploy tx |
 |---|---|---|
-| RekeyRegistry | TBD — deploy pending funding (see below) | TBD |
-| PopGate | TBD — deploy pending funding (see below) | TBD |
+| RekeyRegistry | [`0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345`](https://explore.qore.network/address/0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345) | [`0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17`](https://explore.qore.network/tx/0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17) (block 10941350, gas 424,248) |
+| PopGate | [`0x19632c1e3da259e19f049ed6a5090f40d7f4e797`](https://explore.qore.network/address/0x19632c1e3da259e19f049ed6a5090f40d7f4e797) | [`0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d`](https://explore.qore.network/tx/0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d) (block 10941351, gas 364,390) |
 
 Verify: `cast code <address> --rpc-url https://evm-testnet.qore.host`
-must be non-empty. Explorer: `https://explore.qore.network`.
+must be non-empty (LIVE: RekeyRegistry 3,432 hex chars, PopGate 2,878).
+Explorer: `https://explore.qore.network`.
 
 Live test plan (after deploy): call `record()` for the legacy test account
 before rotation — must revert; rotate the account's key; call `record()`
 again — counter +1. See `../docs/PROBES.md` and `../docs/EVIDENCE.md`.
+Done 29 Nov 2026: `record(legacy)` reverted (tx `0xf6e2ddb1…`, counter
+stayed 0); `record(proven)` succeeded (tx `0x8e1217a3…`, counter 0 → 1);
+`PopGate.requireProven(legacy)` reverted with the exact reason (tx
+`0x9fcbb451…`); `requireProven(proven)` passed (tx `0x45cb0b5c…`).
 
 ## Tests
 
@@ -86,7 +96,10 @@ mock's header comment.
 | Precompile `0x...0a02` active on Diana | LIVE | `GET /cosmos/evm/vm/v1/params` |
 | Rotation flips `possessionProven` false → true, same address | RECORDED (prior work) | Tx `4A61E4E5728B2261E90906259DB7DA3EFDA5FC3DFB4CBD4BC3D397239758BE58`, code 0, gas 457,850, fee 0.07 QOR — re-probe pending in this repo (P0.2) |
 | Unit tests 25/25 pass | RECORDED | `forge test`, 29 Nov 2026 |
-| Contract addresses, deploy txs, live `record()` before/after rotation | TBD | Blocked on testnet funding — see below |
+| Contract addresses, deploy txs, live `record()` before/after rotation | RECORDED | Deployed 29 Nov 2026 — see Deployment above and `../docs/EVIDENCE.md` |
+| Unit tests 25/25 pass | RECORDED | `forge clean && forge test`, 29 Nov 2026 (run by hand) |
+| Live `record(proven)` counter 0 → 1 | RECORDED | Tx `0x8e1217a3f6a1da6f9d21807fdee9dbe38c50f963f18531e35eef2627df880c7d`, block 10941431 |
+| Live `PopGate` revert on legacy | RECORDED | Tx `0x9fcbb451b727e5ad7060dd3bc3be48252511361aed41c64c5e0f2431ee7e6873`, block 10941447, reason `The key was registered without a proof of possession` |
 
 ## Known limits
 
@@ -103,10 +116,12 @@ mock's header comment.
 - Receipt `gasUsed` is floored at 50% of the gas limit on Diana; keep
   explicit gas tight. Rotation needs ~458k gas.
 
-## Blocker — testnet funding
+## Funding (resolved)
 
-The deployer/test account
-(`qor1lx7d8zz9dqe9gypag5ff6ku3695n78f6lrzqng`) holds 0 QOR. The faucet
-(`https://dashboard.qorechain.io/faucet`) pays 100 QOR per 24h but requires
-dashboard sign-in in a browser; there is no public faucet API. Deployment
-and all live probes wait on that claim.
+The original blocker (deployer account with 0 QOR) is resolved: the
+seed-derived eth-native account (`qor1h8zf7…`, EVM `0xB9c4…`) holds the
+faucet funds (71.59 QOR) and its PQC key was already registered. The
+coin-118 derivation (`qor1lx7d…`) is a different, empty account — see
+`../docs/PROBES.md` P0.5 and `../docs/EVIDENCE.md` for the full story,
+including 1.5 QOR parked at the coin-118 derivation by an early reclaim
+to the wrong address (recoverable, not lost).

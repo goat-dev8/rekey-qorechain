@@ -16,8 +16,10 @@
 //                            abci_query, validators, net_info
 //   anything else          -> 404; any non-GET -> 405
 //
-// Safety: per-IP rate limit (default 60 requests/minute, env
-// RATE_LIMIT_PER_MINUTE), 15 s upstream timeout, 5 MB response cap,
+// Safety: per-client rate limit (default 60 requests/minute, env
+// RATE_LIMIT_PER_MINUTE) keyed by X-Forwarded-For client IP (see
+// rateLimitKey — the socket address is shared by all Render users),
+// 15 s upstream timeout, 5 MB response cap,
 // hop-by-hop headers stripped, upstream query strings passed through
 // unchanged. Responses carry Access-Control-Allow-Origin: * because the
 // proxied data is public chain state.
@@ -46,6 +48,24 @@ const UPSTREAM_TIMEOUT_MS = 15_000;
 export function rateLimitPerMinute() {
   const v = Number(process.env.RATE_LIMIT_PER_MINUTE ?? "60");
   return Number.isFinite(v) && v > 0 ? v : 60;
+}
+
+/**
+ * Rate-limit key for a request. Behind Render, req.socket.remoteAddress is
+ * the Render router's IP, shared by every user — using it as the key puts
+ * all users in one 60/min bucket. Prefer the leftmost X-Forwarded-For entry
+ * (the client IP Render appends) and fall back to the socket address only
+ * when the header is absent. Trust note: XFF is only meaningful behind a
+ * proxy that sets/appends it (Render does); this limiter guards fairness
+ * of a public read-only proxy, not authentication, so a spoofed header can
+ * at most move the requester's own bucket.
+ */
+export function rateLimitKey(req) {
+  const forwarded = req.headers["x-forwarded-for"]
+    ?.toString()
+    .split(",")[0]
+    ?.trim();
+  return forwarded || req.socket?.remoteAddress || "unknown";
 }
 
 /** In-memory per-IP token bucket. Exported for tests. */
@@ -101,10 +121,7 @@ function sendJson(res, status, obj) {
 export function createServerInstance() {
   const allow = createRateLimiter(rateLimitPerMinute());
   const server = createServer(async (req, res) => {
-    const ip =
-      req.socket.remoteAddress ??
-      req.headers["x-forwarded-for"]?.toString().split(",")[0]?.trim() ??
-      "unknown";
+    const ip = rateLimitKey(req);
     if (!allow(ip)) {
       res.writeHead(429, {
         "content-type": "application/json",

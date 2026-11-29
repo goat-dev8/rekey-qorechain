@@ -1,24 +1,42 @@
+import { ethers } from 'ethers';
 import { z } from 'zod';
 
-// Address validation: lowercase hex (0x + 40 hex) or bech32 qor1...
-// NOTE: mixed-case hex is rejected on purpose — Diana tooling expects
-// lowercase literals, and a checksum-mixed address is a paste error here.
+// Address validation: 0x hex or bech32 qor1...
+//
+// A 0x address may be all-lowercase, all-uppercase, or EIP-55 checksummed
+// mixed-case — wallets and explorers copy the checksummed form, so the
+// form must accept the exact string a user pastes. Mixed-case input is
+// checksum-validated (ethers.getAddress accepts all-lower/all-upper as-is
+// and verifies the EIP-55 checksum of a mixed-case address, throwing on
+// a bad checksum). Everything is normalised to lowercase before any
+// chain read, because Diana tooling expects lowercase literals.
 
-const HEX_RE = /^0x[0-9a-f]{40}$/;
+const HEX_RE = /^0x[0-9a-fA-F]{40}$/;
 const BECH32_RE = /^qor1[0-9a-z]{38,59}$/;
+
+/** True for a 0x address in any case, with an EIP-55 check on mixed-case. */
+export function isValidHexAddress(value: string): boolean {
+  if (!HEX_RE.test(value)) return false;
+  try {
+    ethers.getAddress(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export const addressSchema = z
   .string()
   .trim()
-  .refine((s) => HEX_RE.test(s) || BECH32_RE.test(s), {
-    message: 'Enter a 0x address (lowercase hex) or a qor1… address.',
+  .refine((s) => isValidHexAddress(s) || BECH32_RE.test(s), {
+    message: 'Enter a 0x address or a qor1… address.',
   });
 
 export type AddressKind = 'hex' | 'bech32';
 
 export function addressKind(input: string): AddressKind | null {
   const s = input.trim();
-  if (HEX_RE.test(s)) return 'hex';
+  if (isValidHexAddress(s)) return 'hex';
   if (BECH32_RE.test(s)) return 'bech32';
   return null;
 }
@@ -60,7 +78,7 @@ export function bech32ToHex(bech: string): string | null {
 /** Normalise any accepted input to a lowercase 0x address, or null. */
 export function toHexAddress(input: string): string | null {
   const s = input.trim();
-  if (HEX_RE.test(s)) return s.toLowerCase();
+  if (isValidHexAddress(s)) return s.toLowerCase();
   if (BECH32_RE.test(s)) return bech32ToHex(s);
   return null;
 }

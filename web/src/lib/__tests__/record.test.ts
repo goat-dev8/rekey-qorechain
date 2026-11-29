@@ -2,10 +2,12 @@ import { ethers } from 'ethers';
 import { describe, expect, it, vi } from 'vitest';
 import { KEY_BYTES } from '../../data/provenKey';
 import {
-  PROBE_GATED_MESSAGE,
   RECORD_SIG_BYTES_LEN,
+  SECP_SIGNATURE_MESSAGE,
+  SIGN_ARBITRARY_REFUSED_MESSAGE,
   buildRecordText,
   isSignArbitraryNotSupported,
+  isWrongKeySignatureError,
   parseRecordText,
   prefixedRecordBytes,
   pubkeyHashOf,
@@ -53,7 +55,7 @@ describe('record text', () => {
   });
 });
 
-describe('signArbitrary refusal (PROBE-GATED)', () => {
+describe('signArbitrary refusal (outdated QoreX build)', () => {
   it('detects the documented refusal by message', () => {
     expect(
       isSignArbitraryNotSupported(
@@ -62,18 +64,33 @@ describe('signArbitrary refusal (PROBE-GATED)', () => {
     ).toBe(true);
     expect(isSignArbitraryNotSupported(new Error('boom'))).toBe(false);
   });
-  it('translates the refusal into the PROBE-GATED human message', () => {
+  it('translates the refusal into the update-QoreX message (probe A passed live)', () => {
     const msg = translateSignArbitraryError(
       new Error('QoreX: signArbitrary not yet supported'),
     );
-    expect(msg).toBe(PROBE_GATED_MESSAGE);
-    expect(msg).toMatch(/PROBE-GATED/);
-    expect(msg).toMatch(/day-1 probe A/);
+    expect(msg).toBe(SIGN_ARBITRARY_REFUSED_MESSAGE);
+    expect(msg).toMatch(/Update QoreX/);
+    expect(msg).toMatch(/probe A/);
+    expect(msg).toMatch(/B181F4AC8/);
   });
   it('a user closing the wallet is a plain message, not a probe failure', () => {
     expect(translateSignArbitraryError({ code: 4001 })).toMatch(
       /closed QoreX without signing/,
     );
+  });
+});
+
+describe('coin-60 (secp256k1) signature instead of ML-DSA-87', () => {
+  it('a 64-byte signature is refused with switch-to-native guidance', () => {
+    expect(() => signatureToHex(new Uint8Array(64))).toThrow(SECP_SIGNATURE_MESSAGE);
+    expect(() => signatureToHex(new Uint8Array(64))).toThrow(/coin-60/);
+    expect(() => signatureToHex(new Uint8Array(64))).toThrow(/4,627 bytes/);
+  });
+  it('the 64-byte error passes through translation verbatim', () => {
+    const err = new Error(SECP_SIGNATURE_MESSAGE);
+    expect(isWrongKeySignatureError(err)).toBe(true);
+    expect(translateSignArbitraryError(err)).toBe(SECP_SIGNATURE_MESSAGE);
+    expect(isWrongKeySignatureError(new Error('boom'))).toBe(false);
   });
 });
 

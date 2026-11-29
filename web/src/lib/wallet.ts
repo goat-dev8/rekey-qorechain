@@ -275,21 +275,50 @@ export interface NativeQorexAddress {
   bech32Address: string;
   /** The same address as a 0x address, for the pqcKeyStatus read. */
   hexAddress: string;
+  /** Key algo as QoreX reports it ('secp256k1' for a native key). */
+  algo?: string;
 }
+
+/**
+ * Key algo of a native QoreX account (coin 118), per the installed
+ * types: always 'secp256k1'. Verified live 29 Nov 2026: the active
+ * account's algo is what tells the native lane apart from an Ethereum
+ * (coin-60) account, whose algo is 'ethsecp256k1' — getKey returns
+ * whichever account is active in QoreX, so the algo is the discriminator.
+ */
+export const NATIVE_KEY_ALGO = 'secp256k1';
 
 /**
  * Connect the native lane (read-only): enable Diana, read the active key.
  * Returns both address forms. Throws a user-rejection error (4001) when the
  * user closes the prompt — translate it with `translateWalletError`.
+ *
+ * Refuses an Ethereum (coin-60) account at connect time, before any
+ * signature is attempted: a coin-60 key can only sign with secp256k1, so
+ * its signArbitrary answer would be a 64-byte signature the record
+ * contract cannot use (see signatureToHex in lib/record.ts). The check
+ * only refuses a KNOWN-DIFFERENT algo — a build that reports no algo at
+ * all is still accepted, and the 64-byte backstop catches it if it signs
+ * with the wrong key.
  */
 export async function readNativeQorexAddress(
   native: Pick<QorexNativeProvider, 'enable' | 'getKey'>,
 ): Promise<NativeQorexAddress> {
   await native.enable(QORECHAIN_TESTNET_CHAIN_ID);
   const key = await native.getKey(QORECHAIN_TESTNET_CHAIN_ID);
+  const algo = (key as { algo?: unknown }).algo;
+  if (typeof algo === 'string' && algo !== NATIVE_KEY_ALGO) {
+    throw new Error(
+      `QoreX is on its Ethereum (coin-60) account (key algo ${algo}), which ` +
+        'can only sign with secp256k1. Switch QoreX to your native QoreChain ' +
+        'account — the one that owns this address — then connect again. The ' +
+        'record needs a ML-DSA-87 signature (4,627 bytes), which only the ' +
+        'native account can produce.',
+    );
+  }
   const hexAddress = toHexAddress(key.bech32Address);
   if (!hexAddress) throw new Error(`QoreX returned an address this page cannot read: ${key.bech32Address}`);
-  return { bech32Address: key.bech32Address, hexAddress };
+  return { bech32Address: key.bech32Address, hexAddress, algo: typeof algo === 'string' ? algo : undefined };
 }
 
 /**
@@ -309,12 +338,21 @@ export async function readConnectedAccounts(provider: Eip1193Provider): Promise<
  *
  * The installed @qorechain/qorex-types@0.1.0 declares this as
  * `Promise<never>` — "present but refused in current builds: rejects with
- * 'QoreX: signArbitrary not yet supported' before any prompt" — so the
- * call goes through a cast and the caller must translate a refusal with
- * `translateSignArbitraryError` (lib/record.ts): refusal is a human
- * message, never a crash, and the step stays PROBE-GATED until day-1
- * probe A passes live. The return shape is normalised by the caller
- * with `signatureToHex`.
+ * 'QoreX: signArbitrary not yet supported' before any prompt" — those
+ * types are STALE. Day-1 probe A (29 Nov 2026) called exactly this
+ * function on a native coin-118 account and got a 4,627-byte ML-DSA-87
+ * signature, verified on chain with pqcVerify (tx B181F4AC8…). The call
+ * goes through a cast because the types lie about the return; the
+ * caller must translate a refusal with `translateSignArbitraryError`
+ * (lib/record.ts): refusal is a human message, never a crash.
+ *
+ * NATIVE LANE ONLY: `native` must be `window.qorex.native` and `signer`
+ * the native bech32 address from getKey — never the coin-60 EVM
+ * account. QoreX signs with the key of the signer address passed: a
+ * coin-60 signer returns a 64-byte secp256k1 signature, which
+ * signatureToHex refuses. The connect step already refuses a coin-60
+ * key (readNativeQorexAddress), so a 64-byte answer here means the
+ * account changed after connecting.
  */
 export async function requestSignArbitrary(
   native: Pick<QorexNativeProvider, 'signArbitrary'>,

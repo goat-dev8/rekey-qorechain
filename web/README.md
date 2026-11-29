@@ -9,12 +9,14 @@ Status, proof and registry for post-quantum key upgrades on QoreChain Diana
   `evm-testnet`: registered, algorithmId, public-key length, possessionProven.
   No wallet is needed — the check is paste-only. QoreX connects only in
   the "Record it" step, for the owner, after a LIVE proven status.
-- "Record it" (owner only, PROBE-GATED): QoreX signs
+- "Record it" (owner only): QoreX signs
   `rekey:record|<address>|<newKeyHash>` with the account's ML-DSA-87 key
   (`signArbitrary`); the relayer submits it to
   `RekeyRegistry.recordWithSignature`, which verifies on chain that the
   key is proven now AND that it signed. See `../docs/PART_B.md` — the
-  step is off until day-1 probe A passes live.
+  step is verified live (day-1 probe A passed 29 Nov 2026: 4,627-byte
+  signature, on-chain pqcVerify, tx B181F4AC8…), and it signs through
+  the native lane only — a coin-60 account is refused at connect time.
 - Shows authz grants, open EVM windows and EIP-7702 consent (REST via `/rest/*`).
 - Demo gate: refuses unless the key is a proven ML-DSA-87 key. The gate
   contract address lives in `src/config.ts` (empty until deployed — the UI

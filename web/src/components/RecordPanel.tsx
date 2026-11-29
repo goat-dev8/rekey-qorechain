@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { EXPLORER_TX } from '../config';
 import {
-  PROBE_GATED_MESSAGE,
+  SIGN_ARBITRARY_REFUSED_MESSAGE,
   buildRecordText,
   isSignArbitraryNotSupported,
   pubkeyHashOf,
@@ -25,12 +25,16 @@ type Phase = 'idle' | 'signing' | 'submitting' | 'done';
  * key is proven now AND that it signed. The relayer can censor but
  * never forge; the owner pays nothing.
  *
- * PROBE-GATED: QoreX's installed types say signArbitrary is refused in
- * current builds. A refusal shows the PROBE-GATED message and the rest
- * of the page keeps working. Nothing here claims the record flow works
- * until day-1 probe A passes live. A wrong wallet's signature simply
- * fails on chain (pqcVerify), so the UI match check below is a courtesy
- * — the contract is the authority.
+ * Signing is VERIFIED LIVE (day-1 probe A, 29 Nov 2026): a native
+ * QoreX account produced a 4,627-byte ML-DSA-87 signature and the chain
+ * verified it with pqcVerify (tx B181F4AC8…). A refusal ("signArbitrary
+ * not yet supported") means an outdated QoreX build and shows the
+ * update message; the rest of the page keeps working. The signer must
+ * be the NATIVE account: a coin-60 (Ethereum) account signs with
+ * secp256k1 (64 bytes) and is refused at connect time, before any
+ * signature is attempted. A wrong wallet's signature simply fails on
+ * chain (pqcVerify), so the UI match check below is a courtesy — the
+ * contract is the authority.
  */
 export function RecordPanel({
   hexAddress,
@@ -52,7 +56,7 @@ export function RecordPanel({
   const [signature, setSignature] = useState<string | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [probeGated, setProbeGated] = useState(false);
+  const [signRefused, setSignRefused] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const connectedMatches =
@@ -62,7 +66,7 @@ export function RecordPanel({
 
   async function handleRecord() {
     setError(null);
-    setProbeGated(false);
+    setSignRefused(false);
     if (!native) {
       setError('Connect QoreX first — the record is signed by your wallet, not by this page.');
       return;
@@ -81,7 +85,7 @@ export function RecordPanel({
       sigHex = signatureToHex(sig);
     } catch (err) {
       setPhase('idle');
-      if (isSignArbitraryNotSupported(err)) setProbeGated(true);
+      if (isSignArbitraryNotSupported(err)) setSignRefused(true);
       setError(translateSignArbitraryError(err));
       return;
     }
@@ -120,11 +124,14 @@ export function RecordPanel({
         registry counts it only after the chain verifies that signature.
         You pay nothing; the relayer submits it and cannot forge it.
       </p>
-      <p className="rk-note" data-testid="probe-gated">
-        <strong>PROBE-GATED</strong> — QoreX in current builds refuses
-        signArbitrary, so this step is off until a live QoreX signature is
-        verified on chain (day-1 probe A). If signing is refused, you will
-        see that here in plain words and nothing else breaks.
+      <p className="rk-note" data-testid="record-signing-note">
+        <strong>Verified live</strong> — QoreX signs this step. Day-1
+        probe A (29 Nov 2026) produced a 4,627-byte ML-DSA-87 signature
+        from a QoreX native account and the chain verified it with
+        pqcVerify (tx B181F4AC8…). Signing needs your native QoreChain
+        account — the one that owns this address. An Ethereum (coin-60)
+        account can only sign with secp256k1 and is refused here before
+        any signature is attempted.
       </p>
       <dl className="rk-status__grid">
         <div>
@@ -152,7 +159,7 @@ export function RecordPanel({
 
       {error && (
         <p className="rk-wallet__error" role="alert" data-testid="record-error">
-          {probeGated ? PROBE_GATED_MESSAGE : error}
+          {signRefused ? SIGN_ARBITRARY_REFUSED_MESSAGE : error}
         </p>
       )}
 

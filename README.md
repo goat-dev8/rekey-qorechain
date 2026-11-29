@@ -22,7 +22,7 @@ proof of possession refuse them. Re-registering the same key is refused.
   separate POST-only record relayer. See `server/README.md` and
   `server/RELAYER.md`.
 - `docs/PART_B.md` — the Part B1 delivery note: npx name decision,
-  signed record, PROBE-GATED items, redeploy + relayer checklist.
+  signed record (verified live 29 Nov 2026), redeploy + relayer checklist.
 
 ## The one rule
 

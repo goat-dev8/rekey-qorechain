@@ -14,7 +14,7 @@ Testnet only: `qorechain-diana`, EVM chain id 9800. Solidity 0.8.24, Foundry.
   public key), `upgradedAt[addr]`, a distinct-account `upgradeCount`, and
   emits `Upgraded(account, pubkeyHash, upgradedAt)`. Re-recording the same
   account updates its hash/timestamp but does not increment the counter.
-- **Signed record (Pattern A, PROBE-GATED)** —
+- **Signed record (Pattern A, verified live 29 Nov 2026)** —
   `recordWithSignature(account, newKeyHash, signature)` additionally
   requires the CURRENT key itself to have signed the record text
   `rekey:record|<0x address>|<0x keccak256(pubkey)>`, verified on chain
@@ -23,7 +23,9 @@ Testnet only: `qorechain-diana`, EVM chain id 9800. Solidity 0.8.24, Foundry.
   is the pre-flight view; `recordData(...)` / `prefixedRecordData(...)`
   expose the exact bytes. The deployed registry does NOT have this
   function yet — redeploy required, see `../docs/PART_B.md`. The signed
-  path is also gated on live QoreX signArbitrary (day-1 probe A, NOT RUN).
+  path is verified live (day-1 probe A, 29 Nov 2026: 4,627-byte ML-DSA-87
+  signature, on-chain pqcVerify, tx B181F4AC8…) and signs through the
+  native lane only.
 - **PopGate** — demo gate. `requireProven(address)` reverts unless the same
   four conditions hold, with the revert reason
   `The key was registered without a proof of possession` for a legacy key.

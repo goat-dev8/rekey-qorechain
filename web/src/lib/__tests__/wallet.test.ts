@@ -212,19 +212,39 @@ describe('native lane (getQorexNative)', () => {
       enable: vi.fn(async (chainId: string) => {
         calls.push(`enable:${chainId}`);
       }),
-      getKey: vi.fn(async () => ({ bech32Address: 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu' })),
+      getKey: vi.fn(async () => ({ bech32Address: 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu', algo: 'secp256k1' })),
     };
     const result = await readNativeQorexAddress(native as never);
     expect(calls).toEqual(['enable:qorechain-diana']);
     expect(result.bech32Address).toBe('qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu');
     expect(result.hexAddress).toBe('0x4fd1348f5156eb49bd5d4511765317677e3795cc');
+    expect(result.algo).toBe('secp256k1');
   });
   it('rejects an unreadable native address', async () => {
     const native = {
       enable: vi.fn(async () => {}),
-      getKey: vi.fn(async () => ({ bech32Address: 'garbage' })),
+      getKey: vi.fn(async () => ({ bech32Address: 'garbage', algo: 'secp256k1' })),
     };
     await expect(readNativeQorexAddress(native as never)).rejects.toThrow(/cannot read/);
+  });
+  it('refuses a coin-60 (Ethereum) account at connect time, before any signing', async () => {
+    // Verified live 29 Nov 2026: with the coin-60 account active,
+    // getKey returns algo 'ethsecp256k1' and bech32 qor1h8zf7… — its
+    // signArbitrary answer would be a 64-byte secp signature.
+    const native = {
+      enable: vi.fn(async () => {}),
+      getKey: vi.fn(async () => ({ bech32Address: 'qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz', algo: 'ethsecp256k1' })),
+    };
+    await expect(readNativeQorexAddress(native as never)).rejects.toThrow(/coin-60/);
+    await expect(readNativeQorexAddress(native as never)).rejects.toThrow(/native QoreChain account/);
+  });
+  it('accepts a key that reports no algo (older builds / test fakes)', async () => {
+    const native = {
+      enable: vi.fn(async () => {}),
+      getKey: vi.fn(async () => ({ bech32Address: 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu' })),
+    };
+    const result = await readNativeQorexAddress(native as never);
+    expect(result.hexAddress).toBe('0x4fd1348f5156eb49bd5d4511765317677e3795cc');
   });
 });
 

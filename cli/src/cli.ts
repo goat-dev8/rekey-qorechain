@@ -59,8 +59,9 @@ async function cmdUpgrade(
     );
     console.log(
       "Next: open the site, paste the address, and use 'Record it' " +
-        "(QoreX signs the record). The record step is PROBE-GATED until " +
-        "the live QoreX signArbitrary probe passes — see docs/PART_B.md.",
+        "(QoreX signs the record). Signing is verified live (day-1 " +
+        "probe A, 29 Nov 2026: 4,627-byte ML-DSA-87 signature, on-chain " +
+        "pqcVerify) — see docs/PART_B.md.",
     );
   }
 }

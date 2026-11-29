@@ -59,10 +59,11 @@ async function checkAddress(page: Page, address: string) {
  */
 async function injectFakeQorexNative(
   page: Page,
-  opts: { bech32?: string; sign?: 'ok' | 'refused' | 'absent'; enableThrows?: number },
+  opts: { bech32?: string; algo?: string; sign?: 'ok' | 'refused' | 'absent'; enableThrows?: number },
 ) {
   const bech32 = opts.bech32 ?? SAMPLE_BECH;
-  await page.addInitScript(({ bech32, sign, enableThrows }) => {
+  const algo = opts.algo ?? 'secp256k1';
+  await page.addInitScript(({ bech32, algo, sign, enableThrows }) => {
     (window as unknown as { qorex?: unknown }).qorex = {
       native: {
         isQoreX: true,
@@ -75,7 +76,7 @@ async function injectFakeQorexNative(
           }
           return null;
         },
-        getKey: async () => ({ bech32Address: bech32 }),
+        getKey: async () => ({ bech32Address: bech32, algo }),
         signDirect: async () => {
           throw new Error('not used here');
         },
@@ -86,7 +87,7 @@ async function injectFakeQorexNative(
         },
       },
     };
-  }, { bech32, sign: opts.sign ?? 'absent', enableThrows: opts.enableThrows });
+  }, { bech32, algo, sign: opts.sign ?? 'absent', enableThrows: opts.enableThrows });
 }
 
 test('visitor: paste-only check shows no connect button before or after the check', async ({ page }) => {
@@ -121,7 +122,7 @@ test('record: a proven address shows Record it, with QoreX connect only there', 
   // only the native lane: recording signs, it never pays or broadcasts.
   const panel = page.getByTestId('record-panel');
   await expect(panel).toBeVisible();
-  await expect(panel.getByTestId('probe-gated')).toContainText('PROBE-GATED');
+  await expect(panel.getByTestId('record-signing-note')).toContainText('Verified live');
   await expect(panel.getByTestId('record-text')).toContainText('rekey:record|0x4fd1');
   await expect(panel.getByTestId('connect-wallet-button')).toHaveCount(0);
   await expect(panel.getByTestId('connect-qorex-native-button')).toBeVisible();
@@ -150,7 +151,7 @@ test('record: QoreX signs and the relayer returns a tx hash', async ({ page }) =
   await expect(panel.getByTestId('record-success')).toContainText(RECORD_TX_HASH.slice(0, 10));
 });
 
-test('record: a signArbitrary refusal is a PROBE-GATED message, the page keeps working', async ({ page }) => {
+test('record: a signArbitrary refusal is an update-QoreX message, the page keeps working', async ({ page }) => {
   await mockChain(page, true);
   await injectFakeQorexNative(page, { sign: 'refused' });
   await page.goto('/app');
@@ -161,9 +162,35 @@ test('record: a signArbitrary refusal is a PROBE-GATED message, the page keeps w
   await expect(panel.getByTestId('wallet-connected')).toBeVisible();
 
   await panel.getByTestId('record-button').click();
-  await expect(panel.getByTestId('record-error')).toContainText('PROBE-GATED');
-  await expect(panel.getByTestId('record-error')).toContainText('day-1 probe A');
+  await expect(panel.getByTestId('record-error')).toContainText('Update QoreX');
+  await expect(panel.getByTestId('record-error')).toContainText('probe A');
   // The refusal changes nothing else: the live status is still there.
+  await expect(page.getByTestId('status-proven')).toHaveText('true');
+  await expect(page.getByTestId('status-verdict')).toContainText('Proven key');
+});
+
+test('record: a coin-60 (Ethereum) QoreX account is refused at connect', async ({ page }) => {
+  await mockChain(page, true);
+  // The coin-60 account's key reports algo ethsecp256k1 (verified live
+  // 29 Nov 2026): it can only sign with secp256k1, so the connect itself
+  // refuses — no signature is ever attempted.
+  await injectFakeQorexNative(page, { bech32: OTHER_BECH, algo: 'ethsecp256k1', sign: 'ok' });
+  await page.goto('/app');
+  await checkAddress(page, SAMPLE_BECH);
+
+  const panel = page.getByTestId('record-panel');
+  await panel.getByTestId('connect-qorex-native-button').click();
+  await expect(panel.getByTestId('wallet-error')).toContainText('coin-60');
+  await expect(panel.getByTestId('wallet-connected')).toHaveCount(0);
+  await expect(panel.getByTestId('record-button')).toBeDisabled();
+});
+
+test('visitor: an EIP-55 checksummed address is accepted and normalised', async ({ page }) => {
+  await mockChain(page, true);
+  await page.goto('/app');
+
+  // The exact string a wallet or explorer copies: mixed-case checksum.
+  await checkAddress(page, '0x4Fd1348f5156Eb49bD5d4511765317677E3795cc');
   await expect(page.getByTestId('status-proven')).toHaveText('true');
   await expect(page.getByTestId('status-verdict')).toContainText('Proven key');
 });

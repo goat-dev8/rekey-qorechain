@@ -75,22 +75,26 @@ auto-reconnect + live `pqcKeyStatus`) — not rewritten.
   key / 4627-byte signature / exact prefix; `foundry.toml` grants read
   access to `../../probes` for that one file).
 - Web: `web/src/lib/record.ts` (record text, refusal detection +
-  PROBE-GATED message, signature normalisation, relayer client) +
+  update-QoreX message, signature normalisation, relayer client) +
   `RecordPanel` + `requestSignArbitrary` in `web/src/lib/wallet.ts`.
   A refusal shows the human message; the rest of the page keeps working.
 
-### 4. PROBE-GATED — signArbitrary (the critical gate)
-- Documented conflict, unchanged: the docs say the capability exists
-  from extension 0.4.0, but `@qorechain/qorex-types@0.1.0` (installed)
-  says "Present but refused in current builds: rejects with 'QoreX:
-  signArbitrary not yet supported'" (`signArbitrary(...):
-  Promise<never>`).
-- Built defensively: refusal → PROBE-GATED message in the panel, no
-  crash, status/CLI flows unaffected. The panel is labelled PROBE-GATED
-  even before any attempt.
-- **No record-via-QoreX claim is made anywhere** until probe A passes
-  live (`probes/day1-probe.html` + ProbeVerifier
-  `0xd54575191095b863459119E7b853Dad50E569241`). Probe A: NOT RUN.
+### 4. signArbitrary — VERIFIED LIVE (day-1 probe A, 29 Nov 2026)
+- Resolved: the docs said the capability exists from extension 0.4.0,
+  but `@qorechain/qorex-types@0.1.0` (installed) says "Present but
+  refused in current builds: rejects with 'QoreX: signArbitrary not yet
+  supported'" (`signArbitrary(...): Promise<never>`) — those types are
+  STALE. Probe A called `window.qorex.native.signArbitrary(
+  'qorechain-diana', <native qor1>, <data>)` on a native coin-118
+  account and got a 4,627-byte ML-DSA-87 signature, verified three ways
+  including on-chain pqcVerify = TRUE (tx
+  B181F4AC85307AACD9699C1A3942A4A0961A599A24D03E9E4099D914AC46E51D).
+- The panel now says "Verified live" and a refusal means an outdated
+  QoreX build (update-QoreX message), not a gated step.
+- NATIVE LANE ONLY: a coin-60 (Ethereum) account signs the same call
+  with secp256k1 (64 bytes). The site refuses a coin-60 key at connect
+  time (getKey algo `ethsecp256k1` vs native `secp256k1`, verified live
+  29 Nov 2026) and refuses a 64-byte answer if one ever arrives.
 
 ### 5. Relayer — decision
 - **Separate Render web service** `rekey-record-relayer`
@@ -141,7 +145,9 @@ NOT have `recordWithSignature`. Redeployed the same day:
 - [x] Set Vercel wiring: `/record-relay/*` rewrite in `web/vercel.json`
       to the relayer (no `VITE_RELAYER_URL` needed).
 - [ ] Live `eth_call` `verifyRecord` against the new registry, then a
-      live signed record once probe A passes.
+      live signed record for a team-owned proven account (the only proven
+      account so far is not owned by the test wallet, so no end-to-end
+      record has been run yet).
 - [ ] Publish `@qorechain/rekey-cli` to npm (needs `@qorechain` org
       access), then run the clean-install `npx` test end to end.
 
@@ -186,7 +192,7 @@ Commits (when green, as goat-dev8
 | `rekey` taken on npm (0.9.0, 2014) | LIVE | npm registry read 29 Nov 2026 |
 | `@qorechain/rekey-cli` not published | LIVE | registry 404, 29 Nov 2026 |
 | Signed record verifies on chain | UNIT-TESTED, RUN PENDING | forge tests written, not run |
-| Record via live QoreX signature | PROBE-GATED | probe A NOT RUN |
+| Record via live QoreX signature | VERIFIED (probe A, 29 Nov 2026) | 4,627-byte ML-DSA-87 sig, on-chain pqcVerify TRUE, tx B181F4AC8…; end-to-end record still needs a team-owned proven account |
 | QoreX rotate screen exists | UNCONFIRMED | no probe covers it |
 | Relayer design / key in env only | LIVE | `rekey-record-relayer.onrender.com` — `/health` ok, bad-signature `/record` → 400 from the chain pre-flight (29 Nov 2026); key in Render env only |
 | CLI sends no secret anywhere | CODE (reviewed) | key-file only, no mnemonic input |

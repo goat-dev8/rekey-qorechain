@@ -6,30 +6,48 @@
 // with the account's ML-DSA-87 key; RekeyRegistry.recordWithSignature
 // rebuilds those exact bytes on chain and checks them with pqcVerify.
 //
-// PROBE-GATED (29 Nov 2026): @qorechain/qorex-types@0.1.0 says
-// signArbitrary is "present but refused in current builds: rejects with
-// 'QoreX: signArbitrary not yet supported'". Nothing here claims the
-// record flow works until day-1 probe A passes live. A refusal is a
-// human message, not a crash, and the rest of the site keeps working.
+// VERIFIED LIVE (29 Nov 2026, day-1 probe A): QoreX's native lane DID
+// sign — a 4,627-byte ML-DSA-87 signature from
+// `window.qorex.native.signArbitrary('qorechain-diana', <native qor1>,
+// <data>)`, verified three ways including on-chain pqcVerify = TRUE
+// (tx B181F4AC85307AACD9699C1A3942A4A0961A599A24D03E9E4099D914AC46E51D).
+// The installed @qorechain/qorex-types@0.1.0 still declares signArbitrary
+// as `Promise<never>` ("present but refused in current builds") — those
+// types are STALE; the call goes through a cast (see wallet.ts) and a
+// refusal in a current build is an outdated QoreX, not the norm.
+//
+// NATIVE LANE ONLY: the signature must come from the account's native
+// coin-118 key. QoreX's Ethereum (coin-60) account signs the same call
+// with its secp256k1 key and returns a 64-byte signature — the record
+// contract needs 4,627 bytes, so a 64-byte answer is refused here with
+// guidance to switch accounts (see signatureToHex), and the connect step
+// already refuses a coin-60 key before any signature is attempted (see
+// readNativeQorexAddress in wallet.ts).
 import { ethers } from 'ethers';
 
 /** The record text prefix, and the full text shape. */
 export const RECORD_TEXT_PREFIX = 'rekey:record';
 /** What QoreX prepends before signing (ADR-36, Diana chain id). */
 export const SIGN_ARBITRARY_PREFIX = 'qorechain-msg-v1|qorechain-diana|';
-/** The exact refusal the installed QoreX types document. */
+/** The exact refusal an outdated QoreX build returns. */
 export const SIGN_ARBITRARY_NOT_SUPPORTED =
   'QoreX: signArbitrary not yet supported';
 /** ML-DSA-87 signature length in bytes. */
 export const RECORD_SIG_BYTES_LEN = 4627;
 
 /** The message shown when QoreX refuses signArbitrary in this build. */
-export const PROBE_GATED_MESSAGE =
-  'QoreX in this build cannot sign the record yet — it refuses ' +
-  'signArbitrary ("QoreX: signArbitrary not yet supported"). This step is ' +
-  'PROBE-GATED: it stays off until a live QoreX signature is verified on ' +
-  'chain (day-1 probe A). Nothing else on this page is affected — the ' +
-  'status above is still a live chain read, and the CLI rotation still works.';
+export const SIGN_ARBITRARY_REFUSED_MESSAGE =
+  'QoreX refused signArbitrary in this build ("QoreX: signArbitrary not ' +
+  'yet supported"). Signing is verified live on current QoreX builds — ' +
+  'day-1 probe A (29 Nov 2026) produced a 4,627-byte ML-DSA-87 signature ' +
+  'and the chain verified it with pqcVerify (tx B181F4AC8…). Update QoreX ' +
+  'and try again.';
+/** The message shown when QoreX signed with the secp256k1 key instead. */
+export const SECP_SIGNATURE_MESSAGE =
+  'QoreX signed with the secp256k1 key (64 bytes), not the post-quantum ' +
+  'key. That happens when QoreX is on its Ethereum (coin-60) account — ' +
+  'switch QoreX to your native QoreChain account and try again. A ' +
+  'ML-DSA-87 signature is 4,627 bytes.';
 
 const HEX_ADDRESS = /^0x[0-9a-f]{40}$/;
 const HEX_HASH = /^0x[0-9a-f]{64}$/;
@@ -90,9 +108,18 @@ export function isSignArbitraryNotSupported(error: unknown): boolean {
   return message.includes('signArbitrary not yet supported');
 }
 
+/** True when the error is the 64-byte secp256k1 signature (coin-60 key). */
+export function isWrongKeySignatureError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return message.includes('secp256k1 key (64 bytes)');
+}
+
 /** Human-readable translation of a signArbitrary failure. */
 export function translateSignArbitraryError(error: unknown): string {
-  if (isSignArbitraryNotSupported(error)) return PROBE_GATED_MESSAGE;
+  if (isWrongKeySignatureError(error)) {
+    return error instanceof Error ? error.message : SECP_SIGNATURE_MESSAGE;
+  }
+  if (isSignArbitraryNotSupported(error)) return SIGN_ARBITRARY_REFUSED_MESSAGE;
   const e = (error ?? {}) as { code?: number | string; message?: string };
   const code = typeof e.code === 'string' ? Number(e.code) : e.code;
   if (code === 4001) {
@@ -107,6 +134,12 @@ export function translateSignArbitraryError(error: unknown): string {
  * Normalise whatever QoreX returns for signArbitrary into a 0x hex
  * signature (4627 bytes). Accepts Uint8Array / number[] / 0x hex string;
  * anything else throws — the page never guesses at a signature format.
+ *
+ * A 64-byte answer is not a short ML-DSA-87 signature: it is the
+ * secp256k1 signature of QoreX's Ethereum (coin-60) account, which
+ * cannot produce the post-quantum signature the record needs. It is
+ * refused with guidance to switch to the native account, not silently
+ * submitted to the relayer (the chain would reject it anyway).
  */
 export function signatureToHex(signature: unknown): string {
   let hex: string;
@@ -124,9 +157,13 @@ export function signatureToHex(signature: unknown): string {
       'QoreX returned a signature in a format this page cannot read.',
     );
   }
-  if (ethers.getBytes(hex).length !== RECORD_SIG_BYTES_LEN) {
+  const len = ethers.getBytes(hex).length;
+  if (len === 64) {
+    throw new Error(SECP_SIGNATURE_MESSAGE);
+  }
+  if (len !== RECORD_SIG_BYTES_LEN) {
     throw new Error(
-      `QoreX returned a ${ethers.getBytes(hex).length}-byte signature; a ML-DSA-87 signature is ${RECORD_SIG_BYTES_LEN} bytes.`,
+      `QoreX returned a ${len}-byte signature; a ML-DSA-87 signature is ${RECORD_SIG_BYTES_LEN} bytes.`,
     );
   }
   return hex;

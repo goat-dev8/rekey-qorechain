@@ -84,9 +84,11 @@ secret in the open. So a small server holds the key and broadcasts.
 - Web wiring: `web/vercel.json` has the `/record-relay/*` rewrite to
   the relayer, so the page's `RecordPanel` submits same-origin with no
   `VITE_RELAYER_URL` needed.
-- Not yet proven: a full successful record — that needs a real QoreX
-  `signArbitrary` signature (day-1 probe A, NOT RUN; needs the user's
-  Chrome with QoreX). Until then the record step stays PROBE-GATED and
+- Not yet proven: a full successful record — that needs a team-owned
+  proven account (the only proven account so far is not owned by the
+  test wallet). The signature itself is verified live: day-1 probe A
+  (29 Nov 2026) produced a 4,627-byte ML-DSA-87 signature and the chain
+  verified it with pqcVerify (tx B181F4AC8…). Until a full record lands,
   the relayer's 400-on-bad-signature is the live proof that the path
   is wired to the right contract.
 6. Verify:

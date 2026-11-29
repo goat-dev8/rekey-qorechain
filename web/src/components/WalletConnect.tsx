@@ -381,7 +381,7 @@ export function WalletConnect({ onConnected, onDisconnected, recordMode = false,
             )}
             <button
               type="button"
-              className="rk-btn"
+              className={recordMode ? 'rk-btn rk-btn--primary' : 'rk-btn'}
               data-testid="connect-qorex-native-button"
               onClick={connectNative}
               disabled={busy}

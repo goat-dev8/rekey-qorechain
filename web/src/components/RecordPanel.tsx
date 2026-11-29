@@ -171,11 +171,6 @@ export function RecordPanel({
             value: <code className="rk-mono">{recordText}</code>,
             valueTestid: 'record-text',
           },
-          {
-            label: 'New key hash',
-            value: <code className="rk-mono">{pubkeyHash}</code>,
-            valueTestid: 'record-key-hash',
-          },
         ]}
       />
 
@@ -223,7 +218,7 @@ export function RecordPanel({
       {phase !== 'done' && (
         <button
           type="button"
-          className="rk-btn rk-btn--primary"
+          className={native ? 'rk-btn rk-btn--primary' : 'rk-btn'}
           data-testid="record-button"
           onClick={handleRecord}
           disabled={busy || !native}

@@ -13,7 +13,7 @@ import {
 } from '../config';
 import { readBlockNumber, readUpgradeCount } from '../lib/chain';
 import { fetchProxyHealth } from '../lib/proxyHealth';
-import { Count, Rise, SvgCheck, Tag, type TagKind } from '../components/bits';
+import { Count, Rise, Tag, type TagKind } from '../components/bits';
 import { ExpandingCta, Footer } from '../components/Closing';
 import { DarkStage } from '../components/DarkStage';
 import { HeroDiagram } from '../components/HeroDiagram';
@@ -214,8 +214,8 @@ export function LandingPage() {
                   'Rotate — MsgRotatePQCKey, dual-signed: the old key signs and the new key signs; the transaction itself is hybrid-signed by the old key.',
                   'Re-check — possessionProven reads true, the gate accepts, the registry counter goes up by one.',
                   'Retire the old key — it no longer opens anything. Rotation closes any EVM window and deletes 7702 consent.',
-                ].map((t) => (
-                  <li key={t}><SvgCheck on /> <span>{t}</span></li>
+                ].map((t, i) => (
+                  <li key={t}><span className="rk-verify__n" aria-hidden>{i + 1}</span> <span>{t}</span></li>
                 ))}
               </ul>
             </div>

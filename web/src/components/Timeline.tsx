@@ -133,9 +133,9 @@ function BrittleCell({ v, i, scatter }: { v: number; i: number; scatter: MotionV
   const restY = cy * STEP;
   const ang = Math.atan2(cy, cx);
   const dist = Math.hypot(cx, cy);
-  const x = useTransform(scatter, (s) => restX + Math.cos(ang) * s * dist * 9);
-  const y = useTransform(scatter, (s) => restY + Math.sin(ang) * s * dist * 9 + s * 26);
-  const opacity = useTransform(scatter, (s) => 1 - s * 0.85);
+  const x = useTransform(scatter, (s) => restX + Math.cos(ang) * s * dist * 6);
+  const y = useTransform(scatter, (s) => restY + Math.sin(ang) * s * dist * 6 + s * 16);
+  const opacity = useTransform(scatter, (s) => 1 - s * 0.6);
   const rotate = useTransform(scatter, (s) => s * (i % 2 === 0 ? 140 : -140));
   const alpha = (0.25 + (v / 255) * 0.6).toFixed(2);
   return (
@@ -146,18 +146,20 @@ function BrittleCell({ v, i, scatter }: { v: number; i: number; scatter: MotionV
   );
 }
 
-/** The rotation, as one glyph: the old key (grey, dashed — never proven)
+/** The rotation, as one glyph: the old key (grey, solid — never proven)
  *  turns into the new key (brass, solid — proven) along a circular arrow.
- *  Both keys are drawn from the rotation's real key hashes. */
+ *  Both keys are drawn from the rotation's real key hashes. The old key
+ *  used to be dashed; at this size the dashes read as a broken glitch,
+ *  so it is solid grey now — the colour, not the stroke, marks it old. */
 function RotationGlyph() {
   return (
     <svg viewBox="0 0 560 150" className="rk-glyph" role="img"
       aria-label="Rotation glyph: the old key, possessionProven false, turns into the new key, possessionProven true, by rotation 322794CE">
       <g transform="translate(90 55)">
-        <circle r="22" fill="none" stroke="#4A463D" strokeWidth="2" strokeDasharray="5 4" />
-        <line x1="0" y1="22" x2="0" y2="58" stroke="#4A463D" strokeWidth="2" strokeDasharray="5 4" />
-        <line x1="0" y1="34" x2="14" y2="34" stroke="#4A463D" strokeWidth="2" strokeDasharray="5 4" />
-        <line x1="0" y1="46" x2="10" y2="46" stroke="#4A463D" strokeWidth="2" strokeDasharray="5 4" />
+        <circle r="22" fill="none" stroke="#4A463D" strokeWidth="3" />
+        <line x1="0" y1="22" x2="0" y2="58" stroke="#4A463D" strokeWidth="3" />
+        <line x1="0" y1="34" x2="14" y2="34" stroke="#4A463D" strokeWidth="3" />
+        <line x1="0" y1="46" x2="10" y2="46" stroke="#4A463D" strokeWidth="3" />
       </g>
       <text x="90" y="132" textAnchor="middle" fontSize="12" fontFamily="monospace" fill="#4A463D">old key · false</text>
       <path d="M170 55 C 220 26, 340 26, 390 55" fill="none" stroke="#B7791F" strokeWidth="2.5" />

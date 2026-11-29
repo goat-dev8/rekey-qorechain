@@ -26,7 +26,7 @@ export function KeyTurn({ bytes = KEY_BYTES }: { bytes?: Uint8Array }) {
     transition: { duration: 0.6, delay: still ? 0 : delay },
   });
   return (
-    <svg viewBox="0 0 520 520" className="rk-keyturn" role="img"
+    <svg viewBox="0 100 520 372" className="rk-keyturn" role="img"
       aria-label="The ML-DSA-87 key from rotation 322794CE: drawn, turned once, locked proven"
       data-testid="keyturn">
       <defs>

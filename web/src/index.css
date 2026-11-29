@@ -85,6 +85,8 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-btn:hover::before { transform: translateY(0); }
 .rk-btn:hover { color: #fff; }
 .rk-btn--primary { background: var(--rk-ink); color: var(--rk-ground); }
+.rk-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.rk-btn:disabled::before { display: none; }
 .rk-btn--primary::before { background: var(--rk-brass-deep); }
 .rk-btn--light { border-color: var(--rk-ground); color: var(--rk-ground); }
 .rk-btn--light::before { background: var(--rk-brass); }
@@ -196,7 +198,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-shatter__panel.is-brittle { background: var(--rk-dark); color: var(--rk-ground); }
 .rk-shatter__head { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
 .rk-shatter__head h4 { margin: 0; font-size: 19px; }
-.rk-shatter__field { position: relative; height: 220px; margin: 18px 0; overflow: hidden; }
+.rk-shatter__field { position: relative; height: 170px; margin: 18px 0; overflow: hidden; }
 .rk-shatter__cell { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4px 0 0 -4px; }
 .rk-shatter__facts { display: grid; gap: 6px; margin: 0 0 12px; font-size: 14px; }
 .rk-shatter__facts div { display: flex; gap: 10px; }
@@ -210,9 +212,9 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 /* Dark stage (after the timeline): full-bleed dark, the key bytes as a
    living field. The KeyTurn draws and turns once; the ByteField reveals
    row by row with scroll. */
-.rk-darkstage { background: var(--rk-dark); color: var(--rk-ground); padding: 90px 0; margin-top: 72px; }
+.rk-darkstage { background: var(--rk-dark); color: var(--rk-ground); padding: 56px 0; margin-top: 72px; }
 .rk-darkstage .rk-lead { color: rgba(245, 241, 230, 0.75); }
-.rk-darkstage__key { max-width: 440px; margin: 36px auto 0; }
+.rk-darkstage__key { max-width: 360px; margin: 20px auto 0; }
 .rk-darkstage__field { max-width: 840px; margin: 28px auto 0; }
 .rk-darkstage__facts { font-size: 14px; color: rgba(245, 241, 230, 0.75); margin: 24px 0 0; text-align: center; overflow-wrap: anywhere; }
 .rk-darkstage__facts a { color: var(--rk-brass-soft); }
@@ -240,7 +242,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-wall__block p:not(.rk-wall__k):not(.rk-wall__big):not(.rk-wall__hash):not(.rk-wall__sub):not(.rk-wall__note) { margin: 0 0 10px; }
 .rk-wall__block a { color: var(--rk-brass-deep); font-weight: 600; }
 .rk-wall__block.is-dark a { color: var(--rk-brass-soft); }
-.rk-wall__pre { font-family: var(--rk-mono); font-size: 12.5px; line-height: 1.65; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+.rk-wall__pre { font-family: var(--rk-mono); font-size: 12.5px; line-height: 1.65; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rk-wall__note { font-size: 13px; color: rgba(245, 241, 230, 0.7); margin: 14px 0 0; }
 
 /* Verify */
@@ -248,6 +250,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-verify__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
 .rk-verify__list { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 18px; }
 .rk-verify__list li { display: flex; gap: 14px; align-items: flex-start; font-size: 17px; }
+.rk-verify__n { width: 40px; height: 40px; flex: none; border: 1.5px solid var(--rk-brass); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--rk-mono); font-size: 15px; font-weight: 700; color: var(--rk-brass-deep); }
 .rk-check { width: 40px; height: 40px; flex: none; }
 .rk-check__track { fill: none; stroke: var(--rk-line); stroke-width: 2; }
 .rk-check__ring { fill: none; stroke: var(--rk-brass); stroke-width: 2; }
@@ -324,7 +327,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 /* Final CTA + footer */
 .rk-final { padding: 40px 0 40px; }
 .rk-final__card { position: relative; background: var(--rk-dark); color: var(--rk-ground); overflow: hidden; border-radius: var(--rk-card-radius); }
-.rk-final__in { position: relative; padding: clamp(48px, 8vw, 96px) var(--rk-gut); text-align: center; }
+.rk-final__in { position: relative; padding: clamp(32px, 5vw, 56px) var(--rk-gut); text-align: center; }
 .rk-final__h { color: var(--rk-ground); text-align: center; }
 .rk-final__p { color: rgba(245, 241, 230, 0.75); max-width: 52ch; margin: 0 auto 28px; font-size: 18px; }
 /* Final proof line: the last evidence before the footer — it replaces the

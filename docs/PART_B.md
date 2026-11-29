@@ -91,10 +91,16 @@ auto-reconnect + live `pqcKeyStatus`) — not rewritten.
   B181F4AC85307AACD9699C1A3942A4A0961A599A24D03E9E4099D914AC46E51D).
 - The panel now says "Verified live" and a refusal means an outdated
   QoreX build (update-QoreX message), not a gated step.
-- NATIVE LANE ONLY: a coin-60 (Ethereum) account signs the same call
-  with secp256k1 (64 bytes). The site refuses a coin-60 key at connect
-  time (getKey algo `ethsecp256k1` vs native `secp256k1`, verified live
-  29 Nov 2026) and refuses a 64-byte answer if one ever arrives.
+- Return shape (verified live 29 Nov 2026, native AND coin-60 signers):
+  signArbitrary returns the hybrid object `{ signatureType:
+  'ml-dsa-87-hybrid', classical, pq, pub_key, signature }`. The record
+  takes `pq.signature` (base64, 4,627 bytes) — never the top-level
+  `signature` field, which is the 64-byte classical signature (that is
+  the trap a neighbouring flow hit). A coin-60 account's `pq.signature`
+  passes on-chain pqcVerify = TRUE once its ML-DSA-87 key is registered
+  (tampered message = FALSE), so no account is refused for being
+  coin-60; a 64-byte-only answer (signing key with no registered
+  ML-DSA-87 key) is refused with guidance instead of being submitted.
 
 ### 5. Relayer — decision
 - **Separate Render web service** `rekey-record-relayer`

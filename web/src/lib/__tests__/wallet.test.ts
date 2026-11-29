@@ -227,16 +227,20 @@ describe('native lane (getQorexNative)', () => {
     };
     await expect(readNativeQorexAddress(native as never)).rejects.toThrow(/cannot read/);
   });
-  it('refuses a coin-60 (Ethereum) account at connect time, before any signing', async () => {
+  it('accepts a coin-60 (Ethereum) account at connect — it can sign ML-DSA-87 too', async () => {
     // Verified live 29 Nov 2026: with the coin-60 account active,
-    // getKey returns algo 'ethsecp256k1' and bech32 qor1h8zf7… — its
-    // signArbitrary answer would be a 64-byte secp signature.
+    // getKey returns algo 'ethsecp256k1' — and that account's
+    // signArbitrary pq.signature (4,627 bytes) passes on-chain
+    // pqcVerify once its key is registered. No account is refused at
+    // connect time for being coin-60; the signature is what counts,
+    // and the contract is the authority on it.
     const native = {
       enable: vi.fn(async () => {}),
       getKey: vi.fn(async () => ({ bech32Address: 'qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz', algo: 'ethsecp256k1' })),
     };
-    await expect(readNativeQorexAddress(native as never)).rejects.toThrow(/coin-60/);
-    await expect(readNativeQorexAddress(native as never)).rejects.toThrow(/native QoreChain account/);
+    const result = await readNativeQorexAddress(native as never);
+    expect(result.hexAddress).toBe('0xb9c49f02fbcfad4390a255f5647410e2e38d0d48');
+    expect(result.algo).toBe('ethsecp256k1');
   });
   it('accepts a key that reports no algo (older builds / test fakes)', async () => {
     const native = {

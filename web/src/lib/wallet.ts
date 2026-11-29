@@ -281,10 +281,13 @@ export interface NativeQorexAddress {
 
 /**
  * Key algo of a native QoreX account (coin 118), per the installed
- * types: always 'secp256k1'. Verified live 29 Nov 2026: the active
- * account's algo is what tells the native lane apart from an Ethereum
- * (coin-60) account, whose algo is 'ethsecp256k1' — getKey returns
- * whichever account is active in QoreX, so the algo is the discriminator.
+ * types: always 'secp256k1'. An Ethereum (coin-60) account reports
+ * 'ethsecp256k1' — verified live 29 Nov 2026. The algo is returned for
+ * diagnostics only: a coin-60 account is NOT refused here, because it
+ * can produce a valid ML-DSA-87 signature once its key is registered
+ * (verified live the same day: its 4,627-byte pq.signature passed
+ * on-chain pqcVerify). The requirement is the signature, and the
+ * contract is the authority on it — see signatureToHex in lib/record.ts.
  */
 export const NATIVE_KEY_ALGO = 'secp256k1';
 
@@ -292,14 +295,6 @@ export const NATIVE_KEY_ALGO = 'secp256k1';
  * Connect the native lane (read-only): enable Diana, read the active key.
  * Returns both address forms. Throws a user-rejection error (4001) when the
  * user closes the prompt — translate it with `translateWalletError`.
- *
- * Refuses an Ethereum (coin-60) account at connect time, before any
- * signature is attempted: a coin-60 key can only sign with secp256k1, so
- * its signArbitrary answer would be a 64-byte signature the record
- * contract cannot use (see signatureToHex in lib/record.ts). The check
- * only refuses a KNOWN-DIFFERENT algo — a build that reports no algo at
- * all is still accepted, and the 64-byte backstop catches it if it signs
- * with the wrong key.
  */
 export async function readNativeQorexAddress(
   native: Pick<QorexNativeProvider, 'enable' | 'getKey'>,
@@ -307,15 +302,6 @@ export async function readNativeQorexAddress(
   await native.enable(QORECHAIN_TESTNET_CHAIN_ID);
   const key = await native.getKey(QORECHAIN_TESTNET_CHAIN_ID);
   const algo = (key as { algo?: unknown }).algo;
-  if (typeof algo === 'string' && algo !== NATIVE_KEY_ALGO) {
-    throw new Error(
-      `QoreX is on its Ethereum (coin-60) account (key algo ${algo}), which ` +
-        'can only sign with secp256k1. Switch QoreX to your native QoreChain ' +
-        'account — the one that owns this address — then connect again. The ' +
-        'record needs a ML-DSA-87 signature (4,627 bytes), which only the ' +
-        'native account can produce.',
-    );
-  }
   const hexAddress = toHexAddress(key.bech32Address);
   if (!hexAddress) throw new Error(`QoreX returned an address this page cannot read: ${key.bech32Address}`);
   return { bech32Address: key.bech32Address, hexAddress, algo: typeof algo === 'string' ? algo : undefined };
@@ -347,12 +333,14 @@ export async function readConnectedAccounts(provider: Eip1193Provider): Promise<
  * (lib/record.ts): refusal is a human message, never a crash.
  *
  * NATIVE LANE ONLY: `native` must be `window.qorex.native` and `signer`
- * the native bech32 address from getKey — never the coin-60 EVM
- * account. QoreX signs with the key of the signer address passed: a
- * coin-60 signer returns a 64-byte secp256k1 signature, which
- * signatureToHex refuses. The connect step already refuses a coin-60
- * key (readNativeQorexAddress), so a 64-byte answer here means the
- * account changed after connecting.
+ * the bech32 address from getKey. QoreX signs with the key of the signer
+ * address passed and returns the hybrid object
+ * `{ signatureType: 'ml-dsa-87-hybrid', classical, pq, pub_key,
+ * signature }` — the caller takes `pq.signature` (base64, 4,627 bytes)
+ * via signatureToHex, never the top-level `signature` field, which is
+ * the 64-byte classical signature. A coin-60 signer returns the same
+ * hybrid shape, and its `pq.signature` verifies on chain once the
+ * account's ML-DSA-87 key is registered (verified live 29 Nov 2026).
  */
 export async function requestSignArbitrary(
   native: Pick<QorexNativeProvider, 'signArbitrary'>,

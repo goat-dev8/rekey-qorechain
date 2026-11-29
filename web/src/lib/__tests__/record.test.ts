@@ -6,6 +6,7 @@ import {
   SECP_SIGNATURE_MESSAGE,
   SIGN_ARBITRARY_REFUSED_MESSAGE,
   buildRecordText,
+  decodeBase64ToBytes,
   isSignArbitraryNotSupported,
   isWrongKeySignatureError,
   parseRecordText,
@@ -81,16 +82,63 @@ describe('signArbitrary refusal (outdated QoreX build)', () => {
 });
 
 describe('coin-60 (secp256k1) signature instead of ML-DSA-87', () => {
-  it('a 64-byte signature is refused with switch-to-native guidance', () => {
+  it('a 64-byte signature is refused with no-registered-key guidance', () => {
     expect(() => signatureToHex(new Uint8Array(64))).toThrow(SECP_SIGNATURE_MESSAGE);
-    expect(() => signatureToHex(new Uint8Array(64))).toThrow(/coin-60/);
-    expect(() => signatureToHex(new Uint8Array(64))).toThrow(/4,627 bytes/);
+    expect(() => signatureToHex(new Uint8Array(64))).toThrow(/no post-quantum signature/);
+    expect(() => signatureToHex(new Uint8Array(64))).toThrow(/4,627-byte/);
   });
   it('the 64-byte error passes through translation verbatim', () => {
     const err = new Error(SECP_SIGNATURE_MESSAGE);
     expect(isWrongKeySignatureError(err)).toBe(true);
     expect(translateSignArbitraryError(err)).toBe(SECP_SIGNATURE_MESSAGE);
     expect(isWrongKeySignatureError(new Error('boom'))).toBe(false);
+  });
+});
+
+describe('base64 decoding (hand-rolled, realm-safe)', () => {
+  it('round-trips bytes including padding', () => {
+    expect(decodeBase64ToBytes('aGVsbG8=')).toEqual(
+      new Uint8Array([104, 101, 108, 108, 111]),
+    );
+    expect(decodeBase64ToBytes('')).toEqual(new Uint8Array([]));
+    const bytes = new Uint8Array(4627).fill(0xab);
+    expect(decodeBase64ToBytes(ethers.encodeBase64(bytes))).toEqual(bytes);
+  });
+  it('rejects malformed base64 instead of guessing', () => {
+    expect(() => decodeBase64ToBytes('!!!not-base64!!!')).toThrow(/not valid base64/);
+    expect(() => decodeBase64ToBytes('abc')).toThrow(/not valid base64/);
+  });
+});
+
+describe('hybrid signArbitrary object (current QoreX builds)', () => {
+  // The exact shape QoreX returns live (native and coin-60 signers):
+  // pq.signature is the 4,627-byte ML-DSA-87 signature (base64); the
+  // top-level signature field is the 64-byte classical one.
+  const pqB64 = ethers.encodeBase64(new Uint8Array(RECORD_SIG_BYTES_LEN).fill(0xab));
+  const classicalB64 = ethers.encodeBase64(new Uint8Array(64).fill(0xcd));
+  const hybrid = {
+    signatureType: 'ml-dsa-87-hybrid',
+    classical: { keyType: 'secp256k1', publicKey: 'A+5OY0zE7YPYjAF7utO6ZbvPgqL8Dri+yb9ssI2qxdgB', signature: classicalB64 },
+    pq: { algorithmId: 1, signature: pqB64 },
+    pub_key: { type: 'tendermint/PubKeySecp256k1', value: 'abc' },
+    signature: classicalB64,
+  };
+  it('takes pq.signature, never the top-level 64-byte signature', () => {
+    const hex = signatureToHex(hybrid);
+    expect(ethers.getBytes(hex).length).toBe(RECORD_SIG_BYTES_LEN);
+    expect(hex).toBe(`0x${'ab'.repeat(RECORD_SIG_BYTES_LEN)}`);
+  });
+  it('a hybrid object with no post-quantum part is the 64-byte trap', () => {
+    const classicalOnly = { ...hybrid, pq: undefined };
+    expect(() => signatureToHex(classicalOnly)).toThrow(SECP_SIGNATURE_MESSAGE);
+  });
+  it('a short pq.signature is refused with its real length', () => {
+    const short = { ...hybrid, pq: { algorithmId: 1, signature: ethers.encodeBase64(new Uint8Array(100)) } };
+    expect(() => signatureToHex(short)).toThrow(/100-byte post-quantum signature/);
+  });
+  it('an undecodable pq.signature is refused, not guessed at', () => {
+    const bad = { ...hybrid, pq: { algorithmId: 1, signature: '!!!not-base64!!!' } };
+    expect(() => signatureToHex(bad)).toThrow(/cannot decode/);
   });
 });
 

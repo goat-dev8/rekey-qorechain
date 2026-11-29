@@ -54,12 +54,15 @@ async function checkAddress(page: Page, address: string) {
 
 /**
  * Fake QoreX native provider. `sign` controls signArbitrary: 'ok' returns
- * a 4,627-byte signature, 'refused' throws the documented refusal,
- * 'absent' leaves the method throwing like a build without it.
+ * the hybrid object current builds return live (pq.signature = 4,627
+ * bytes base64; top-level signature = 64-byte classical), 'secp64'
+ * returns a raw 64-byte answer (no registered ML-DSA-87 key), 'refused'
+ * throws the documented refusal, 'absent' leaves the method throwing
+ * like a build without it.
  */
 async function injectFakeQorexNative(
   page: Page,
-  opts: { bech32?: string; algo?: string; sign?: 'ok' | 'refused' | 'absent'; enableThrows?: number },
+  opts: { bech32?: string; algo?: string; sign?: 'ok' | 'refused' | 'absent' | 'secp64'; enableThrows?: number },
 ) {
   const bech32 = opts.bech32 ?? SAMPLE_BECH;
   const algo = opts.algo ?? 'secp256k1';
@@ -82,7 +85,18 @@ async function injectFakeQorexNative(
         },
         signArbitrary: async (_chainId: string, _signer: string, _data: string) => {
           if (sign === 'refused') throw new Error('QoreX: signArbitrary not yet supported');
-          if (sign === 'ok') return Array.from({ length: 4627 }, () => 0xab);
+          if (sign === 'secp64') return Array.from({ length: 64 }, () => 0xcd);
+          if (sign === 'ok') {
+            const toB64 = (n: number, fill: number) =>
+              btoa(Array.from({ length: n }, () => String.fromCharCode(fill)).join(''));
+            return {
+              signatureType: 'ml-dsa-87-hybrid',
+              classical: { keyType: 'secp256k1', publicKey: 'A+5OY0zE7YPYjAF7utO6ZbvPgqL8Dri+yb9ssI2qxdgB', signature: toB64(64, 0xcd) },
+              pq: { algorithmId: 1, signature: toB64(4627, 0xab) },
+              pub_key: { type: 'tendermint/PubKeySecp256k1', value: 'abc' },
+              signature: toB64(64, 0xcd),
+            };
+          }
           throw new Error('QoreX: signArbitrary not yet supported');
         },
       },
@@ -169,20 +183,45 @@ test('record: a signArbitrary refusal is an update-QoreX message, the page keeps
   await expect(page.getByTestId('status-verdict')).toContainText('Proven key');
 });
 
-test('record: a coin-60 (Ethereum) QoreX account is refused at connect', async ({ page }) => {
+test('record: a coin-60 (Ethereum) QoreX account records through its hybrid signature', async ({ page }) => {
   await mockChain(page, true);
-  // The coin-60 account's key reports algo ethsecp256k1 (verified live
-  // 29 Nov 2026): it can only sign with secp256k1, so the connect itself
-  // refuses — no signature is ever attempted.
-  await injectFakeQorexNative(page, { bech32: OTHER_BECH, algo: 'ethsecp256k1', sign: 'ok' });
+  // Verified live 29 Nov 2026: a coin-60 account's pq.signature
+  // (4,627 bytes) passes on-chain pqcVerify once its key is
+  // registered — it is not refused at connect, and the record uses
+  // the post-quantum part, never the 64-byte classical field.
+  await injectFakeQorexNative(page, { algo: 'ethsecp256k1', sign: 'ok' });
+  await page.route('**/record-relay/record', async (route) => {
+    const body = route.request().postDataJSON() as { data?: string; signature?: string };
+    expect(body.data).toMatch(/^rekey:record\|0x4fd1/);
+    expect(body.signature).toMatch(/^0x(ab)+$/);
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ txHash: RECORD_TX_HASH }) });
+  });
   await page.goto('/app');
   await checkAddress(page, SAMPLE_BECH);
 
   const panel = page.getByTestId('record-panel');
   await panel.getByTestId('connect-qorex-native-button').click();
-  await expect(panel.getByTestId('wallet-error')).toContainText('coin-60');
-  await expect(panel.getByTestId('wallet-connected')).toHaveCount(0);
-  await expect(panel.getByTestId('record-button')).toBeDisabled();
+  await expect(panel.getByTestId('wallet-connected')).toBeVisible();
+
+  await panel.getByTestId('record-button').click();
+  await expect(panel.getByTestId('record-success')).toContainText('Recorded on chain');
+});
+
+test('record: a secp-only (64-byte) answer is refused with no-registered-key guidance', async ({ page }) => {
+  await mockChain(page, true);
+  await injectFakeQorexNative(page, { sign: 'secp64' });
+  await page.goto('/app');
+  await checkAddress(page, SAMPLE_BECH);
+
+  const panel = page.getByTestId('record-panel');
+  await panel.getByTestId('connect-qorex-native-button').click();
+  await expect(panel.getByTestId('wallet-connected')).toBeVisible();
+
+  await panel.getByTestId('record-button').click();
+  await expect(panel.getByTestId('record-error')).toContainText('no post-quantum signature');
+  await expect(panel.getByTestId('record-error')).toContainText('4,627 bytes');
+  // The refusal changes nothing else: the live status is still there.
+  await expect(page.getByTestId('status-proven')).toHaveText('true');
 });
 
 test('visitor: an EIP-55 checksummed address is accepted and normalised', async ({ page }) => {

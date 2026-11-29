@@ -16,14 +16,54 @@
 // types are STALE; the call goes through a cast (see wallet.ts) and a
 // refusal in a current build is an outdated QoreX, not the norm.
 //
-// NATIVE LANE ONLY: the signature must come from the account's native
-// coin-118 key. QoreX's Ethereum (coin-60) account signs the same call
-// with its secp256k1 key and returns a 64-byte signature — the record
-// contract needs 4,627 bytes, so a 64-byte answer is refused here with
-// guidance to switch accounts (see signatureToHex), and the connect step
-// already refuses a coin-60 key before any signature is attempted (see
-// readNativeQorexAddress in wallet.ts).
+// What signArbitrary RETURNS (verified live, same day, native AND
+// coin-60 signers): the hybrid object
+//   { signatureType: 'ml-dsa-87-hybrid',
+//     classical: { keyType, publicKey, signature },  // 64-byte secp
+//     pq: { algorithmId: 1, signature },             // 4627-byte ML-DSA-87, base64
+//     pub_key, signature }
+// The record needs the POST-QUANTUM part ONLY: `pq.signature` (base64).
+// The top-level `signature` field is the 64-byte CLASSICAL signature —
+// taking it is the trap that returns "64 bytes" instead of 4627 (that
+// is what a neighbouring flow hit). signatureToHex below takes
+// `pq.signature` and never the top-level field.
+//
+// A coin-60 (Ethereum) account CAN produce the ML-DSA-87 signature:
+// verified live 29 Nov 2026, its `pq.signature` (4,627 bytes) passed
+// on-chain pqcVerify = TRUE against its registered key (tampered
+// message = FALSE). Its key must be registered first — registration
+// happens on the account's first send. So no account is refused at
+// connect time for being coin-60; the requirement is the signature
+// itself, and the contract is the final authority on it.
 import { ethers } from 'ethers';
+
+const B64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/**
+ * Decode standard base64 to bytes. Implemented by hand (no atob /
+ * Buffer / ethers.decodeBase64): the page runs in a browser, the tests
+ * run under jsdom, and ethers' decoder trips over the realm boundary
+ * there — this one works in both.
+ */
+export function decodeBase64ToBytes(b64: string): Uint8Array {
+  const clean = b64.replace(/\s/g, '');
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean) || clean.length % 4 !== 0) {
+    throw new Error('not valid base64');
+  }
+  const bytes: number[] = [];
+  for (let i = 0; i < clean.length; i += 4) {
+    const v0 = B64_ALPHABET.indexOf(clean[i]);
+    const v1 = B64_ALPHABET.indexOf(clean[i + 1]);
+    const v2 = clean[i + 2] === '=' ? 0 : B64_ALPHABET.indexOf(clean[i + 2]);
+    const v3 = clean[i + 3] === '=' ? 0 : B64_ALPHABET.indexOf(clean[i + 3]);
+    if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) throw new Error('not valid base64');
+    const n = (v0 << 18) | (v1 << 12) | (v2 << 6) | v3;
+    bytes.push((n >> 16) & 0xff);
+    if (clean[i + 2] !== '=') bytes.push((n >> 8) & 0xff);
+    if (clean[i + 3] !== '=') bytes.push(n & 0xff);
+  }
+  return new Uint8Array(bytes);
+}
 
 /** The record text prefix, and the full text shape. */
 export const RECORD_TEXT_PREFIX = 'rekey:record';
@@ -42,12 +82,12 @@ export const SIGN_ARBITRARY_REFUSED_MESSAGE =
   'day-1 probe A (29 Nov 2026) produced a 4,627-byte ML-DSA-87 signature ' +
   'and the chain verified it with pqcVerify (tx B181F4AC8…). Update QoreX ' +
   'and try again.';
-/** The message shown when QoreX signed with the secp256k1 key instead. */
+/** The message shown when QoreX returns only a secp256k1 signature. */
 export const SECP_SIGNATURE_MESSAGE =
-  'QoreX signed with the secp256k1 key (64 bytes), not the post-quantum ' +
-  'key. That happens when QoreX is on its Ethereum (coin-60) account — ' +
-  'switch QoreX to your native QoreChain account and try again. A ' +
-  'ML-DSA-87 signature is 4,627 bytes.';
+  'QoreX returned only a secp256k1 signature (64 bytes) — no post-quantum ' +
+  'signature came back. That happens when the signing key has no registered ' +
+  'ML-DSA-87 key yet (a key registers on its first send). The record needs ' +
+  'a 4,627-byte ML-DSA-87 signature, so nothing was submitted.';
 
 const HEX_ADDRESS = /^0x[0-9a-f]{40}$/;
 const HEX_HASH = /^0x[0-9a-f]{64}$/;
@@ -108,10 +148,10 @@ export function isSignArbitraryNotSupported(error: unknown): boolean {
   return message.includes('signArbitrary not yet supported');
 }
 
-/** True when the error is the 64-byte secp256k1 signature (coin-60 key). */
+/** True when the error is a secp256k1-only signature (no ML-DSA-87 key). */
 export function isWrongKeySignatureError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '');
-  return message.includes('secp256k1 key (64 bytes)');
+  return message.includes('only a secp256k1 signature (64 bytes)');
 }
 
 /** Human-readable translation of a signArbitrary failure. */
@@ -131,18 +171,64 @@ export function translateSignArbitraryError(error: unknown): string {
 }
 
 /**
+ * The hybrid object current QoreX builds return from signArbitrary
+ * (verified live 29 Nov 2026, native and coin-60 signers alike).
+ * `pq.signature` is the 4,627-byte ML-DSA-87 signature (base64);
+ * the top-level `signature` is the 64-byte classical one.
+ */
+export interface QorexHybridSignature {
+  signatureType?: string;
+  classical?: { keyType?: string; publicKey?: string; signature?: string };
+  pq?: { algorithmId?: number; signature?: string };
+  signature?: string;
+}
+
+function isHybridSignature(value: unknown): value is QorexHybridSignature {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    ('pq' in value || 'classical' in value || 'signatureType' in value)
+  );
+}
+
+/**
  * Normalise whatever QoreX returns for signArbitrary into a 0x hex
- * signature (4627 bytes). Accepts Uint8Array / number[] / 0x hex string;
- * anything else throws — the page never guesses at a signature format.
+ * signature (4627 bytes). Accepts the current hybrid object (takes
+ * `pq.signature`, base64 — never the top-level `signature` field, which
+ * is the 64-byte classical signature), a raw Uint8Array / number[] of
+ * 4,627 bytes (older builds), or a 0x hex string; anything else throws
+ * — the page never guesses at a signature format.
  *
  * A 64-byte answer is not a short ML-DSA-87 signature: it is the
- * secp256k1 signature of QoreX's Ethereum (coin-60) account, which
- * cannot produce the post-quantum signature the record needs. It is
- * refused with guidance to switch to the native account, not silently
- * submitted to the relayer (the chain would reject it anyway).
+ * secp256k1 signature, returned on its own when QoreX signs with a key
+ * that has no registered ML-DSA-87 key. It is refused with guidance to
+ * switch to the native account, not silently submitted to the relayer
+ * (the chain would reject it anyway).
  */
 export function signatureToHex(signature: unknown): string {
   let hex: string;
+  if (isHybridSignature(signature)) {
+    const pqB64 = signature.pq?.signature;
+    if (typeof pqB64 === 'string' && pqB64.trim().length > 0) {
+      let bytes: Uint8Array;
+      try {
+        bytes = decodeBase64ToBytes(pqB64.trim());
+      } catch {
+        throw new Error(
+          'QoreX returned a post-quantum signature this page cannot decode.',
+        );
+      }
+      if (bytes.length === RECORD_SIG_BYTES_LEN) {
+        return ethers.hexlify(bytes);
+      }
+      throw new Error(
+        `QoreX returned a ${bytes.length}-byte post-quantum signature; a ML-DSA-87 signature is ${RECORD_SIG_BYTES_LEN} bytes.`,
+      );
+    }
+    // No post-quantum part at all — only the classical signature is
+    // present. That is the 64-byte trap, not a usable answer.
+    throw new Error(SECP_SIGNATURE_MESSAGE);
+  }
   if (signature instanceof Uint8Array) {
     hex = ethers.hexlify(signature);
   } else if (

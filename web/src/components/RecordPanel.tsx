@@ -29,12 +29,14 @@ type Phase = 'idle' | 'signing' | 'submitting' | 'done';
  * QoreX account produced a 4,627-byte ML-DSA-87 signature and the chain
  * verified it with pqcVerify (tx B181F4AC8…). A refusal ("signArbitrary
  * not yet supported") means an outdated QoreX build and shows the
- * update message; the rest of the page keeps working. The signer must
- * be the NATIVE account: a coin-60 (Ethereum) account signs with
- * secp256k1 (64 bytes) and is refused at connect time, before any
- * signature is attempted. A wrong wallet's signature simply fails on
- * chain (pqcVerify), so the UI match check below is a courtesy — the
- * contract is the authority.
+ * update message; the rest of the page keeps working. QoreX returns a
+ * hybrid signature and the page uses its 4,627-byte post-quantum part
+ * (`pq.signature`) — never the top-level `signature` field, which is
+ * the 64-byte classical signature. A coin-60 account signs the same
+ * way once its ML-DSA-87 key is registered (verified live the same
+ * day), so no account is refused for being coin-60. A wrong wallet's
+ * signature simply fails on chain (pqcVerify), so the UI match check
+ * below is a courtesy — the contract is the authority.
  */
 export function RecordPanel({
   hexAddress,
@@ -127,11 +129,11 @@ export function RecordPanel({
       <p className="rk-note" data-testid="record-signing-note">
         <strong>Verified live</strong> — QoreX signs this step. Day-1
         probe A (29 Nov 2026) produced a 4,627-byte ML-DSA-87 signature
-        from a QoreX native account and the chain verified it with
-        pqcVerify (tx B181F4AC8…). Signing needs your native QoreChain
-        account — the one that owns this address. An Ethereum (coin-60)
-        account can only sign with secp256k1 and is refused here before
-        any signature is attempted.
+        from a QoreX account and the chain verified it with
+        pqcVerify (tx B181F4AC8…). QoreX returns a hybrid signature and
+        this page uses its 4,627-byte post-quantum part; the record only
+        counts if the chain verifies that signature against this
+        account&rsquo;s proven key.
       </p>
       <dl className="rk-status__grid">
         <div>

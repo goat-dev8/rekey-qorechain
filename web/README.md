@@ -16,7 +16,10 @@ Status, proof and registry for post-quantum key upgrades on QoreChain Diana
   key is proven now AND that it signed. See `../docs/PART_B.md` — the
   step is verified live (day-1 probe A passed 29 Nov 2026: 4,627-byte
   signature, on-chain pqcVerify, tx B181F4AC8…), and it signs through
-  the native lane only — a coin-60 account is refused at connect time.
+  the native lane, taking the hybrid signature's post-quantum part
+  (`pq.signature`) — never the 64-byte classical field. A coin-60
+  account signs the same way once its ML-DSA-87 key is registered
+  (verified live 29 Nov 2026, pqcVerify TRUE).
 - Shows authz grants, open EVM windows and EIP-7702 consent (REST via `/rest/*`).
 - Demo gate: refuses unless the key is a proven ML-DSA-87 key. The gate
   contract address lives in `src/config.ts` (empty until deployed — the UI

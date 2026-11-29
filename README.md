@@ -15,6 +15,7 @@ rotation happened, and records it — by reading chain state, never by
 taking anyone's word for it.
 
 - **Live site:** <https://rekey-app.vercel.app> (landing + `/app` + `/check/:address`)
+- **Featured image (project page):** [`docs/cover.webp`](docs/cover.webp) — 2048×1152, the cover uploaded to build.qorechain.io.
 - **Live deployment evidence (addresses, tx hashes, receipts):** [`docs/EVIDENCE.md`](docs/EVIDENCE.md)
 - **Signed-record design (Part B1):** [`docs/PART_B.md`](docs/PART_B.md)
 - **Audit report (QCAI Stage 1):** [`docs/audit/stage-1-2026-11-29.json`](docs/audit/stage-1-2026-11-29.json)

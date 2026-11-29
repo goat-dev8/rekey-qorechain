@@ -6,11 +6,13 @@ import { readUpgradeCount } from '../lib/chain';
 import { Tag } from '../components/bits';
 import { Nav } from '../components/Nav';
 import { StatusCheck, UpgradePanel } from '../components/StatusCheck';
+import { WalletConnect } from '../components/WalletConnect';
 import { Footer } from '../components/Closing';
 
 export function AppPage() {
   const { address } = useParams();
   const [dismissed, setDismissed] = useState(false);
+  const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
   const countQ = useQuery({ queryKey: ['upgradeCount'], queryFn: readUpgradeCount, staleTime: 30_000, retry: 1 });
   const count = countQ.data ?? null;
 
@@ -30,7 +32,7 @@ export function AppPage() {
             <div className="rk-starthere" data-testid="start-here">
               <p><strong>Start here — 3 steps</strong></p>
               <ol>
-                <li>1. Paste an address below (or open a /check/ link).</li>
+                <li>1. Connect your wallet, or paste an address below (or open a /check/ link).</li>
                 <li>2. Read the four values. False means the account is refused by PoP-gated apps.</li>
                 <li>3. Upgrade in QoreX or the CLI — this page never asks for a secret.</li>
               </ol>
@@ -38,7 +40,9 @@ export function AppPage() {
             </div>
           )}
 
-          <StatusCheck initialAddress={address ?? ''} />
+          <WalletConnect onConnected={setConnectedAddress} onDisconnected={() => setConnectedAddress(null)} />
+
+          <StatusCheck initialAddress={address ?? ''} connectedAddress={connectedAddress ?? ''} />
 
           <section className="rk-app__counter" aria-label="Registry counter">
             <h2>Accounts upgraded</h2>

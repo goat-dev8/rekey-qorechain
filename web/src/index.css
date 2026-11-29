@@ -240,6 +240,17 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-receipt pre { font-family: var(--rk-mono); font-size: 13px; line-height: 1.7; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rk-receipt__foot { font-size: 13px; color: var(--rk-ink-soft); margin: 14px 0 0; }
 
+/* Wallet connect — read-only: shows the connected address, wallet name and
+   chain; the site never manages keys. */
+.rk-wallet { margin-top: 24px; }
+.rk-wallet__note { font-size: 14px; color: var(--rk-ink-soft); max-width: 60ch; }
+.rk-wallet__error { color: var(--rk-bad); font-weight: 600; }
+.rk-wallet__help { background: var(--rk-surface); border: 1px solid var(--rk-line); border-radius: 12px; padding: 16px 18px; line-height: 1.6; }
+.rk-wallet__connected { background: var(--rk-surface); border: 1px solid var(--rk-line); border-radius: 16px; padding: 20px 24px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.rk-wallet__grid { display: flex; gap: 28px; flex-wrap: wrap; margin: 0; }
+.rk-wallet__grid dt { font-family: var(--rk-mono); font-size: 12px; color: var(--rk-ink-soft); }
+.rk-wallet__grid dd { margin: 4px 0 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+
 /* Status check — NOTE: the container class must NOT be .rk-check: that name
    is the 40x40 SvgCheck icon above, and sharing it crushed this whole
    form (label, input, button, status result) into a 40px box that spilled

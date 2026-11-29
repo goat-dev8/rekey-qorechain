@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { EXPLORER_TX, GATE_REJECT_REASON, KEY_BYTES_LEN, ROTATION_GAS_USED, ROTATION_HEIGHT, ROTATION_TX, SAMPLE_BECH32 } from '../config';
 import { addressSchema, hexToBech32, toHexAddress } from '../lib/address';
 import { readAccountExtras, readBlockNumber, readKeyStatus, readPopGate } from '../lib/chain';
@@ -17,9 +17,19 @@ const SNAP = snapshot as unknown as {
  * through /rest/*, and the PopGate demo. No key input anywhere in this
  * component — only an address.
  */
-export function StatusCheck({ initialAddress = '', compact = false }: { initialAddress?: string; compact?: boolean }) {
+export function StatusCheck({ initialAddress = '', compact = false, connectedAddress = '' }: { initialAddress?: string; compact?: boolean; connectedAddress?: string }) {
   const [input, setInput] = useState(initialAddress);
   const [submitted, setSubmitted] = useState(initialAddress);
+  // A connected wallet address checks itself: connecting is "Check my
+  // address" — the live pqcKeyStatus read below runs for that address.
+  useEffect(() => {
+    if (connectedAddress && connectedAddress !== submitted) {
+      setInput(connectedAddress);
+      setSubmitted(connectedAddress);
+    }
+    // Only re-run when the connected address itself changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connectedAddress]);
   const parsed = addressSchema.safeParse(submitted.trim());
   const valid = parsed.success;
   const hex = valid ? toHexAddress(submitted.trim()) : null;

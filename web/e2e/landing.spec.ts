@@ -75,6 +75,15 @@ test.describe('landing', () => {
     await expect(page.getByTestId('hero-diagram')).toContainText('possessionProven: true');
     await expect(page.getByTestId('hero-diagram')).toContainText('322794CE');
     await expect(page.getByTestId('hero-diagram')).toContainText('PROVEN');
+    // Strip: the real numbers count up on scroll (Count starts at 0 and
+    // only runs once 60% in view, so scroll it into view first).
+    await page.getByTestId('strip-legacy').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('strip-legacy')).toContainText('17');
+    await expect(page.getByTestId('strip-legacy')).toContainText('190');
+    await expect(page.getByTestId('strip-bytes')).toContainText('2,592');
+    await expect(page.getByTestId('strip-sig')).toContainText('4,627');
+    await page.getByTestId('strip-counter').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('strip-counter')).toContainText('1');
     // Timeline: three scenes, each a different composition.
     await expect(page.getByRole('heading', { name: 'The rotation, in three scenes.' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'The old key shatters.' })).toBeVisible();

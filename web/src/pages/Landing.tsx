@@ -15,6 +15,7 @@ import { Count, Rise, SvgCheck, Tag, type TagKind } from '../components/bits';
 import { ExpandingCta, Footer } from '../components/Closing';
 import { HeroDiagram } from '../components/HeroDiagram';
 import { Nav } from '../components/Nav';
+import { Strip } from '../components/Strip';
 import { Timeline } from '../components/Timeline';
 
 const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
@@ -79,10 +80,13 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 2 — The timeline. */}
+        {/* 2 — The numbers strip: one narrow horizontal row, not cards. */}
+        <Strip />
+
+        {/* 3 — The timeline. */}
         <Timeline />
 
-        {/* 3 — Proof wall: an irregular wall of records, no duplicates. */}
+        {/* 4 — Proof wall: an irregular wall of records, no duplicates. */}
         <section className="rk-proof" id="proof">
           <div className="rk-wrap">
             <Rise as="h2" className="rk-h2" text="Every claim has a record." />

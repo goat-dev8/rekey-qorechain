@@ -108,6 +108,14 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-opening__live { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--rk-ink-soft); margin: 28px 0 0; }
 .rk-opening__hint { font-family: var(--rk-mono); font-size: 13px; color: var(--rk-ink-soft); margin: 40px 0 0; }
 
+/* Strip — one narrow horizontal row of real numbers, not cards. */
+.rk-strip { border-block: 1px solid var(--rk-line); padding: 40px 0 32px; background: var(--rk-surface); }
+.rk-strip__row { display: flex; flex-wrap: wrap; }
+.rk-strip__item { flex: 1 1 200px; padding: 0 28px; border-left: 1px solid var(--rk-line); min-width: 0; }
+.rk-strip__item:first-child { border-left: none; padding-left: 0; }
+.rk-strip__num { font-size: clamp(40px, 4.5vw, 64px); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0 0 8px; line-height: 1; }
+.rk-strip__item p:not(.rk-strip__num) { margin: 0; color: var(--rk-ink-soft); font-size: 15px; }
+
 /* Hero diagram — the rotation in one glance: old key (flat, grey, its
    byte cells scatter) → one rotation (brass arrow) → new key (flat,
    brass, PROVEN stamp). A different composition from the timeline's

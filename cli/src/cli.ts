@@ -13,46 +13,7 @@ import { runUpgrade, UpgradeError } from "./upgrade.js";
 import { ChainError } from "./chain.js";
 import { KeyError } from "./keys.js";
 import { RotateError } from "./rotate.js";
-
-const USAGE = `rekey — post-quantum key upgrade companion (testnet qorechain-diana only)
-
-Usage:
-  rekey status <address>
-    Read-only. Prints pqcKeyStatus (precompile), REST account fields,
-    authz grants, EVM window and EIP-7702 consent, each with source + height.
-
-  rekey upgrade <address> --old-key <file> --new-key-out <file> [--execute] [--confirm ROTATE]
-    Rotate the account's ML-DSA-87 key to a fresh key (same address).
-    Dry-run by default: builds and dual-signs, prints what would be sent.
-    --execute broadcasts; requires typing ROTATE (or --confirm ROTATE).
-    The new key file is written (mode 0600) before anything is sent.
-    WARNING: rotation closes any open EVM window and deletes EIP-7702 consent.
-
-Key file format (JSON, hex, no 0x prefix):
-  {"version":1,"classical_private_key":"<64 hex>","pqc_secret_key":"<9792 hex>","pqc_public_key":"<5184 hex>"}
-`;
-
-function parseFlags(args: string[]): Record<string, string | boolean> {
-  const out: Record<string, string | boolean> = {};
-  for (let i = 0; i < args.length; i++) {
-    const a = args[i];
-    if (a === "--execute") {
-      out.execute = true;
-    } else if (a === "--old-key" || a === "--new-key-out" || a === "--confirm") {
-      const v = args[i + 1];
-      if (v === undefined || v.startsWith("--")) {
-        throw new Error(`${a} requires a value`);
-      }
-      out[a.slice(2)] = v;
-      i++;
-    } else if (a.startsWith("--")) {
-      throw new Error(`unknown flag: ${a}`);
-    } else {
-      out._pos = a;
-    }
-  }
-  return out;
-}
+import { USAGE, parseCliArgs, type CliArgs } from "./args.js";
 
 async function cmdStatus(address: string): Promise<void> {
   const { qor, evm } = normalizeAddress(address);
@@ -60,8 +21,10 @@ async function cmdStatus(address: string): Promise<void> {
   console.log(formatStatus(qor, evm, reads));
 }
 
-async function cmdUpgrade(address: string, args: string[]): Promise<void> {
-  const flags = parseFlags(args);
+async function cmdUpgrade(
+  address: string,
+  flags: Record<string, string | boolean>,
+): Promise<void> {
   const oldKey = flags["old-key"];
   const newKeyOut = flags["new-key-out"];
   if (typeof oldKey !== "string" || oldKey.length === 0) {
@@ -94,25 +57,41 @@ async function cmdUpgrade(address: string, args: string[]): Promise<void> {
     console.log(
       "Re-run `rekey status` to confirm possession_proven=true.",
     );
+    console.log(
+      "Next: open the site, paste the address, and use 'Record it' " +
+        "(QoreX signs the record). The record step is PROBE-GATED until " +
+        "the live QoreX signArbitrary probe passes — see docs/PART_B.md.",
+    );
   }
 }
 
 export async function main(argv: string[]): Promise<number> {
-  const [cmd, address, ...rest] = argv;
+  let parsed: CliArgs;
   try {
-    if (cmd === "status" && address) {
+    parsed = parseCliArgs(argv);
+  } catch (err) {
+    console.error(
+      `rekey: ${err instanceof Error ? err.message : "bad arguments"}`,
+    );
+    console.error(USAGE);
+    return 2;
+  }
+  const { command, address, flags } = parsed;
+  try {
+    // No command + --address means status (the `npx ... --address` form).
+    if ((command === "status" || command === undefined) && address) {
       await cmdStatus(address);
       return 0;
     }
-    if (cmd === "upgrade" && address) {
-      await cmdUpgrade(address, rest);
+    if (command === "upgrade" && address) {
+      await cmdUpgrade(address, flags);
       return 0;
     }
-    if (cmd === "--help" || cmd === "-h" || cmd === undefined) {
+    if (command === "--help" || command === "-h" || command === undefined) {
       console.log(USAGE);
       return 0;
     }
-    console.error(`Unknown command: ${cmd ?? "(none)"}\n`);
+    console.error(`Unknown command: ${command ?? "(none)"}\n`);
     console.error(USAGE);
     return 2;
   } catch (err) {

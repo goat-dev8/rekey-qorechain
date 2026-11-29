@@ -172,7 +172,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-hero-step__n { font-family: var(--rk-mono); font-size: 13px; font-weight: 700; color: var(--rk-brass-deep); }
 .rk-hero-step__text { font-size: 14px; color: var(--rk-ink-soft); line-height: 1.5; display: block; overflow-wrap: anywhere; }
 
-/* Timeline — one long vertical section, three scenes, a brass spine down
+/* Timeline — one long vertical section, two scenes, a brass spine down
    the left with a numbered node per scene. Each scene is a different
    composition and a different motion. */
 .rk-timeline { position: relative; padding: 90px 0; }
@@ -206,7 +206,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-shatter__panel .rk-note { color: rgba(245, 241, 230, 0.7); margin: 14px 0 0; }
 .rk-shatter__panel .rk-note a { color: var(--rk-brass-soft); }
 
-/* Dark stage (timeline scene 02): full-bleed dark, the key bytes as a
+/* Dark stage (after the timeline): full-bleed dark, the key bytes as a
    living field. The KeyTurn draws and turns once; the ByteField reveals
    row by row with scroll. */
 .rk-darkstage { background: var(--rk-dark); color: var(--rk-ground); padding: 90px 0; margin-top: 72px; }

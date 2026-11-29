@@ -1,4 +1,4 @@
-# Rekey — one tap turns a half-protected account into a fully post-quantum one
+# Rekey — check the key, prove the rotation, record it on chain
 
 **Testnet only** (qorechain-diana, EVM chain id 9800). Nothing here claims
 mainnet status.

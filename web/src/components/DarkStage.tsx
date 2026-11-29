@@ -29,7 +29,9 @@ export function DarkStage() {
       <div className="rk-wrap">
         <Rise as="h2" className="rk-h2 rk-h2--light" text="The new key, byte by byte." />
         <p className="rk-lead">
-          Rotation is dual-signed by the old and new keys. The new key is
+          Rotation is dual-signed — the old key and the new key both sign
+          the rotation message — and the transaction itself is hybrid-signed
+          by the old key. The new key is
           a {KEY_BYTES_LEN}-byte ML-DSA-87 key — its bytes are the field
           below, alive. Hover a cell to inspect it.
         </p>

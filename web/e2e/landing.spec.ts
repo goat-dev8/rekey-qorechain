@@ -67,7 +67,7 @@ test.describe('landing', () => {
     await mockRestEmpty(page);
     await mockHealth(page);
     await page.goto('/?nolenis');
-    await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want to check the key, see the proof, and record the fix.' })).toBeVisible();
     // The hero H1 is plain text: fully visible on the first paint, no rise
     // masks hiding words mid-animation.
     await expect(page.locator('.rk-opening h1 .rk-rise-mask')).toHaveCount(0);
@@ -226,7 +226,7 @@ test.describe('reduced motion', () => {
     await mockChain(page, true);
     await mockRestEmpty(page);
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want to check the key, see the proof, and record the fix.' })).toBeVisible();
     await expect(page.getByTestId('hero-diagram')).toBeVisible();
     await expect(page.getByTestId('hero-reject-reason')).toContainText('without a proof of possession');
     await expect(page.getByTestId('hero-rotate-button')).toContainText('Rotate key');

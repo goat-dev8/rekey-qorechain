@@ -27,7 +27,7 @@ const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
  * Page order is the Rekey fingerprint — a cinematic rotation timeline, not
  * the usual hero + strip + sections:
  *  1. Opening: the G1 sentence alone, centred, with the live block line
- *  2. Timeline: one long vertical section, three scenes (old key shatters →
+ *  2. Timeline: one long vertical section, two scenes (old key shatters →
  *     new key is born on a full-bleed dark stage → proven)
  *  3. Proof wall: an irregular wall of records, no duplicates
  *  4. Checklist + paper receipt
@@ -74,7 +74,7 @@ export function LandingPage() {
             action, so there is no CTA row here. */}
         <section className="rk-opening">
           <div className="rk-wrap">
-            <Rise as="h1" plain className="rk-h1 rk-h1--sm" text="An app won't let me in with my old account." muted="I want one tap that fixes it so I can get in." />
+            <Rise as="h1" plain className="rk-h1 rk-h1--sm" text="An app won't let me in with my old account." muted="I want to check the key, see the proof, and record the fix." />
             <HeroDiagram />
             <p className="rk-opening__live" data-testid="hero-live-line">
               {block !== null ? (
@@ -83,7 +83,7 @@ export function LandingPage() {
                 <>Diana testnet · snapshot block {SNAPSHOT_BLOCK.toLocaleString('en-US')} <Tag kind="SNAPSHOT" title={`Recorded snapshot, captured ${SNAPSHOT_CAPTURED_AT}`} /></>
               )}
             </p>
-            <p className="rk-opening__hint">Scroll — the rotation, in three scenes ↓</p>
+            <p className="rk-opening__hint">Scroll — the rotation, in two scenes ↓</p>
           </div>
         </section>
 
@@ -200,12 +200,12 @@ export function LandingPage() {
         <section className="rk-verify" id="verify">
           <div className="rk-wrap rk-verify__grid">
             <div>
-              <Rise as="h2" className="rk-h2" text="Rotate in five steps." />
+              <Rise as="h2" className="rk-h2" text="The upgrade, in five steps." />
               <ul className="rk-verify__list">
                 {[
                   'Check the address — read pqcKeyStatus. Four values; possessionProven decides.',
                   'Make the new key — ML-DSA-87, generated locally in QoreX or the CLI. It never leaves your device.',
-                  'Rotate — dual-signed MsgRotatePQCKey. The old key signs, the new key signs.',
+                  'Rotate — MsgRotatePQCKey, dual-signed: the old key signs and the new key signs; the transaction itself is hybrid-signed by the old key.',
                   'Re-check — possessionProven reads true, the gate accepts, the registry counter goes up by one.',
                   'Retire the old key — it no longer opens anything. Rotation closes any EVM window and deletes 7702 consent.',
                 ].map((t) => (

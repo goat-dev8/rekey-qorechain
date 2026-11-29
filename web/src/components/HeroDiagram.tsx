@@ -41,7 +41,7 @@ const STEPS: { n: 1 | 2 | 3; title: string; stage: Stage; text: string }[] = [
   },
   {
     n: 2, title: 'Rotate', stage: 'rotating',
-    text: 'One rotation, dual-signed by both keys. The old key shatters; the new key is born.',
+    text: 'The recorded rotation, dual-signed by both keys. The old key shatters; the new key is born.',
   },
   {
     n: 3, title: 'Proven', stage: 'proven',
@@ -50,7 +50,7 @@ const STEPS: { n: 1 | 2 | 3; title: string; stage: Stage; text: string }[] = [
 ];
 
 const STATUS: Record<Stage, string> = {
-  rejected: 'Now: the old key is refused — the gate is closed. Nothing has rotated yet.',
+  rejected: 'Now: the old key is refused — the gate is closed. Press “Rotate key” to replay the recorded rotation.',
   rotating: 'Now: rotating — the old key shatters, the new key is born.',
   proven: 'Now: proven — the gate is open. The rotation is recorded on chain.',
 };
@@ -169,10 +169,10 @@ export function HeroDiagram() {
               transition={{ duration: 0.9, delay: still ? 0 : 1.2, ease: [0.65, 0, 0.35, 1] }} />
           </svg>
           <button type="button" className="rk-btn rk-btn--primary" data-testid="hero-rotate-button"
-            onClick={() => goTo(2)} disabled={stage !== 'rejected'}>
-            <span>{stage === 'rejected' ? 'Rotate key' : stage === 'rotating' ? 'Rotating…' : 'Rotated ✓'}</span>
+            onClick={() => goTo(2)} disabled={stage === 'rotating'}>
+            <span>{stage === 'rejected' ? 'Rotate key' : stage === 'rotating' ? 'Rotating…' : 'Replay the rotation'}</span>
           </button>
-          <p className="rk-hero-diagram__label"><strong>one rotation</strong></p>
+          <p className="rk-hero-diagram__label"><strong>the recorded rotation</strong></p>
           <p className="rk-hero-diagram__state">
             <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">tx {ROTATION_TX.slice(0, 8)}…</a>{' '}
             · height {ROTATION_HEIGHT.toLocaleString('en-US')}
@@ -235,8 +235,8 @@ export function HeroDiagram() {
       {/* The steps, beside the diagram: each is a button, and the active
           one is marked — the state is never a guess. */}
       <div className="rk-hero-steps__col">
-        <p className="rk-hero-steps__k">Three steps — click any step.</p>
-        <ol className="rk-hero-steps" aria-label="The rotation in three steps">
+        <p className="rk-hero-steps__k">The demo, in three steps — click any step.</p>
+        <ol className="rk-hero-steps" aria-label="The demo in three steps">
         {STEPS.map((s) => {
           const active = s.stage === stage;
           const done = (s.n === 1 && stage !== 'rejected') || (s.n === 2 && stage === 'proven');

@@ -79,17 +79,19 @@ Live services: record relayer
 |---|---|
 | Tx | [`322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D`](https://explore.qore.network/tx/322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D) |
 | Height / code / gas | 10940416 / 0 / 437,189 |
-| Time / fee | 2026-11-29T00:50:13Z / 0.06 QOR (recorded; not re-derived this round) |
+| Time / fee | 2026-11-29T00:50:13Z / 0.06 QOR (re-derived 29 Nov 2026, 21:29 EET: tx timestamp + fee 60,000 uqor read from the Cosmos receipt — matches `web/src/config.ts` ROTATION_TIME / ROTATION_FEE_UQOR and `cli/src/constants.ts` ROTATE_FEE_UQOR; fee floor 0.1 uqor/gas × 437,189 gas = 43,719 uqor ≤ 60,000 paid) |
 | What it did | `MsgRotatePQCKey`: legacy key → fresh ML-DSA-87 key, same address `qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu` |
 | New public key | 2,592 bytes, `f3d461e9…` (full bytes in [`web/src/data/provenKey.ts`](web/src/data/provenKey.ts), recorded from this tx) |
 
-### Live state, read from chain 29 Nov 2026 (20:52 EET, head 10,984,659; re-confirmed 21:08 EET)
+### Live state, read from chain 29 Nov 2026 (20:52 EET, head 10,984,659; re-confirmed 21:08 EET; counter re-read 21:24 EET, head 10,986,095)
 
 | Call | Result |
 |---|---|
-| `RekeyRegistry.upgradeCount()` | **1** |
+| `RekeyRegistry.upgradeCount()` | **2** |
 | `upgraded(proven)` / `upgraded(legacy)` | `true` / `false` |
+| `upgraded(second proven)` | `true` — `qor15y0qs0prtnv4na0wqzqex6qemf7sfhn3jrz8u4` (`0xa11e083c235cd959f5ee0081936819da7d04de71`), recorded via the relayer 21:24 EET (row 8 below) |
 | `pubkeyHash(proven)` | `0x16c2046fa9808b122168434b11e3497ff28365ba68062d36577ff8e9791de8bd` (keccak256 of the current proven key, after the second rotation) |
+| `pubkeyHash(second proven)` | `0x12bd338132a443dc56c4060a74b54d7b9c569f919105827ab08699f3135b7c89` (keccak256 of its current proven key; `upgradedAt` 1795980270) |
 | `statusOf(proven)` | `registered=true, algorithmId=1, pubkey 2592 bytes, possessionProven=true` |
 | `statusOf(legacy)` | `registered=true, algorithmId=1, pubkey 2592 bytes, possessionProven=false` |
 | `PopGate.isProven(proven)` / `isProven(legacy)` | `true` / `false` |
@@ -106,6 +108,7 @@ Live services: record relayer
 | 5 | `PopGate.requireProven(legacy)` | [`0x9fcbb451b727e5ad7060dd3bc3be48252511361aed41c64c5e0f2431ee7e6873`](https://explore.qore.network/tx/0x9fcbb451b727e5ad7060dd3bc3be48252511361aed41c64c5e0f2431ee7e6873) | 10941447 | `0x0` reverted | PASS — "The key was registered without a proof of possession" |
 | 6 | `PopGate.requireProven(proven)` | [`0x45cb0b5c5fad4cfe6ce3d78518f96714aae94c7e5e9b58861998c414b4ad9133`](https://explore.qore.network/tx/0x45cb0b5c5fad4cfe6ce3d78518f96714aae94c7e5e9b58861998c414b4ad9133) | 10941449 | `0x1`, gas 34,712 | PASS |
 | 7 | Re-record after a second rotation | [`0x34f537f15b7c8116f4fc81027853a851808c3adeef0d7c79b34fad288db34b87`](https://explore.qore.network/tx/0x34f537f15b7c8116f4fc81027853a851808c3adeef0d7c79b34fad288db34b87) | 10941651 | `0x1`, gas 49,432 | PASS — counter stays 1, stored hash updates to the current key |
+| 8 | `recordWithSignature(second proven)` via the relayer | [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d) | 10986086 | `0x1`, gas 500,000 | PASS — counter 1 → 2. Signed record for the fresh test-owned proven account `qor15y0qs0prtnv4na0wqzqex6qemf7sfhn3jrz8u4` (4,627-byte ML-DSA-87 signature, `verifyRecord` pre-flight `true`); relayer POST returned 200 + this txHash. Receipt gas is 50% of the 1,000,000 limit — the Diana receipt floor, same quirk as row 5. Full steps in `docs/EVIDENCE.md`. |
 
 One failed attempt, recorded honestly: the first `record(proven)` tx
 [`0x8f81fa5233aad135aef20c6e04772c95fdb2170dbaa6a671be17a336c1720160`](https://explore.qore.network/tx/0x8f81fa5233aad135aef20c6e04772c95fdb2170dbaa6a671be17a336c1720160)
@@ -196,17 +199,17 @@ older notes — 102 is the count from this run.
 
 | Claim | Label | Evidence |
 |---|---|---|
-| Registry v2 + PopGate deployed, counter = 1 | LIVE | Re-read from RPC 29 Nov 2026, head 10,984,659 (tables above) |
+| Registry v2 + PopGate deployed, counter = 2 | LIVE | Re-read from RPC 29 Nov 2026, head 10,986,095 (tables above) |
 | All tx hashes, blocks, gas in the proof tables | RECORDED | Receipts re-read from `eth_getTransactionReceipt` / Cosmos REST 29 Nov 2026 |
 | Rotation tx, new 2,592-byte key | RECORDED | Cosmos tx code 0, height 10940416; key bytes in `web/src/data/provenKey.ts` |
 | QCAI 85/100, 0C/0H/1M/1L/1I | RECORDED | Dashboard report + committed JSON copy (see verification note) |
 | signArbitrary 4,627-byte sig, on-chain `pqcVerify = true` | RECORDED | Probe A, 29 Nov 2026, tx `B181F4AC8…` (receipt re-read: code 0, height 10957400) |
 | "17 of 190" legacy sample | RECORDED (sample) | One walk of recent signers, 28 Nov 2026 — a sample, not a census |
 | Counter / status shown on the site when the chain is unreachable | SNAPSHOT | Committed `snapshot.json` fallback, always labelled "Recorded snapshot", never shown as live |
-| No real outside user has rotated yet | NOT YET | The only rotated account is the team's own throwaway. Counter 1 = one throwaway account, not a user count. |
-| QoreX's own "Rotate post-quantum key" screen exists | UNCONFIRMED | No probe opens or records it. The site says so in the upgrade panel. Do not assume it exists. |
-| `npx @qorechain/rekey-cli` works from a clean install | NOT YET | `@qorechain/rekey-cli` is not published (registry 404, 29 Nov 2026); the clean-install test needs the publish first. Local install: `cd cli && npm install && npm run build`. |
-| End-to-end signed record via relayer for a team-owned proven account | NOT YET | The only proven account is not owned by the test wallet. `verifyRecord` pre-flight + bad-signature rejection were verified live; the full signed-record round trip is still open. |
+| No real outside user has rotated yet | NOT YET | The only rotated accounts are two team throwaways. Counter 2 = two throwaway accounts, not a user count. |
+| QoreX's own "Rotate post-quantum key" screen exists | CONFIRMED (button) | QoreX's home menu lists a "Rotate post-quantum key" button — captured in the outside-user sim, `~/workspace/qorechain-friend/outside-sim/shots/r2-home-before-switch.png` (R2 wallet, 29 Nov 2026; see also `~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md` §6). The button was seen, not clicked through — what it opens is not yet probed. |
+| Clean install of the CLI from npm | NOT YET | The npm name `@qorechain/rekey-cli` is not published (registry 404, 29 Nov 2026); the clean-install test needs the publish first. Local install: `cd cli && npm install && npm run build`. |
+| End-to-end signed record via relayer for a team-owned proven account | RECORDED | First signed record via relayer: tx [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d), block 10986086, counter 1 → 2 (proof tables row 8 + `docs/EVIDENCE.md`). Honest scope: the signature was produced with the account's own ML-DSA-87 key via the CLI crypto library over the exact bytes QoreX `signArbitrary` signs — the browser QoreX click-through of the same flow is still untested. |
 | `forge`/`npm`/`playwright` counts above | RE-RUN 29 Nov 2026 | This README round, commands in the table |
 
 ## The one rule: a web page must never rotate a key

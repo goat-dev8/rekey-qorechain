@@ -24,15 +24,21 @@ const EXPECT = {
   popgateDeployBlock: 10941351,
   popgateDeployGas: 364390,
   popgateCodeBytes: 1439,
-  upgradeCount: 1,
+  upgradeCount: 2,
   proven: '0x4fd1348f5156eb49bd5d4511765317677e3795cc',
   provenBech32: 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu',
+  secondProven: '0xa11e083c235cd959f5ee0081936819da7d04de71',
+  secondProvenBech32: 'qor15y0qs0prtnv4na0wqzqex6qemf7sfhn3jrz8u4',
   legacy: '0xb9c49f02fbcfad4390a255f5647410e2e38d0d48',
   legacyBech32: 'qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz',
   pubkeyHashProven: '0x16c2046fa9808b122168434b11e3497ff28365ba68062d36577ff8e9791de8bd',
+  pubkeyHashSecond: '0x12bd338132a443dc56c4060a74b54d7b9c569f919105827ab08699f3135b7c89',
   recordTxV2: '0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c',
   recordBlockV2: 10955920,
   recordGasV2: 126221,
+  recordTxRelayer: '0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d',
+  recordBlockRelayer: 10986086,
+  recordGasRelayer: 500000,
   rotationTx: '322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D',
   rotationHeight: 10940416,
   rotationGas: 437189,
@@ -109,14 +115,19 @@ async function main() {
   const stSel = sel(artifact, 'statusOf(address)');
   const ipSel = sel(popArtifact, 'isProven(address)');
   const count = Number(BigInt(await call(EXPECT.registry, ucSel)));
-  check('upgradeCount == 1', count === EXPECT.upgradeCount, `live=${count}`);
+  check('upgradeCount == 2', count === EXPECT.upgradeCount, `live=${count}`);
   const upProven = await call(EXPECT.registry, upSel + encAddr(EXPECT.proven));
   check('upgraded(proven) == true', BigInt(upProven) === 1n);
+  const upSecond = await call(EXPECT.registry, upSel + encAddr(EXPECT.secondProven));
+  check('upgraded(second proven) == true', BigInt(upSecond) === 1n);
   const upLegacy = await call(EXPECT.registry, upSel + encAddr(EXPECT.legacy));
   check('upgraded(legacy) == false', BigInt(upLegacy) === 0n);
   const ph = await call(EXPECT.registry, phSel + encAddr(EXPECT.proven));
   check('pubkeyHash(proven) matches', ('0x' + ph.slice(-64)).toLowerCase() === EXPECT.pubkeyHashProven,
     '0x' + ph.slice(-64));
+  const ph2 = await call(EXPECT.registry, phSel + encAddr(EXPECT.secondProven));
+  check('pubkeyHash(second proven) matches', ('0x' + ph2.slice(-64)).toLowerCase() === EXPECT.pubkeyHashSecond,
+    '0x' + ph2.slice(-64));
 
   // statusOf 4-tuple: (bool registered, uint8 algorithmId, bytes pubkey,
   // bool possessionProven). Decode offsets, not fixed positions.
@@ -145,6 +156,7 @@ async function main() {
     ['deploy registry', EXPECT.registryDeployTx, '0x1', EXPECT.registryDeployBlock, EXPECT.registryDeployGas],
     ['deploy popgate', EXPECT.popgateDeployTx, '0x1', EXPECT.popgateDeployBlock, EXPECT.popgateDeployGas],
     ['record proven (v2)', EXPECT.recordTxV2, '0x1', EXPECT.recordBlockV2, EXPECT.recordGasV2],
+    ['record via relayer (second proven)', EXPECT.recordTxRelayer, '0x1', EXPECT.recordBlockRelayer, EXPECT.recordGasRelayer],
   ];
   for (const [name, tx, status, blk, gas] of receipts) {
     const rc = await rpc('eth_getTransactionReceipt', [tx]);

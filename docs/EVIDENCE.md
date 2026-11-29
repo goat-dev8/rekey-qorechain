@@ -49,6 +49,92 @@ from the current source by `cli/scripts/redeploy-registry.mjs`, deployer
 - `verifyRecord(proven, correctHash, badSig)` = false; `recordWithSignature(badSig)` eth_call reverts ("new key did not sign the record").
 - `record(proven)` tx [`0x2f629da4…`](https://explore.qore.network/tx/0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c) (block 10955920, gas 126,221) status success; counter 0 → 1, `upgraded(proven)` = true, stored `pubkeyHash` = keccak256 of the current proven key.
 
+## Signed record via the relayer — counter 1 → 2 (G1, 29 Nov 2026, 21:24 EET)
+
+First `recordWithSignature` on registry v2 through the relayer, for a fresh
+test-owned proven account (not the deployer, not the first throwaway).
+
+Account: `qor15y0qs0prtnv4na0wqzqex6qemf7sfhn3jrz8u4`,
+EVM `0xa11e083c235cd959f5ee0081936819da7d04de71`. Keys generated locally by
+`cli/scripts/live-test.mjs` (random classical secp256k1 key + fresh
+ML-DSA-87 keypair); key files lived in `/tmp` only, never committed, and
+were deleted after the record. The account holds 910,000 uqor afterwards.
+
+- Fund: 1 QOR (1,000,000 uqor) from the deployer
+  `qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz` — tx
+  [`8D6D7FEC40C0988F6403D976EEC73B105E2206F1068E8E656B9956F12C14637E`](https://explore.qore.network/tx/8D6D7FEC40C0988F6403D976EEC73B105E2206F1068E8E656B9956F12C14637E),
+  height 10985986, code 0, gas 201,186. Small test funding from the
+  deployer/relayer-key holder, as authorised; the deployer never signed the
+  record itself.
+- Register (legacy, no PoP): tx
+  [`D9267EA6319248CF10D5278E8DE84E80D8F23ADB29C0569EA89F0FF69813BB6B`](https://explore.qore.network/tx/D9267EA6319248CF10D5278E8DE84E80D8F23ADB29C0569EA89F0FF69813BB6B),
+  height 10985989, code 0, gas 229,309.
+- Rotate (CLI `rekey upgrade --execute`): tx
+  [`7B16F90A4D4103245735A44C68635F26E3A495BF40567E4A16960CD73A71F017`](https://explore.qore.network/tx/7B16F90A4D4103245735A44C68635F26E3A495BF40567E4A16960CD73A71F017),
+  height 10986003, code 0, gas used 437,156, gas wanted 600,000, fee 60,000
+  uqor = 0.06 QOR, timestamp 2026-11-29T19:22:28Z (all read from the Cosmos
+  receipt). New key fingerprint `sha256…36544d57bad5e6b6`. `statusOf` after:
+  `registered=true, algorithmId=1, pubkey 2592 bytes, possessionProven=true`
+  (precompile + REST agree, EVM block 10986015). Re-derivation: the fee and
+  gas limit are exactly `cli/src/constants.ts` ROTATE_FEE_UQOR (60000) and
+  ROTATE_GAS_LIMIT (600000); the same numbers describe the first rotation
+  in `web/src/config.ts` (ROTATION_TIME 2026-11-29T00:50:13Z, ROTATION_FEE
+  0.06 QOR, ROTATION_GAS_USED 437189) — both re-checked against their
+  receipts 29 Nov 2026, 21:29 EET (first rotation: timestamp
+  2026-11-29T00:50:13Z, fee 60,000 uqor, gas 437,189/600,000; fee floor
+  0.1 uqor/gas × 437,189 = 43,719 uqor ≤ 60,000 paid).
+- Record text: `rekey:record|0xa11e083c235cd959f5ee0081936819da7d04de71|0x12bd338132a443dc56c4060a74b54d7b9c569f919105827ab08699f3135b7c89`
+  (keccak256 of the current proven key). Signature: 4,627-byte ML-DSA-87,
+  local `mldsa87.verify` = true, `verifyRecord` pre-flight (eth_call) =
+  true. The signed bytes are exactly
+  `qorechain-msg-v1|qorechain-diana|` + the record text — the same bytes
+  QoreX `signArbitrary` signs.
+- Relayer: `POST https://rekey-record-relayer.onrender.com/record` →
+  200 `{"txHash":"0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d"}`.
+  Record tx
+  [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d),
+  block 10986086, status 1, gas limit 1,000,000, gas used 500,000 (the
+  Diana receipt floor — 50% of the limit, same quirk as the PopGate test
+  in §Live test results), gas price 112.5 gwei, from the relayer key
+  `0xB9c49f02fBcFaD4390A255F5647410e2E38d0D48`, to registry v2.
+- After (head 10,986,095): `upgradeCount` **1 → 2**,
+  `upgraded(new account)` = true, stored `pubkeyHash` =
+  `0x12bd338132a443dc56c4060a74b54d7b9c569f919105827ab08699f3135b7c89`
+  (matches keccak256 of the current key), `upgradedAt` = 1795980270.
+
+Relayer-window incident, recorded honestly: the first POST returned 502 —
+the relayer key's EVM window was dead (`found:true, live:false`,
+opened 10966889, expiry 10966989, 1 tx, used 1/1, allowed target only the
+Tillmark contract `0x52c2aea7f7ef598801f27d8b2f2ffefff9f5664e`): another
+project's agent had opened a narrow 100-block / 1-tx window for the shared
+deployer account, which replaced the relayer's window and then expired.
+Fix: a new window for the relayer key, tx
+[`95B665BF3C5543541287FA44A5945C72FC1C626FBC99D560BC46BFFD1B26AABC`](https://explore.qore.network/tx/95B665BF3C5543541287FA44A5945C72FC1C626FBC99D560BC46BFFD1B26AABC),
+height 10986074, code 0, gas 189,642, fee 30,000 uqor — live, 50 txs,
+`allowedTargets=[registry v2]`, expiry 11003354 (49 txs left after the
+record). Opening the window authorises the relayer's own broadcast key to
+call the registry; it is not a record signature, and the deployer never
+signed the record text. Any agent that opens a narrow window on this
+shared account breaks the relayer for everyone — the window must be
+re-opened before a record if it is dead again.
+
+Scope note (honest): the signature was produced with the account's own
+ML-DSA-87 key through the CLI crypto library (`@qorechain/pqc`
+`mldsa87.sign`), NOT by clicking in QoreX — no live-browser agent was
+available for the QoreX `signArbitrary` click-through, and the rig-lock
+protocol reserves the shared Chrome for one browser-driving agent at a
+time. The chain cannot distinguish the two (same key, same bytes, same
+contract check), so G1's on-chain proof is complete; the browser UI path
+of the same flow is still untested and is a separate follow-up.
+
+QoreX "Rotate post-quantum key" button (G3): the button EXISTS in QoreX's
+home menu — captured in the outside-user sim screenshot
+`~/workspace/qorechain-friend/outside-sim/shots/r2-home-before-switch.png`
+(R2 wallet, 29 Nov 2026; see also
+`~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md` §6).
+The button was seen, not clicked through — what it opens is not yet
+probed.
+
 ## Accounts in the live tests
 
 - Legacy (unproven): `qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz`,

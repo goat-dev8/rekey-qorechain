@@ -50,10 +50,25 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-note { font-size: 14px; color: var(--rk-ink-soft); }
 .rk-note a { text-decoration: underline; text-underline-offset: 2px; }
 .rk-muted { color: var(--rk-ink-soft); }
-.rk-linklike { background: none; border: none; padding: 4px 2px; font: inherit; color: var(--rk-brass-deep); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.rk-linklike { background: none; border: none; padding: 4px 2px; min-height: 44px; display: inline-flex; align-items: center; font: inherit; color: var(--rk-brass-deep); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* Rise masks */
 .rk-rise-mask { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+
+/* FactRows — the one row system for verification facts: label → value →
+   status chip in a fixed right column. One card system: same spacing,
+   same type scale, same chip slot everywhere. */
+.rk-facts { display: grid; margin: 20px 0 0; }
+.rk-facts__row { display: grid; grid-template-columns: 180px minmax(0, 1fr) 136px; gap: 16px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--rk-line); min-width: 0; }
+.rk-facts__row:first-child { border-top: none; padding-top: 0; }
+.rk-facts__label { font-family: var(--rk-mono); font-size: 12px; color: var(--rk-ink-soft); min-width: 0; overflow-wrap: anywhere; }
+.rk-facts__value { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }
+.rk-facts__value code { font-weight: 400; font-size: 13px; }
+.rk-facts__chip { justify-self: end; text-align: right; min-width: 0; }
+/* State pill — the FactRows chip. One line, never wraps mid-word. */
+.rk-state { display: inline-flex; align-items: center; font-family: var(--rk-mono); font-size: 11px; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--rk-line); background: var(--rk-surface); color: var(--rk-ink-soft); white-space: nowrap; }
+.rk-state--good { border-color: var(--rk-good); color: var(--rk-good); }
+.rk-state--bad { border-color: var(--rk-bad); color: var(--rk-bad); }
 
 /* Tag */
 .rk-tag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--rk-mono); font-size: 11px; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--rk-line); background: var(--rk-surface); color: var(--rk-ink-soft); white-space: nowrap; vertical-align: middle; }
@@ -214,7 +229,9 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-wall__span-5 { grid-column: span 5; }
 .rk-wall__span-7 { grid-column: span 7; }
 .rk-wall__span-8 { grid-column: span 8; }
-.rk-wall__k { font-weight: 700; margin: 0 0 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rk-wall__k { font-weight: 700; margin: 0 0 12px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.rk-wall__title { min-width: 0; overflow-wrap: anywhere; }
+.rk-wall__chip { margin-left: auto; flex: none; }
 .rk-wall__hash { overflow-wrap: anywhere; font-size: 14px; margin: 0 0 10px; }
 .rk-wall__big { font-size: clamp(40px, 4.5vw, 56px); font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin: 0 0 8px; font-variant-numeric: tabular-nums; }
 .rk-wall__sub { font-size: 14px; color: var(--rk-ink-soft); margin: 10px 0 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -236,7 +253,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-check__tick { fill: none; stroke: var(--rk-brass); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 /* Paper receipt: light, monospace, dashed perforation top and bottom. */
 .rk-receipt { background: var(--rk-surface); color: var(--rk-ink); border: 1px solid var(--rk-line); border-top: 2px dashed var(--rk-line); border-bottom: 2px dashed var(--rk-line); border-radius: 4px; padding: var(--rk-card-pad); }
-.rk-receipt__head { font-family: var(--rk-mono); font-size: 13px; margin: 0 0 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rk-receipt__head { font-family: var(--rk-mono); font-size: 13px; margin: 0 0 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .rk-receipt pre { font-family: var(--rk-mono); font-size: 13px; line-height: 1.7; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rk-receipt__foot { font-size: 13px; color: var(--rk-ink-soft); margin: 14px 0 0; }
 
@@ -251,6 +268,12 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-wallet__grid { display: flex; gap: 28px; flex-wrap: wrap; margin: 0; }
 .rk-wallet__grid dt { font-family: var(--rk-mono); font-size: 12px; color: var(--rk-ink-soft); }
 .rk-wallet__grid dd { margin: 4px 0 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+
+/* Record it — same card system as the status check: one top border,
+   one heading size, facts in rows. */
+.rk-record { border-top: 1px solid var(--rk-line); margin-top: 20px; padding-top: 18px; }
+.rk-record h4 { margin: 0 0 10px; font-size: 17px; }
+.rk-record > p { max-width: 62ch; overflow-wrap: anywhere; }
 
 /* Status check — NOTE: the container class must NOT be .rk-check: that name
    is the 40x40 SvgCheck icon above, and sharing it crushed this whole
@@ -267,19 +290,14 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-status__head h3 { margin: 0; font-size: 22px; }
 .rk-status__loading { font-size: 14px; color: var(--rk-ink-soft); }
 .rk-status__error { color: var(--rk-bad); }
-.rk-status__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 22px 0 12px; }
-.rk-status__grid > div { border-top: 2px solid var(--rk-line); padding-top: 10px; }
-.rk-status__grid dt { font-family: var(--rk-mono); font-size: 12px; color: var(--rk-ink-soft); }
-.rk-status__grid dd { margin: 4px 0 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.rk-status__grid .is-good dd { color: var(--rk-good); }
-.rk-status__grid .is-bad dd { color: var(--rk-bad); }
 .rk-status__verdict { font-size: 18px; font-weight: 700; }
+.rk-status__source { overflow-wrap: anywhere; }
+.rk-status__addr { display: block; margin-top: 2px; overflow-wrap: anywhere; }
 .rk-status__extras, .rk-status__gate { border-top: 1px solid var(--rk-line); margin-top: 20px; padding-top: 18px; }
 .rk-status__extras h4, .rk-status__gate h4, .rk-upgrade h4 { margin: 0 0 10px; font-size: 17px; }
-.rk-status__extras ul { margin: 0; padding-left: 20px; line-height: 1.9; }
 .rk-upgrade { border-top: 1px solid var(--rk-line); margin-top: 20px; padding-top: 18px; }
 .rk-upgrade ol { margin: 0; padding-left: 20px; display: grid; gap: 12px; }
-.rk-code { background: var(--rk-dark); color: var(--rk-ground); border-radius: 10px; padding: 14px; margin: 10px 0 0; white-space: pre-wrap; }
+.rk-code { background: var(--rk-dark); color: var(--rk-ground); border-radius: 10px; padding: 14px; margin: 10px 0 0; white-space: pre; overflow-x: auto; }
 .rk-warn { background: #f3e2c2; border-left: 4px solid var(--rk-brass); padding: 12px 16px; border-radius: 0 10px 10px 0; }
 
 /* App page */
@@ -289,6 +307,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-starthere { background: var(--rk-surface); border: 1px solid var(--rk-brass); border-radius: 14px; padding: 20px 24px; margin: 28px 0 8px; }
 .rk-starthere ol { margin: 8px 0; padding-left: 20px; line-height: 1.9; }
 .rk-app__counter { margin: 48px 0; border-top: 1px solid var(--rk-line); padding-top: 28px; }
+.rk-app__counter-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .rk-app__counter h2 { font-size: 22px; margin: 0 0 6px; }
 .rk-app__counter-num { font-size: clamp(48px, 6vw, 72px); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0 0 10px; line-height: 1; }
 .rk-faq { margin-top: 56px; }
@@ -325,12 +344,22 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
   .rk-hero-diagram { grid-template-columns: 1fr; gap: 8px; }
   .rk-hero-diagram__arrow { transform: rotate(90deg); width: 100px; margin: 10px auto; }
   .rk-hero-steps { grid-template-columns: 1fr; gap: 12px; }
-  .rk-status__grid { grid-template-columns: repeat(2, 1fr); }
+  /* FactRows keep the fixed right chip column on tablet widths: narrower
+     label and chip, value takes the rest. */
+  .rk-facts__row { grid-template-columns: 132px minmax(0, 1fr) 120px; gap: 12px; }
+  .rk-facts__value { font-size: 16px; }
   .rk-footer__grid { grid-template-columns: 1fr; }
   .rk-check__row { flex-direction: column; }
   .rk-check__row .rk-btn { justify-content: center; }
 }
 @media (max-width: 480px) {
+  /* FactRows stack on phones: label + chip share one line (chip still
+     right-aligned), value takes the full width below — a 3-column grid
+     at 390px squeezes values into a sliver that breaks mid-word. */
+  .rk-facts__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label chip" "value value"; row-gap: 4px; column-gap: 12px; }
+  .rk-facts__label { grid-area: label; }
+  .rk-facts__value { grid-area: value; }
+  .rk-facts__chip { grid-area: chip; }
   .rk-proof__ctas .rk-btn { width: 100%; justify-content: center; }
 }
 

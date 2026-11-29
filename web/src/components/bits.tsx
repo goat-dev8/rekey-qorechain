@@ -12,6 +12,41 @@ export function Tag({ kind, title }: { kind: TagKind; title?: string }) {
   );
 }
 
+export type FactRow = {
+  label: string;
+  value: React.ReactNode;
+  /** Status for this row only — rendered in the fixed right column, never mid-sentence. */
+  chip?: React.ReactNode;
+  testid?: string;
+  valueTestid?: string;
+};
+
+/**
+ * FactRows — the one row system for every verification fact on the site
+ * (key status, PoP, upgrade count, relayer, gate): label → value →
+ * status chip in a fixed right column. The chip column is part of the
+ * value cell's grid, so chips line up across rows and nothing strands
+ * a badge or a period alone on a line.
+ */
+export function FactRows({ rows }: { rows: FactRow[] }) {
+  return (
+    <div className="rk-facts">
+      {rows.map((r) => (
+        <div className="rk-facts__row" key={r.label} data-testid={r.testid}>
+          <span className="rk-facts__label">{r.label}</span>
+          <span className="rk-facts__value" data-testid={r.valueTestid}>{r.value}</span>
+          <span className="rk-facts__chip">{r.chip ?? null}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Small state pill for the FactRows chip column (not a source Tag). */
+export function State({ tone, children }: { tone: 'good' | 'bad' | 'muted'; children: React.ReactNode }) {
+  return <span className={`rk-state rk-state--${tone}`}>{children}</span>;
+}
+
 /**
  * Count — the real value from the first paint. The old version started at
  * 0 and counted up once 60% in view, so any screenshot taken mid-flight

@@ -12,33 +12,20 @@ import {
   type RelayerLiveness,
 } from '../lib/record';
 import { requestSignArbitrary, type QorexNativeProvider } from '../lib/wallet';
+import { FactRows, State } from './bits';
 import { WalletConnect } from './WalletConnect';
 
 type Phase = 'idle' | 'signing' | 'submitting' | 'done';
 
 /**
  * "Record it" — owner only, shown only after a LIVE proven status.
- *
- * The visitor flow (paste an address) never mounts this component, and
- * the QoreX connect button lives only here, never as a general entry
- * step. The owner connects QoreX (native lane), QoreX signs the record
- * text with the account's ML-DSA-87 key, and the relayer submits it to
+ * The owner connects QoreX (native lane), QoreX signs the record text
+ * with the account's ML-DSA-87 key, and the relayer submits it to
  * RekeyRegistry.recordWithSignature, which verifies on chain that the
  * key is proven now AND that it signed. The relayer can censor but
- * never forge; the owner pays nothing.
- *
- * Signing is VERIFIED LIVE (day-1 probe A, 29 Nov 2026): a native
- * QoreX account produced a 4,627-byte ML-DSA-87 signature and the chain
- * verified it with pqcVerify (tx B181F4AC8…). A refusal ("signArbitrary
- * not yet supported") means an outdated QoreX build and shows the
- * update message; the rest of the page keeps working. QoreX returns a
- * hybrid signature and the page uses its 4,627-byte post-quantum part
- * (`pq.signature`) — never the top-level `signature` field, which is
- * the 64-byte classical signature. A coin-60 account signs the same
- * way once its ML-DSA-87 key is registered (verified live the same
- * day), so no account is refused for being coin-60. A wrong wallet's
- * signature simply fails on chain (pqcVerify), so the UI match check
- * below is a courtesy — the contract is the authority.
+ * never forge; the owner pays nothing. Signing was verified live
+ * (day-1 probe A, 29 Nov 2026): a 4,627-byte ML-DSA-87 signature,
+ * chain-verified with pqcVerify (tx B181F4AC8…).
  */
 export function RecordPanel({
   hexAddress,
@@ -144,39 +131,53 @@ export function RecordPanel({
     <section className="rk-record" data-testid="record-panel" aria-label="Record the upgrade">
       <h4>Record it — owner only</h4>
       <p>
-        This account proves possession. If it is yours, record the upgrade:
-        QoreX signs the text below with your post-quantum key, and the
-        registry counts it only after the chain verifies that signature.
-        You pay nothing; the relayer submits it and cannot forge it.
+        If this account is yours, record the upgrade: QoreX signs the text below with your
+        post-quantum key, and the registry counts it only after the chain verifies that signature.
+        You pay nothing.
       </p>
-      <p className="rk-note" data-testid="record-signing-note">
-        <strong>Verified live</strong> — QoreX signs this step. Day-1
-        probe A (29 Nov 2026) produced a 4,627-byte ML-DSA-87 signature
-        from a QoreX account and the chain verified it with
-        pqcVerify (tx B181F4AC8…). QoreX returns a hybrid signature and
-        this page uses its 4,627-byte post-quantum part; the record only
-        counts if the chain verifies that signature against this
-        account&rsquo;s proven key.
-      </p>
-      <p className="rk-note" data-testid="relayer-status">
-        {relayer === 'checking'
-          ? 'Checking the record relayer…'
-          : relayer === 'live'
-            ? 'Record relayer live — it answers /health directly.'
-            : relayer === 'proxy-only'
-              ? 'Record relayer reachable via the site proxy, but the direct check is failing — submitting may still work, and it retries automatically.'
-              : 'The record relayer did not answer (it may be waking up). Signing still works — submitting retries automatically, and your signature stays valid if the relayer is down.'}
-      </p>
-      <dl className="rk-status__grid">
-        <div>
-          <dt>Record text</dt>
-          <dd data-testid="record-text"><code className="rk-mono">{recordText}</code></dd>
-        </div>
-        <div>
-          <dt>New key hash</dt>
-          <dd data-testid="record-key-hash"><code className="rk-mono">{pubkeyHash}</code></dd>
-        </div>
-      </dl>
+      <FactRows
+        rows={[
+          {
+            label: 'Signing',
+            value: (
+              <>
+                Verified live 29 Nov 2026 — QoreX signed with a 4,627-byte ML-DSA-87 signature,
+                chain-verified with pqcVerify (tx B181F4AC8…)
+              </>
+            ),
+            valueTestid: 'record-signing-note',
+            chip: <State tone="good">Verified live</State>,
+          },
+          {
+            label: 'Record relayer',
+            value: relayer === 'checking'
+              ? 'Checking…'
+              : relayer === 'live'
+                ? 'Answers /health directly'
+                : relayer === 'proxy-only'
+                  ? 'Reachable via the site proxy; the direct check is failing — submitting retries automatically'
+                  : 'Did not answer (may be waking up) — signing still works, submitting retries automatically',
+            testid: 'relayer-status',
+            chip: relayer === 'checking'
+              ? <State tone="muted">Checking</State>
+              : relayer === 'live'
+                ? <State tone="good">Live</State>
+                : relayer === 'proxy-only'
+                  ? <State tone="muted">Proxy only</State>
+                  : <State tone="bad">Down</State>,
+          },
+          {
+            label: 'Record text',
+            value: <code className="rk-mono">{recordText}</code>,
+            valueTestid: 'record-text',
+          },
+          {
+            label: 'New key hash',
+            value: <code className="rk-mono">{pubkeyHash}</code>,
+            valueTestid: 'record-key-hash',
+          },
+        ]}
+      />
 
       <WalletConnect
         recordMode
@@ -199,11 +200,11 @@ export function RecordPanel({
 
       {phase === 'done' && txHash && (
         <p data-testid="record-success">
-          Recorded on chain:{' '}
+          Recorded on chain —{' '}
           <a href={`${EXPLORER_TX}${txHash}`} target="_blank" rel="noreferrer">
             tx {txHash.slice(0, 10)}…{txHash.slice(-6)}
-          </a>
-          . The registry counter goes up by one for this account.
+          </a>{' '}
+          · the registry counter goes up by one for this account
         </p>
       )}
 

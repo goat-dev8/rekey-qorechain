@@ -4,7 +4,7 @@ import { EXPLORER_TX, GATE_REJECT_REASON, KEY_BYTES_LEN, ROTATION_GAS_USED, ROTA
 import { addressSchema, hexToBech32, toHexAddress } from '../lib/address';
 import { readAccountExtras, readBlockNumber, readKeyStatus, readPopGate } from '../lib/chain';
 import snapshot from '../data/snapshot.json';
-import { Tag } from './bits';
+import { FactRows, State, Tag } from './bits';
 import { RecordPanel } from './RecordPanel';
 
 // Snapshot typing (committed fallback — never 0/NaN while the API is cold).
@@ -91,11 +91,10 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
           <button type="submit" className="rk-btn rk-btn--primary" data-testid="check-button"><span>Check the key</span></button>
         </div>
         <p className="rk-check__hint">
-          No key or secret is ever asked for here — only a public address.{' '}
+          Only a public address — no key or secret.{' '}
           <button type="button" className="rk-linklike" onClick={() => { setInput(SAMPLE_BECH32); setSubmitted(SAMPLE_BECH32); }}>
             Try the sample account
-          </button>{' '}
-          (the rotated one, tx 322794CE…).
+          </button>
         </p>
         {submitted && !valid && (
           <p className="rk-check__error" role="alert">{parsed.error?.issues[0]?.message ?? 'Invalid address.'}</p>
@@ -113,63 +112,117 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
 
           {statusQ.isError && !shown && (
             <p className="rk-status__error" role="alert">
-              The chain read failed ({statusQ.error instanceof Error ? statusQ.error.message : 'network error'}).
-              Showing the committed snapshot for the sample account only — paste the sample address to see it.
+              Chain read failed ({statusQ.error instanceof Error ? statusQ.error.message : 'network error'}).
+              The snapshot below covers the sample account only.
             </p>
           )}
 
           {shown && (
             <>
-              <dl className="rk-status__grid">
-                <div><dt>registered</dt><dd data-testid="status-registered">{String(shown.registered)}</dd></div>
-                <div><dt>algorithmId</dt><dd data-testid="status-algorithm">{shown.algorithmId} {shown.algorithmId === 1 ? '(ML-DSA-87)' : ''}</dd></div>
-                <div><dt>public key length</dt><dd data-testid="status-pubkey-len">{shown.pubkey.length} bytes</dd></div>
-                <div className={proven ? 'is-good' : 'is-bad'}>
-                  <dt>possessionProven</dt>
-                  <dd data-testid="status-proven">{String(shown.possessionProven)}</dd>
-                </div>
-              </dl>
+              <FactRows
+                rows={[
+                  {
+                    label: 'Registered',
+                    value: String(shown.registered),
+                    valueTestid: 'status-registered',
+                    chip: shown.registered ? <State tone="good">On chain</State> : <State tone="bad">Not on chain</State>,
+                  },
+                  {
+                    label: 'Algorithm',
+                    value: <>{shown.algorithmId} {shown.algorithmId === 1 ? '(ML-DSA-87)' : ''}</>,
+                    valueTestid: 'status-algorithm',
+                    chip: shown.algorithmId === 1 ? <State tone="good">Post-quantum</State> : <State tone="muted">Legacy</State>,
+                  },
+                  {
+                    label: 'Public key length',
+                    value: `${shown.pubkey.length} bytes`,
+                    valueTestid: 'status-pubkey-len',
+                    chip: shown.pubkey.length === KEY_BYTES_LEN ? <State tone="good">Correct length</State> : <State tone="bad">Wrong length</State>,
+                  },
+                  {
+                    label: 'Possession proven',
+                    value: String(shown.possessionProven),
+                    valueTestid: 'status-proven',
+                    chip: proven ? <State tone="good">Proven</State> : <State tone="bad">Not proven</State>,
+                  },
+                ]}
+              />
               <p className="rk-status__verdict" data-testid="status-verdict">
                 {proven === true && 'Proven key. PoP-gated apps accept this account.'}
                 {proven === false && shown.registered && 'Legacy key — registered without a proof of possession. PoP-gated apps refuse this account.'}
                 {proven === false && !shown.registered && 'No PQC key registered for this address.'}
               </p>
-              <p className="rk-note">
-                Read from <code>pqcKeyStatus</code> on evm-testnet
-                {blockQ.data ? <> · block {blockQ.data.toLocaleString('en-US')}</> : ''}
-                {bech32 ? <> · <span className="rk-mono">{bech32}</span></> : ''}.
+              <p className="rk-note rk-status__source">
+                <span>pqcKeyStatus · evm-testnet</span>
+                {blockQ.data ? <span> · block {blockQ.data.toLocaleString('en-US')}</span> : ''}
+                {bech32 ? <span className="rk-status__addr rk-mono">{bech32}</span> : ''}
               </p>
 
               <div className="rk-status__extras">
                 <h4>Standing permissions the rotation would touch</h4>
                 {extrasQ.isPending && <p>Reading grants, EVM window and 7702 consent…</p>}
-                {extrasQ.isError && <p>REST extras unavailable right now (proxy cold). The four values above are the chain read; the rest is in the snapshot.</p>}
+                {extrasQ.isError && <p>REST extras unavailable right now. The four values above are the chain read.</p>}
                 {extrasQ.data && (
-                  <ul>
-                    <li>Authz grants: <strong>{extrasQ.data.grants}</strong></li>
-                    <li>EVM window: <strong>{extrasQ.data.evmWindowLive ? 'open — rotation will close it' : 'none open'}</strong></li>
-                    <li>EIP-7702 consent: <strong>{extrasQ.data.delegationConsentLive ? 'present — rotation will delete it' : 'none'}{extrasQ.data.delegationNonce ? ` (nonce ${extrasQ.data.delegationNonce})` : ''}</strong></li>
-                    {extrasQ.data.algorithmName && <li>Algorithm: <strong>{extrasQ.data.algorithmName}</strong> · key type <strong>{extrasQ.data.keyType}</strong></li>}
-                  </ul>
+                  <FactRows
+                    rows={[
+                      {
+                        label: 'Authz grants',
+                        value: String(extrasQ.data.grants),
+                        chip: extrasQ.data.grants === 0 ? <State tone="muted">None</State> : <State tone="bad">{extrasQ.data.grants} open</State>,
+                      },
+                      {
+                        label: 'EVM window',
+                        value: extrasQ.data.evmWindowLive ? 'Open' : 'None',
+                        chip: extrasQ.data.evmWindowLive ? <State tone="bad">Closes</State> : <State tone="muted">No change</State>,
+                      },
+                      {
+                        label: 'EIP-7702 consent',
+                        value: extrasQ.data.delegationConsentLive
+                          ? `Present${extrasQ.data.delegationNonce ? ` (nonce ${extrasQ.data.delegationNonce})` : ''}`
+                          : 'None',
+                        chip: extrasQ.data.delegationConsentLive ? <State tone="bad">Deleted</State> : <State tone="muted">No change</State>,
+                      },
+                      ...(extrasQ.data.algorithmName
+                        ? [{
+                            label: 'Algorithm',
+                            value: <>{extrasQ.data.algorithmName} · {extrasQ.data.keyType}</>,
+                          }]
+                        : []),
+                    ]}
+                  />
                 )}
               </div>
 
               <div className="rk-status__gate" data-testid="popgate-demo">
                 <h4>Gate demo</h4>
                 {gateLive !== null && (
-                  <p data-testid="popgate-verdict">{gateLive ? 'Gate accepts this account.' : `Gate refuses: “${GATE_REJECT_REASON}”.`}</p>
+                  <FactRows
+                    rows={[{
+                      label: 'PopGate',
+                      value: gateLive ? 'Gate accepts this account.' : `Gate refuses: “${GATE_REJECT_REASON}”.`,
+                      valueTestid: 'popgate-verdict',
+                      chip: gateLive ? <State tone="good">Accept</State> : <State tone="bad">Refuse</State>,
+                    }]}
+                  />
                 )}
                 {gateLive === null && !gateQ.isError && <p>Reading the gate…</p>}
-                {gateQ.isError && <p>The gate read failed — the four values above are the chain read; try again.</p>}
+                {gateQ.isError && <p>The gate read failed — the four values above are the chain read.</p>}
               </div>
 
-              {/* The rotation record belongs to the sample account only —
-                  the old note showed it for any proven account. */}
+              {/* The rotation record belongs to the sample account only. */}
               {!compact && isSample && proven === true && (
-                <p className="rk-note">
-                  This account already proves possession. Rotation record:{' '}
-                  <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">tx {ROTATION_TX.slice(0, 8)}…{ROTATION_TX.slice(-6)}</a>, height {ROTATION_HEIGHT.toLocaleString('en-US')}, gas {ROTATION_GAS_USED.toLocaleString('en-US')}.
-                </p>
+                <FactRows
+                  rows={[{
+                    label: 'Rotation tx',
+                    value: (
+                      <>
+                        <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">tx {ROTATION_TX.slice(0, 8)}…{ROTATION_TX.slice(-6)}</a>
+                        {' '}· height {ROTATION_HEIGHT.toLocaleString('en-US')} · gas {ROTATION_GAS_USED.toLocaleString('en-US')}
+                      </>
+                    ),
+                    chip: <Tag kind="RECORDED" title="Cosmos tx, verified against the chain" />,
+                  }]}
+                />
               )}
 
               {/* "Record it" — owner only, LIVE proven status only. The
@@ -190,34 +243,22 @@ export function UpgradePanel() {
   return (
     <div className="rk-upgrade" data-testid="upgrade-panel">
       <h4>How to upgrade</h4>
-      <p>
-        Rotation is dual-signed by the old key and the new key, and the transaction
-        is hybrid-signed by the old key. Only the holder of the old ML-DSA-87 secret
-        can upgrade — no agent, delegate or website can do it for you, and this page
-        never asks for a secret.
-      </p>
+      <p>Only the old key&rsquo;s holder can rotate — this page never asks for a secret.</p>
       <ol>
         <li>
-          <strong>In QoreX:</strong> open QoreX&rsquo;s own key screen and rotate the
-          key there. A website cannot deep-link into it, and QoreX refuses key
-          management from a website. Whether QoreX has such a rotate screen
-          is <strong>unconfirmed</strong> — no probe has checked it; do not
-          assume it exists.
+          <strong>In QoreX:</strong> rotate on QoreX&rsquo;s own key screen. A website cannot deep-link into it.
+          Whether QoreX has such a screen is <strong>unconfirmed</strong> — do not assume it exists.
         </li>
         <li>
           <strong>Or with the companion CLI</strong> (local, your device only):
           <pre className="rk-code">{`npx @qorechain/rekey-cli --address qor1…\nrekey upgrade <address> --old-key ./old-key.json --new-key-out ./new-key.json`}</pre>
-          The CLI writes the new secret to a 0600 file before sending anything,
-          and prints the rotation tx hash. It never sends a secret anywhere.
+          The CLI writes the new secret to a 0600 file first, prints the rotation tx hash, and never sends a secret anywhere.
         </li>
       </ol>
       <p className="rk-warn" role="note">
         Rotation closes any open EVM window and deletes any EIP-7702 consent.
         Re-open the window and re-grant consent after rotating. If the old key is
         lost, the account cannot be upgraded by anyone.
-      </p>
-      <p className="rk-note">
-        Registry: recorded on chain by RekeyRegistry — the counter above reads it live.
       </p>
     </div>
   );

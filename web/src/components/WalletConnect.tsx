@@ -392,19 +392,14 @@ export function WalletConnect({ onConnected, onDisconnected, recordMode = false,
           <p className="rk-wallet__note">
             {recordMode ? (
               <>
-                QoreX connects here only to sign the record text with your
-                post-quantum key. The site only reads your key status from
-                the chain — it never asks for a secret and it cannot
-                register, migrate or rotate a key.
+                QoreX connects only to sign the record text. The site never asks for a secret
+                and cannot register, migrate or rotate a key.
               </>
             ) : (
               <>
                 Connect QoreX (or another EVM wallet) to check your own address. This site only
-                reads your key status from the chain — it never asks for a secret and it cannot
-                register, migrate or rotate a key. Key management happens in QoreX itself or
-                via the CLI. The native lane connects the qor1 address instead; the EVM lane
-                connects the 0x address. A remembered connection comes back on its own next
-                visit, without asking again.
+                reads your key status from the chain — it never asks for a secret and cannot
+                register, migrate or rotate a key.
               </>
             )}
           </p>

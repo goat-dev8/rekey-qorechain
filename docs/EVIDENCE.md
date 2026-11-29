@@ -132,8 +132,60 @@ home menu — captured in the outside-user sim screenshot
 `~/workspace/qorechain-friend/outside-sim/shots/r2-home-before-switch.png`
 (R2 wallet, 29 Nov 2026; see also
 `~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md` §6).
-The button was seen, not clicked through — what it opens is not yet
-probed.
+**Update 29 Nov 2026 ~21:35 EET (outside-user sim, SIMULATED — team-run
+fresh wallet R2, not a real user): the button has now been clicked through
+end to end.** The rotate screen explains the replacement, then requires a
+second tap ("Tap again to rotate the key") — the first probe's single-click
+scripts stalled on that confirm state; the two-click sequence works.
+Rotation broadcast ("Signing (hybrid PQC) & broadcasting…") and confirmed
+on chain: R2 rotation tx
+[`11259680A9FB969D0073F00B3F89FEA7E3C51296686C5937567673DFD2C14686`](https://explore.qore.network/tx/11259680A9FB969D0073F00B3F89FEA7E3C51296686C5937567673DFD2C14686),
+height 10986192, fee ≈ 85,020 uqor; the on-chain key changed (sha256
+`0x162f47c4…` → `0x2ce42cbd…`), still possessionProven=true. A
+post-rotation native send also succeeded (tx
+[`C10AEA0E20027AB8007059CD49A0FC40ADB35B8B9A7ABF7522B5A6560A793885`](https://explore.qore.network/tx/C10AEA0E20027AB8007059CD49A0FC40ADB35B8B9A7ABF7522B5A6560A793885),
+height 10986717, code 0) — rotation does not brick the wallet.
+
+**Stale-signer finding (SIMULATED, same R2 run): after rotation, QoreX
+`signArbitrary` keeps signing with the PRE-rotation key.** A fresh live
+signature of the exact record text (4,627-byte ML-DSA-87, via the site's
+RecordPanel on the new build `index-M7HEQZe-.js`) verifies off-chain
+(`pqcVerify`) against the OLD key = true, against the NEW key = false;
+on-chain `verifyRecord` (eth_call) = false while `statusOf` reads the NEW
+key as registered/proven. The relayer therefore rightly refused the record
+(`POST /record-relay/record` → 400 "the chain refuses this record…").
+The stale signer survives wallet lock/unlock AND a full browser restart;
+native transaction signing follows the rotation. Consequence: for a
+rotated account the SIGNED record path cannot succeed from this wallet —
+record BEFORE rotating, or the signer must be refreshed QoreX-side. This
+is a QoreX-side finding, not a Rekey site/relayer/contract defect; the
+unsigned `record()` path (proven key only) is unaffected. Full detail:
+`~/workspace/qorechain-friend/outside-user-sim-2026-11-29.md` §1.1.
+
+**Live-browser signed record (SIMULATED, R3 wallet, 29 Nov 2026 ~21:57 EET
+— closes the open gap above):** fresh QoreX wallet R3
+`qor1c42r4gh7ar9enn6xx2rnkye4rqgga9px8zcjtf` /
+`0xc5543aa2fee8cb99cf4632873b133518108e9426` (profile
+`cft-profile-outside-r3`, team-run simulation, NOT a real user), funded
++300,000 uqor from team test pass2-granter (tx
+[`2EF7136A3B8A01D4A11F3823F30896E93B4BD8E87CECA9CE1076D54AFB05F957`](https://explore.qore.network/tx/2EF7136A3B8A01D4A11F3823F30896E93B4BD8E87CECA9CE1076D54AFB05F957),
+height 10987264), first send (key registration) tx
+[`DF4868A0BE4144F8C02DF1D3DFDFEFC648A041128483DD0C86E994954414B7B5`](https://explore.qore.network/tx/DF4868A0BE4144F8C02DF1D3DFDFEFC648A041128483DD0C86E994954414B7B5),
+height 10987314, code 0. **No rotation before the record** (per the
+stale-signer finding). Record text
+`rekey:record|0xc5543aa2fee8cb99cf4632873b133518108e9426|0xa9583114a35b5144b6ca0b1fd4d9cbc692cd42a876e98210dac7d674a08b1b61`,
+signed live in QoreX via the site's RecordPanel ("Sign the record with
+QoreX") on build `index-M7HEQZe-.js`; `POST /record-relay/record` → **200
+`{"txHash":"0x87300ad2e646d6110c99b8fe08a052bfe8847c1ee24816a5045f60bd7dceff27"}`**;
+record tx
+[`0x87300ad2e646d6110c99b8fe08a052bfe8847c1ee24816a5045f60bd7dceff27`](https://explore.qore.network/tx/0x87300ad2e646d6110c99b8fe08a052bfe8847c1ee24816a5045f60bd7dceff27),
+block 10987410, status 1, from the relayer key
+`0xB9c49f02fBcFaD4390A255F5647410e2E38d0D48`, gasUsed 500,000, `Upgraded` +
+`RecordSigned` events (both topics confirmed on the receipt for account
+`0xc5543aa2…`); `upgradeCount()` **2 → 3** (live eth_call). This is
+the first signed record whose signature came from a live QoreX
+`signArbitrary` click-through in the browser — the G1 1→2 signature was
+CLI-produced crypto.
 
 ## Accounts in the live tests
 

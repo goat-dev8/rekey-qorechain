@@ -43,7 +43,7 @@ export function computeFlowSteps({ checked, reading, proven, hasStatus }: FlowIn
       title: 'Paste an address',
       sub: checked ? 'Address on the page' : 'No wallet, no secret',
       state: checked ? 'done' : 'current',
-      href: '#check',
+      href: '#check-key',
     },
     {
       id: 'read',
@@ -56,7 +56,7 @@ export function computeFlowSteps({ checked, reading, proven, hasStatus }: FlowIn
           ? 'Reading from the chain…'
           : 'pqcKeyStatus, live from the chain',
       state: hasStatus ? 'done' : checked ? 'current' : 'next',
-      href: '#check',
+      href: '#check-key',
     },
     {
       id: 'rotate',
@@ -75,7 +75,7 @@ export function computeFlowSteps({ checked, reading, proven, hasStatus }: FlowIn
       title: 'Proof on chain',
       sub: `Rotation tx ${ROTATION_TX.slice(0, 8)}… on chain`,
       state: 'done',
-      href: '#proof-band',
+      href: '#proof',
     },
   ];
 }

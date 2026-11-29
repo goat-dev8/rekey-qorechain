@@ -158,6 +158,7 @@ test.describe('/app flow with mocked chain', () => {
     await mockChain(page, true);
     await mockRestEmpty(page);
     await page.goto('/app?nolenis');
+    await page.getByTestId('app-tab-check-key').click();
     await page.getByTestId('address-input').fill(SAMPLE_HEX);
     await page.getByTestId('check-button').click();
     await expect(page.getByTestId('status-proven')).toHaveText('true');
@@ -170,10 +171,12 @@ test.describe('/app flow with mocked chain', () => {
     await mockChain(page, false);
     await mockRestEmpty(page);
     await page.goto('/app?nolenis');
+    await page.getByTestId('app-tab-check-key').click();
     await page.getByTestId('address-input').fill(SAMPLE_HEX);
     await page.getByTestId('check-button').click();
     await expect(page.getByTestId('status-proven')).toHaveText('false');
     await expect(page.getByTestId('status-verdict')).toContainText('Legacy key');
+    await page.getByTestId('app-tab-rotate').click();
     await expect(page.getByTestId('upgrade-panel')).toContainText('Rotation closes any open EVM window');
   });
 
@@ -182,13 +185,14 @@ test.describe('/app flow with mocked chain', () => {
     // snapshot (1, labelled Recorded snapshot), never a bare dash next
     // to a Live tag.
     await page.route('https://evm-testnet.qore.host/**', (route) => route.abort('failed'));
-    await page.goto('/app?nolenis');
+    await page.goto('/app?nolenis#proof');
     await expect(page.getByTestId('registry-counter')).toHaveText('1', { timeout: 15000 });
     await expect(page.getByText('Recorded snapshot')).toBeVisible();
   });
 
   test('invalid address is rejected by the form', async ({ page }) => {
     await page.goto('/app?nolenis');
+    await page.getByTestId('app-tab-check-key').click();
     await page.getByTestId('address-input').fill('not an address');
     await page.getByTestId('check-button').click();
     await expect(page.getByRole('alert')).toContainText('0x address');
@@ -204,16 +208,135 @@ test.describe('/app flow with mocked chain', () => {
   test('/app has no horizontal overflow once the status, gate and upgrade panel render', async ({ page }) => {
     // Regression: the CLI <pre> inside the upgrade grid used to force its
     // <li> (and the whole page) to 665px on a 390px viewport. Runs at
-    // 1280px on desktop and 390px on the mobile project.
+    // 1280px on desktop and 390px on the mobile project. Each tab is
+    // checked on its own — only the active panel is visible.
     await mockChain(page, true);
     await mockRestEmpty(page);
     await page.goto('/app?nolenis');
+    await page.getByTestId('app-tab-check-key').click();
     await page.getByTestId('address-input').fill(SAMPLE_HEX);
     await page.getByTestId('check-button').click();
     await expect(page.getByTestId('status-result')).toBeVisible();
-    await expect(page.getByTestId('upgrade-panel')).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    let overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+    await page.getByTestId('app-tab-rotate').click();
+    await expect(page.getByTestId('upgrade-panel')).toBeVisible();
+    overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+    await page.getByTestId('app-tab-proof').click();
+    await expect(page.getByTestId('proof-band')).toBeVisible();
+    overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe('/app tabs', () => {
+  test('Overview is the default tab: stepper and start-here visible, other panels hidden', async ({ page }) => {
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto('/app?nolenis');
+    await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('flow-stepper')).toBeVisible();
+    await expect(page.getByTestId('start-here')).toBeVisible();
+    await expect(page.getByTestId('status-check')).toBeHidden();
+    await expect(page.getByTestId('upgrade-panel')).toBeHidden();
+    await expect(page.getByTestId('proof-band')).toBeHidden();
+  });
+
+  test('clicking a tab shows only its panel and writes its hash', async ({ page }) => {
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto('/app?nolenis');
+    await page.getByRole('tab', { name: 'Proof' }).click();
+    await expect(page.getByTestId('proof-band')).toBeVisible();
+    await expect(page.getByTestId('flow-stepper')).toBeHidden();
+    await expect(page.getByTestId('status-check')).toBeHidden();
+    await expect(page.url()).toContain('#proof');
+    await page.getByRole('tab', { name: 'Questions' }).click();
+    await expect(page.getByText('Questions a sceptic asks.')).toBeVisible();
+    await expect(page.url()).toContain('#questions');
+  });
+
+  test('deep links open their tab: #check-key, #rotate, #proof, #questions', async ({ page }) => {
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto('/app?nolenis#check-key');
+    await expect(page.getByTestId('status-check')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Check a key' })).toHaveAttribute('aria-selected', 'true');
+    await page.goto('/app?nolenis#rotate');
+    await expect(page.getByTestId('upgrade-panel')).toBeVisible();
+    await page.goto('/app?nolenis#proof');
+    await expect(page.getByTestId('proof-band')).toBeVisible();
+    await expect(page.getByTestId('registry-counter')).toBeVisible();
+    await page.goto('/app?nolenis#questions');
+    await expect(page.getByText('Questions a sceptic asks.')).toBeVisible();
+  });
+
+  test('back and forward move between tabs', async ({ page }) => {
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto('/app?nolenis');
+    await page.getByRole('tab', { name: 'Rotate' }).click();
+    await expect(page.getByTestId('upgrade-panel')).toBeVisible();
+    await page.getByRole('tab', { name: 'Proof' }).click();
+    await expect(page.getByTestId('proof-band')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId('upgrade-panel')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Rotate' })).toHaveAttribute('aria-selected', 'true');
+    await page.goForward();
+    await expect(page.getByTestId('proof-band')).toBeVisible();
+  });
+
+  test('a flow-step link jumps to its tab', async ({ page }) => {
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto('/app?nolenis');
+    await page.getByTestId('flow-step-proof').click();
+    await expect(page.getByTestId('proof-band')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Proof' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.url()).toContain('#proof');
+  });
+
+  test('arrow keys move between tabs', async ({ page }) => {
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto('/app?nolenis');
+    await page.getByRole('tab', { name: 'Check a key' }).click();
+    await page.getByRole('tab', { name: 'Check a key' }).press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Rotate' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('upgrade-panel')).toBeVisible();
+    await page.getByRole('tab', { name: 'Rotate' }).press('ArrowLeft');
+    await expect(page.getByRole('tab', { name: 'Check a key' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('/check/:address opens the Check tab directly', async ({ page }) => {
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto(`/check/${SAMPLE_HEX}?nolenis`);
+    await expect(page.getByTestId('status-check')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Check a key' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('status-proven')).toHaveText('true');
+  });
+
+  test('the tab bar is sticky while scrolling the Proof tab', async ({ page }) => {
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto('/app?nolenis#proof');
+    await expect(page.getByTestId('proof-band')).toBeVisible();
+    const info = await page.evaluate(() => {
+      const el = document.querySelector('[role="tablist"]') as HTMLElement;
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      return {
+        position: getComputedStyle(el).position,
+        scrollable: document.documentElement.scrollHeight > window.innerHeight,
+      };
+    });
+    expect(info.position).toBe('sticky');
+    if (info.scrollable) {
+      await page.waitForTimeout(300);
+      const top = await page.getByRole('tablist').evaluate((el) => el.getBoundingClientRect().top);
+      expect(top).toBeLessThanOrEqual(1);
+    }
   });
 });
 

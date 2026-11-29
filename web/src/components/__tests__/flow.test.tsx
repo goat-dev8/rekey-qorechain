@@ -7,9 +7,9 @@ describe('computeFlowSteps', () => {
   it('fresh visitor: paste is current, read and rotate are next, proof is done', () => {
     const steps = computeFlowSteps({ checked: false, reading: false, proven: null, hasStatus: false });
     expect(steps.map((s) => s.state)).toEqual(['current', 'next', 'next', 'done']);
-    expect(steps[0].href).toBe('#check');
+    expect(steps[0].href).toBe('#check-key');
     expect(steps[2].href).toBe('#rotate');
-    expect(steps[3].href).toBe('#proof-band');
+    expect(steps[3].href).toBe('#proof');
     expect(steps[3].sub).toContain('322794CE');
   });
 
@@ -39,7 +39,7 @@ describe('FlowStepper', () => {
     expect(container.textContent).toContain('Step 3 of 4 — Rotate if legacy. 3 of 4 done.');
     expect(screen.getByTestId('flow-step-rotate').getAttribute('href')).toBe('#rotate');
     expect(screen.getByTestId('flow-step-rotate').getAttribute('aria-current')).toBe('step');
-    expect(screen.getByTestId('flow-step-proof').getAttribute('href')).toBe('#proof-band');
+    expect(screen.getByTestId('flow-step-proof').getAttribute('href')).toBe('#proof');
   });
 
   it('fresh visitor: the key sits unturned and the line is unfilled', () => {

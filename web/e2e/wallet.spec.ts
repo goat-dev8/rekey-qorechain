@@ -65,6 +65,7 @@ async function mockChain(page: Page, proven: boolean) {
 
 /** Paste an address and read it — the visitor flow, no wallet at all. */
 async function checkAddress(page: Page, address: string) {
+  await page.getByTestId('app-tab-check-key').click();
   await page.getByTestId('address-input').fill(address);
   await page.getByTestId('check-button').click();
   await expect(page.getByTestId('status-result')).toBeVisible();

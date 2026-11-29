@@ -70,6 +70,42 @@ secret in the open. So a small server holds the key and broadcasts.
   afterwards with PUT `/env-vars`; the first deploy failed with exit 1
   because `REGISTRY_ADDRESS` was missing — fixed by setting the vars and
   redeploying).
+
+## N-3 (29 Nov 2026) — fast 502s from the Render proxy, then recovery
+
+- Pass-2 QA saw `GET /health` return 502 twice mid-pass, then 200 at
+  the final check. The same window recurred while fixing it: 5
+  consecutive 502s (~1s each, Render's own Bad Gateway page — no
+  healthy instance behind the proxy) plus a 502 on `POST /record`,
+  then 200 (`{"ok":true,"service":"rekey-record-relayer"}`, 1.04s) at
+  11:20:35 UTC. The relayer code was not at fault — the Render proxy
+  had no instance to reach for several minutes (restart / redeploy /
+  wake), then the service came back on its own.
+- The blueprint (`server/relayer-render.yaml`) still said `plan: free`
+  while this doc and `docs/PART_B.md` record the live service as
+  starter — drift, now corrected to starter so a Blueprint sync can
+  never silently downgrade it. Whether the dashboard itself still
+  holds the starter plan could not be verified from this machine (no
+  Render API access here): if the dashboard is actually free, the
+  502 window was a sleep/wake cycle and the starter plan is the fix;
+  if it is starter, the window was a restart and the plan was never
+  the cause. Either way the repo now states starter, and the client
+  no longer fails a record inside such a window (below).
+- Client fix (web): `submitRecord` and the new `fetchRelayerHealth`
+  retry through `fetchRelayerWithRetry` — up to 4 attempts, 5s/10s/20s
+  backoff, 20s per-attempt timeout. Retried: a network failure, and a
+  502/503/504 whose body is the Render proxy's Bad Gateway page.
+  Never retried: a 4xx, and a 502/503/504 whose body is the relayer's
+  own JSON `{error}` (e.g. "redeploy pending", or a record tx that
+  reverted after broadcast — re-broadcasting that would pay gas again
+  for a record the chain already refused). `RecordPanel` shows the
+  relayer's liveness (probed on mount) and the submit keeps the
+  signature usable when the relayer is down. Residual risk: a window
+  longer than the ~35s retry budget still fails the submit — with a
+  clear message, and the signature stays valid to retry later.
+- The R-5 fix for the landing `/health` probe is in
+  `web/src/lib/proxyHealth.ts` (90s timeout, one retry, probe only
+  once the proof wall is near the viewport).
 - Env on the service: `REGISTRY_ADDRESS` =
   `0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd` (v2 registry),
   `RELAYER_PRIVATE_KEY` = the seed-derived deployer key (testnet only;

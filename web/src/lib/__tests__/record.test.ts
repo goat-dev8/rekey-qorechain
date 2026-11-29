@@ -3,10 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { KEY_BYTES } from '../../data/provenKey';
 import {
   RECORD_SIG_BYTES_LEN,
+  RELAYER_MAX_ATTEMPTS,
   SECP_SIGNATURE_MESSAGE,
   SIGN_ARBITRARY_REFUSED_MESSAGE,
+  RelayerRefusal,
   buildRecordText,
   decodeBase64ToBytes,
+  fetchRelayerHealth,
+  fetchRelayerWithRetry,
   isSignArbitraryNotSupported,
   isWrongKeySignatureError,
   parseRecordText,
@@ -209,9 +213,13 @@ describe('relayer submission', () => {
     const fetchFn = vi.fn(async () => {
       throw new Error('network down');
     });
-    await expect(submitRecord(submission, fetchFn as never)).rejects.toThrow(
-      /could not be reached/,
-    );
+    await expect(
+      submitRecord(submission, fetchFn as never, {
+        attempts: 3,
+        delaysMs: [0, 0],
+        timeoutMs: 5_000,
+      }),
+    ).rejects.toThrow(/could not be reached/);
   });
   it('an answer without a tx hash is not a success', async () => {
     const fetchFn = vi.fn(async () => ({
@@ -221,5 +229,140 @@ describe('relayer submission', () => {
     await expect(submitRecord(submission, fetchFn as never)).rejects.toThrow(
       /without a transaction hash/,
     );
+  });
+});
+
+describe('relayer retry (N-3: fast Render-proxy 502s while the service wakes)', () => {
+  const submission = {
+    account: HEX,
+    data: buildRecordText(HEX, HASH),
+    signature: `0x${'ab'.repeat(RECORD_SIG_BYTES_LEN)}`,
+  };
+  const txHash = `0x${'cd'.repeat(32)}`;
+  // No real waiting in tests: zero backoff, short per-attempt timeout.
+  const fastRetry = { attempts: 3, delaysMs: [0, 0], timeoutMs: 5_000 };
+  const okRes = () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ txHash }),
+  });
+  const proxy502 = () => ({
+    ok: false,
+    status: 502,
+    // The Render proxy's own Bad Gateway page: HTML, not JSON.
+    text: async () => '<html><title>502</title>Bad Gateway</html>',
+  });
+
+  it('retries a Render-proxy 502 (HTML body) and succeeds on the next try', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(proxy502())
+      .mockResolvedValueOnce(okRes());
+    await expect(
+      submitRecord(submission, fetchFn as never, fastRetry),
+    ).resolves.toEqual({ txHash });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries after the fetch itself throws, then succeeds', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce(okRes());
+    await expect(
+      submitRecord(submission, fetchFn as never, fastRetry),
+    ).resolves.toEqual({ txHash });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it('does NOT retry a 502 that carries the relayer JSON error — that is its verdict', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: false,
+      status: 502,
+      text: async () => JSON.stringify({ error: 'redeploy pending' }),
+    }));
+    await expect(
+      submitRecord(submission, fetchFn as never, fastRetry),
+    ).rejects.toThrow(/redeploy pending/);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('does NOT retry a 400 — the relayer refused the record itself', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'new key did not sign the record' }),
+    }));
+    await expect(
+      submitRecord(submission, fetchFn as never, fastRetry),
+    ).rejects.toThrow(/new key did not sign the record/);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up after all attempts and keeps the signature usable', async () => {
+    const fetchFn = vi.fn(async () => proxy502());
+    await expect(
+      submitRecord(submission, fetchFn as never, fastRetry),
+    ).rejects.toThrow(/could not be reached/);
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+  });
+
+  it('fetchRelayerWithRetry defaults to 4 attempts', () => {
+    expect(RELAYER_MAX_ATTEMPTS).toBe(4);
+  });
+
+  it('a relayer JSON error surfaces as a RelayerRefusal, not the generic message', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: false,
+      status: 502,
+      text: async () => JSON.stringify({ error: 'redeploy pending' }),
+    }));
+    await expect(
+      fetchRelayerWithRetry('/record-relay/record', undefined, fetchFn as never, fastRetry),
+    ).rejects.toBeInstanceOf(RelayerRefusal);
+  });
+});
+
+describe('relayer health probe (N-3)', () => {
+  const fastRetry = { attempts: 3, delaysMs: [0, 0], timeoutMs: 5_000 };
+  it('true only on 200 + ok:true', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true, service: 'rekey-record-relayer' }),
+    }));
+    await expect(fetchRelayerHealth(fetchFn as never, fastRetry)).resolves.toBe(true);
+    expect(fetchFn).toHaveBeenCalledWith('/record-relay/health', expect.anything());
+  });
+  it('false when the relayer answers ok:false', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: false }),
+    }));
+    await expect(fetchRelayerHealth(fetchFn as never, fastRetry)).resolves.toBe(false);
+  });
+  it('null when the relayer never answers, after all retries', async () => {
+    const fetchFn = vi.fn(async () => {
+      throw new Error('network down');
+    });
+    await expect(fetchRelayerHealth(fetchFn as never, fastRetry)).resolves.toBeNull();
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+  });
+  it('rides out a proxy 502 and reports live once the service answers', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 502,
+        text: async () => '<html>Bad Gateway</html>',
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true }),
+      });
+    await expect(fetchRelayerHealth(fetchFn as never, fastRetry)).resolves.toBe(true);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 });

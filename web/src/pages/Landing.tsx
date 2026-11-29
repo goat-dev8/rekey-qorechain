@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
@@ -9,9 +10,9 @@ import {
   ROTATION_HEIGHT, ROTATION_TIME, ROTATION_TX, SAMPLE_BECH32, SAMPLE_CREATED_HEIGHT,
   SAMPLE_HEX, SIG_BYTES_LEN, SNAPSHOT_BLOCK, SNAPSHOT_CAPTURED_AT, SNAPSHOT_COUNT,
   STATUS_RUN_BLOCK,
-  restBase,
 } from '../config';
 import { readBlockNumber, readUpgradeCount } from '../lib/chain';
+import { fetchProxyHealth } from '../lib/proxyHealth';
 import { Count, Rise, SvgCheck, Tag, type TagKind } from '../components/bits';
 import { ExpandingCta, Footer } from '../components/Closing';
 import { DarkStage } from '../components/DarkStage';
@@ -21,30 +22,6 @@ import { Strip } from '../components/Strip';
 import { Timeline } from '../components/Timeline';
 
 const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
-
-/** Proxy liveness: GET /health on the proxy origin and require JSON ok:true.
- *  A 200 with HTML (SPA fallback) is not ok — the JSON parse fails and the
- *  block honestly reports unavailable.
- *  The abort timeout is 30s, not 5s: the proxy is a Render free-plan
- *  service and a cold start can take ~15–30s; a 5s timeout aborted the
- *  probe itself on a cold proxy (nightly QA R-2: ERR_ABORTED on /health).
- *  An abort still lands in the catch below and shows "unavailable" —
- *  no status is ever claimed from a probe that did not answer. */
-async function fetchProxyHealth(): Promise<boolean | null> {
-  try {
-    const base = restBase();
-    const origin = base.startsWith('http') ? new URL(base).origin : window.location.origin;
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 30_000);
-    const res = await fetch(`${origin}/health`, { signal: ctrl.signal });
-    clearTimeout(t);
-    if (!res.ok) return false;
-    const json = (await res.json()) as { ok?: unknown };
-    return json.ok === true;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Page order is the Rekey fingerprint — a cinematic rotation timeline, not
@@ -61,7 +38,30 @@ async function fetchProxyHealth(): Promise<boolean | null> {
 export function LandingPage() {
   const blockQ = useQuery({ queryKey: ['block'], queryFn: readBlockNumber, staleTime: 15_000, retry: 1 });
   const countQ = useQuery({ queryKey: ['upgradeCount'], queryFn: readUpgradeCount, staleTime: 30_000, retry: 1 });
-  const proxyQ = useQuery({ queryKey: ['proxyHealth'], queryFn: fetchProxyHealth, staleTime: 60_000, retry: 1 });
+  // R-5: the proxy /health probe only runs once the proof wall (where its
+  // result is displayed) is near the viewport. Firing it on mount meant
+  // a quick landing → /app navigation aborted a probe nobody was looking
+  // at yet — the ERR_ABORTED noise pass-2 QA saw on most loads. The
+  // observer disconnects once fired; the probe itself (90s timeout, one
+  // retry) lives in lib/proxyHealth.ts.
+  const proofRef = useRef<HTMLElement>(null);
+  const [proofInView, setProofInView] = useState(false);
+  useEffect(() => {
+    const el = proofRef.current;
+    if (!el || proofInView) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setProofInView(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: '400px' },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [proofInView]);
+  const proxyQ = useQuery({ queryKey: ['proxyHealth'], queryFn: () => fetchProxyHealth(), staleTime: 60_000, retry: 1, enabled: proofInView });
   const block = blockQ.data ?? null;
 
   return (
@@ -97,7 +97,7 @@ export function LandingPage() {
         <DarkStage />
 
         {/* 5 — Proof wall: an irregular wall of records, no duplicates. */}
-        <section className="rk-proof" id="proof">
+        <section className="rk-proof" id="proof" ref={proofRef}>
           <div className="rk-wrap">
             <Rise as="h2" className="rk-h2" text="Every claim has a record." />
             <p className="rk-lead">Real hashes, real heights. Click any record to open it.</p>

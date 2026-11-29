@@ -255,6 +255,138 @@ export function signatureToHex(signature: unknown): string {
   return hex;
 }
 
+/** The relayer's own verdict, told apart from a gateway failure: thrown
+ *  when a 502/503/504 carries the relayer's JSON {error} body. It is
+ *  never retried — the relayer already decided. */
+export class RelayerRefusal extends Error {}
+
+/** How many times a relayer call is attempted in total (first try + retries). */
+export const RELAYER_MAX_ATTEMPTS = 4;
+/** Backoff between relayer attempts. The Render proxy answers a fast 502
+ *  while the service is waking, and a wake takes tens of seconds, so the
+ *  waits grow (5s, 10s, 20s) instead of hammering a booting instance. */
+export const RELAYER_RETRY_DELAYS_MS = [5_000, 10_000, 20_000];
+/** One attempt is abandoned after this long — a waking service holds the
+ *  request, and a hung attempt must not eat the whole retry budget. */
+export const RELAYER_ATTEMPT_TIMEOUT_MS = 20_000;
+
+export interface RelayerRetryOptions {
+  attempts?: number;
+  delaysMs?: number[];
+  timeoutMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+const defaultSleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Statuses that mean "the request never reached the relayer" (or the
+ *  gateway in front of it) — safe to retry. A 4xx is the relayer's own
+ *  verdict and is never retried. */
+function isRetryableStatus(status: number): boolean {
+  return status === 502 || status === 503 || status === 504;
+}
+
+/**
+ * Fetch against the record relayer with a per-attempt timeout and a
+ * retry loop for the failures a waking Render service produces
+ * (N-3, 29 Nov 2026: fast 502s from the Render proxy, then 200 once
+ * the service was back — a record attempt inside that window used to
+ * fail outright).
+ *
+ * Retried: the fetch throwing (network down, attempt timed out) and a
+ * 502/503/504 whose body is NOT the relayer's JSON {error} (the Render
+ * proxy's Bad Gateway page — the request never reached the service).
+ * Never retried: any other status, and a 502/503/504 whose body IS the
+ * relayer's JSON {error} — that is the relayer speaking, so a
+ * RelayerRefusal carrying its message is thrown at once.
+ * When every attempt is retryable and fails, the "could not be reached"
+ * error is thrown (the caller turns it into the keep-your-signature
+ * message).
+ */
+export async function fetchRelayerWithRetry(
+  url: string,
+  init: RequestInit | undefined,
+  fetchFn: typeof fetch,
+  options: RelayerRetryOptions = {},
+): Promise<Response> {
+  const attempts = options.attempts ?? RELAYER_MAX_ATTEMPTS;
+  const delays = options.delaysMs ?? RELAYER_RETRY_DELAYS_MS;
+  const timeoutMs = options.timeoutMs ?? RELAYER_ATTEMPT_TIMEOUT_MS;
+  const sleep = options.sleep ?? defaultSleep;
+  for (let i = 0; i < attempts; i++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    let res: Response;
+    try {
+      res = await fetchFn(url, { ...init, signal: ctrl.signal });
+    } catch {
+      clearTimeout(timer);
+      if (i < attempts - 1) {
+        await sleep(delays[Math.min(i, delays.length - 1)] ?? 0);
+        continue;
+      }
+      break;
+    }
+    clearTimeout(timer);
+    if (!isRetryableStatus(res.status)) return res;
+    let bodyText = '';
+    try {
+      bodyText = typeof res.text === 'function' ? await res.text() : '';
+    } catch {
+      bodyText = '';
+    }
+    let relayerError: string | null = null;
+    try {
+      const parsed = JSON.parse(bodyText) as { error?: unknown };
+      if (parsed && typeof parsed.error === 'string') {
+        relayerError = parsed.error;
+      }
+    } catch {
+      // Not JSON — the proxy's Bad Gateway page, not the relayer.
+    }
+    if (relayerError !== null) throw new RelayerRefusal(relayerError);
+    if (i < attempts - 1) {
+      await sleep(delays[Math.min(i, delays.length - 1)] ?? 0);
+      continue;
+    }
+    break;
+  }
+  throw new Error(
+    `The record relayer could not be reached after ${attempts} tries — ` +
+      'a waking service can take a minute to come up.',
+  );
+}
+
+/**
+ * GET the relayer's /health with the same retry as a submit: true only
+ * on 200 + {ok:true}; false when it answers anything else; null when
+ * it never answers (down or still waking after all retries).
+ */
+export async function fetchRelayerHealth(
+  fetchFn: typeof fetch = fetch,
+  retryOptions: RelayerRetryOptions = {},
+): Promise<boolean | null> {
+  let res: Response;
+  try {
+    res = await fetchRelayerWithRetry(
+      `${relayerBase()}/health`,
+      undefined,
+      fetchFn,
+      retryOptions,
+    );
+  } catch {
+    return null;
+  }
+  if (!res.ok) return false;
+  try {
+    const json = (await res.json()) as { ok?: unknown };
+    return json.ok === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Where the record relayer lives. `VITE_RELAYER_URL` (set in Vercel once
  * the relayer service exists) wins; otherwise the same-origin
@@ -279,19 +411,40 @@ export interface RecordSubmission {
  * Ask the relayer to submit recordWithSignature. Returns the tx hash.
  * The relayer can censor but never forge: the contract verifies the
  * signature on chain. Throws a human message on any failure.
+ *
+ * N-3 (29 Nov 2026): the Render service in front of the relayer answers
+ * a fast 502 while it is waking (or restarting) — the request never
+ * reaches the relayer. So the submit retries through
+ * fetchRelayerWithRetry: a network failure or a 502/503/504 with a
+ * non-JSON body (the Render proxy's own Bad Gateway page) is retried
+ * with backoff. A 502/503/504 whose body IS the relayer's JSON {error}
+ * is the relayer's own verdict (e.g. "redeploy pending", or a record
+ * transaction that reverted after broadcast) — that is never retried:
+ * re-broadcasting a reverted record would pay gas again for a record
+ * the chain already refused. A 4xx is likewise never retried.
  */
 export async function submitRecord(
   submission: RecordSubmission,
   fetchFn: typeof fetch = fetch,
+  retryOptions: RelayerRetryOptions = {},
 ): Promise<{ txHash: string }> {
   let res: Response;
   try {
-    res = await fetchFn(`${relayerBase()}/record`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(submission),
-    });
-  } catch {
+    res = await fetchRelayerWithRetry(
+      `${relayerBase()}/record`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(submission),
+      },
+      fetchFn,
+      retryOptions,
+    );
+  } catch (err) {
+    // A RelayerRefusal is the relayer's own verdict — surface it
+    // verbatim. Anything else is the service being unreachable even
+    // after retries; the signature is still valid, so say so.
+    if (err instanceof RelayerRefusal) throw err;
     throw new Error(
       'The record relayer could not be reached. The signature is still ' +
         'valid — try again, or keep it and submit it later.',

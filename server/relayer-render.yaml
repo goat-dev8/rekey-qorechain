@@ -2,7 +2,16 @@ services:
   - type: web
     name: rekey-record-relayer
     env: node
-    plan: free
+    # Starter, always on — NOT free. The live service was created on the
+    # starter plan (server/RELAYER.md) because a judge's record click
+    # must not hit a free-plan cold start, but this file still said
+    # free (N-3, 29 Nov 2026). A free plan sleeps after 15 minutes idle
+    # and answers a fast 502 from the Render proxy while it wakes; the
+    # client now retries through that window, but the plan is what keeps
+    # the record step off the cold-start path in the first place. This
+    # file must match the dashboard: if a Blueprint sync ever applies
+    # it, it must not silently downgrade the service back to free.
+    plan: starter
     buildCommand: npm install
     startCommand: npm run start:relayer
     healthCheckPath: /health

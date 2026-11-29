@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { EXPLORER_TX } from '../config';
 import {
   SIGN_ARBITRARY_REFUSED_MESSAGE,
   buildRecordText,
+  fetchRelayerHealth,
   isSignArbitraryNotSupported,
   pubkeyHashOf,
   signatureToHex,
@@ -60,6 +61,23 @@ export function RecordPanel({
   const [error, setError] = useState<string | null>(null);
   const [signRefused, setSignRefused] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Relayer liveness (N-3): probed once on mount, with the same retry
+  // the submit uses. Display only — signing never depends on it, and a
+  // submit retries on its own even if this probe says down.
+  const [relayer, setRelayer] = useState<'checking' | 'live' | 'down'>('checking');
+  useEffect(() => {
+    let cancelled = false;
+    fetchRelayerHealth()
+      .then((ok) => {
+        if (!cancelled) setRelayer(ok === true ? 'live' : 'down');
+      })
+      .catch(() => {
+        if (!cancelled) setRelayer('down');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const connectedMatches =
     connectedBech32 !== null &&
@@ -134,6 +152,13 @@ export function RecordPanel({
         this page uses its 4,627-byte post-quantum part; the record only
         counts if the chain verifies that signature against this
         account&rsquo;s proven key.
+      </p>
+      <p className="rk-note" data-testid="relayer-status">
+        {relayer === 'checking'
+          ? 'Checking the record relayer…'
+          : relayer === 'live'
+            ? 'Record relayer live — it answers /health.'
+            : 'The record relayer did not answer (it may be waking up). Signing still works — submitting retries automatically, and your signature stays valid if the relayer is down.'}
       </p>
       <dl className="rk-status__grid">
         <div>

@@ -1,6 +1,6 @@
 {
-  "blockHeight": 10941336,
-  "capturedAt": "2026-11-29T01:12:32Z",
+  "blockHeight": 10956445,
+  "capturedAt": "2026-11-29T07:07:39Z",
   "capturedFrom": "evm-testnet.qore.host + api-testnet.qore.host (direct curl, 2026-11-29)",
   "evmChainId": 9800,
   "network": "qorechain-diana",
@@ -14,13 +14,13 @@
       "hash": "322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D",
       "height": 10940416,
       "kind": "rotation",
-      "label": "Rotation tx 322794CE\u202652492D"
+      "label": "Rotation tx 322794CE…52492D"
     }
   ],
   "registry": {
-    "address": "0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345",
+    "address": "0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd",
     "deployed": true,
-    "note": "Deployed to Diana, block 10941350 (deploy tx 0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17). Counter reads live from chain; 1 account recorded.",
+    "note": "Redeployed (v2) to Diana, block 10955915 (deploy tx 0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812). Byte-identical to the current source (3,947 bytes, incl. recordWithSignature). Counter reads live from chain; 1 account recorded (record tx 0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c, block 10955920). v1 0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345 superseded: it had no signed-record functions.",
     "upgradeCount": 1
   },
   "rotation": {

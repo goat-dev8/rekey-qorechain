@@ -24,13 +24,18 @@ const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
 
 /** Proxy liveness: GET /health on the proxy origin and require JSON ok:true.
  *  A 200 with HTML (SPA fallback) is not ok — the JSON parse fails and the
- *  block honestly reports unavailable. */
+ *  block honestly reports unavailable.
+ *  The abort timeout is 30s, not 5s: the proxy is a Render free-plan
+ *  service and a cold start can take ~15–30s; a 5s timeout aborted the
+ *  probe itself on a cold proxy (nightly QA R-2: ERR_ABORTED on /health).
+ *  An abort still lands in the catch below and shows "unavailable" —
+ *  no status is ever claimed from a probe that did not answer. */
 async function fetchProxyHealth(): Promise<boolean | null> {
   try {
     const base = restBase();
     const origin = base.startsWith('http') ? new URL(base).origin : window.location.origin;
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 5000);
+    const t = setTimeout(() => ctrl.abort(), 30_000);
     const res = await fetch(`${origin}/health`, { signal: ctrl.signal });
     clearTimeout(t);
     if (!res.ok) return false;

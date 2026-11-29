@@ -16,10 +16,11 @@ export const PQC_PRECOMPILE = '0x0000000000000000000000000000000000000a02';
 export const POPGATE_ADDRESS = '0x19632c1e3da259e19f049ed6a5090f40d7f4e797';
 export const POPGATE_DEPLOY_TX = '0xdd87acead39907078e6a0cc1f28a6619dfdb627668bb549d419b31ed10daae5d';
 export const POPGATE_DEPLOY_BLOCK = 10941351;
-/** RekeyRegistry contract — deployed to Diana, block 10941350 (docs/EVIDENCE.md). */
-export const REGISTRY_ADDRESS = '0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345';
-export const REGISTRY_DEPLOY_TX = '0x710e2ec3fcd53b8f981d6d6abd3f465bd29d8a4f61a3c8c5fd57c116e5f10c17';
-export const REGISTRY_DEPLOY_BLOCK = 10941350;
+/** RekeyRegistry contract — v2 redeployed to Diana, block 10955915
+ *  (docs/EVIDENCE.md). v1 (0x0501e1b9…) had no recordWithSignature. */
+export const REGISTRY_ADDRESS = '0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd';
+export const REGISTRY_DEPLOY_TX = '0x63a37cb363b4bf856ee185a7eedfc76fcde3012d69f39699a6c8405d759eb812';
+export const REGISTRY_DEPLOY_BLOCK = 10955915;
 
 /** REST reads go through /rest/* (Vercel rewrite / Vite dev proxy) because
  *  api-testnet has no CORS. Override with VITE_PROXY_URL for a custom proxy. */
@@ -54,15 +55,15 @@ export const SAMPLE_LEGACY = 17;
 export const SAMPLE_TOTAL = 190;
 
 /** The committed snapshot's registry counter (snapshot.json, captured
- *  2026-11-29T01:12:32Z) — the honest fallback when the live counter read
+ *  2026-11-29T07:07:39Z) — the honest fallback when the live counter read
  *  fails: shown with a SNAPSHOT tag, never as a live number and never as
  *  a bare "—" next to a LIVE tag. */
 export const SNAPSHOT_COUNT = 1;
 
-/** The committed snapshot (snapshot.json, captured 2026-11-29T01:12:32Z) —
+/** The committed snapshot (snapshot.json, captured 2026-11-29T07:07:39Z) —
  *  the fallback block height when the live read fails. */
-export const SNAPSHOT_BLOCK = 10941336;
-export const SNAPSHOT_CAPTURED_AT = '2026-11-29T01:12:32Z';
+export const SNAPSHOT_BLOCK = 10956445;
+export const SNAPSHOT_CAPTURED_AT = '2026-11-29T07:07:39Z';
 
 /** The live `rekey status` run on the sample account (2026-11-29): the
  *  account rotated again after 322794CE, so the key on chain now differs
@@ -77,14 +78,14 @@ export const LEGACY_BECH32 = 'qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz';
 export const LEGACY_HEX = '0xb9c49f02fbcfad4390a255f5647410e2e38d0d48';
 
 /** Live evidence txs for the proof wall (docs/EVIDENCE.md). */
-export const RECORD_TX = '0x8e1217a3f6a1da6f9d21807fdee9dbe38c50f963f18531e35eef2627df880c7d';
+export const RECORD_TX = '0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c';
 export const REJECT_TX = '0x9fcbb451b727e5ad7060dd3bc3be48252511361aed41c64c5e0f2431ee7e6873';
 export const PASS_TX = '0x45cb0b5c5fad4cfe6ce3d78518f96714aae94c7e5e9b58861998c414b4ad9133';
 /** PopGate's revert reason for a key registered without proof of possession
  *  — the exact string the gate returns on chain (REJECT_TX reverted with
  *  it). Single source for the hero, the gate demo and the status verdict. */
 export const GATE_REJECT_REASON = 'The key was registered without a proof of possession';
-export const RECORD_BLOCK = 10941431;
+export const RECORD_BLOCK = 10955920;
 export const REJECT_BLOCK = 10941447;
 export const PASS_BLOCK = 10941449;
 

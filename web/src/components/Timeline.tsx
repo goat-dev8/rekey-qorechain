@@ -158,9 +158,11 @@ function RotationGlyph() {
         <line x1="0" y1="46" x2="10" y2="46" stroke="#4A463D" strokeWidth="2" strokeDasharray="5 4" />
       </g>
       <text x="90" y="132" textAnchor="middle" fontSize="12" fontFamily="monospace" fill="#4A463D">old key · false</text>
-      <path d="M170 55 C 220 10, 340 10, 390 55" fill="none" stroke="#B7791F" strokeWidth="2.5" />
+      <path d="M170 55 C 220 26, 340 26, 390 55" fill="none" stroke="#B7791F" strokeWidth="2.5" />
       <path d="M390 55 l-12 -8 M390 55 l-2 14" fill="none" stroke="#B7791F" strokeWidth="2.5" strokeLinecap="round" />
-      <text x="280" y="26" textAnchor="middle" fontSize="12" fontFamily="monospace" fill="#B7791F">one rotation</text>
+      {/* Label sits ABOVE the arc's apex (~y=33), never on it: the arc used
+          to peak at y≈21 and cut straight through this text (R-1). */}
+      <text x="280" y="12" textAnchor="middle" fontSize="12" fontFamily="monospace" fill="#B7791F">one rotation</text>
       <g transform="translate(470 55)">
         <circle r="22" fill="none" stroke="#B7791F" strokeWidth="3" />
         <circle r="12" fill="none" stroke="#B7791F" strokeWidth="1.5" opacity="0.55" />

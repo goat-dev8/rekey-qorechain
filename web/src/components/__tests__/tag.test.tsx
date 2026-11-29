@@ -43,7 +43,7 @@ describe('committed snapshot fallback', () => {
     const reg = snap.registry as { deployed: boolean; upgradeCount: unknown; address: unknown };
     expect(reg.deployed).toBe(true);
     expect(reg.upgradeCount).toBe(1);
-    expect(reg.address).toBe('0x0501e1b9c7c28525f759ce6568bdbf1d42ba3345');
+    expect(reg.address).toBe('0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd');
   });
   it('marks PopGate as deployed', () => {
     const gate = snap.popGate as { deployed: boolean; address: unknown };

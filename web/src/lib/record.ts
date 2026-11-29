@@ -319,7 +319,13 @@ export async function fetchRelayerWithRetry(
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     let res: Response;
     try {
-      res = await fetchFn(url, { ...init, signal: ctrl.signal });
+      // keepalive: the probe/submit is background work whose answer is
+      // only displayed, never blocking — a navigation must not turn it
+      // into an ERR_ABORTED failed request (R-5: the same abort noise
+      // the landing probe used to produce, now on the relayer probe).
+      // keepalive lets it finish after the navigation instead; the
+      // answer is simply ignored if the component is gone.
+      res = await fetchFn(url, { ...init, signal: ctrl.signal, keepalive: true });
     } catch {
       clearTimeout(timer);
       if (i < attempts - 1) {

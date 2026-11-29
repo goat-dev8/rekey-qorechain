@@ -27,7 +27,7 @@ describe('proxy /health probe (R-5)', () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
     expect(fetchFn).toHaveBeenCalledWith(
       expect.stringContaining('/health'),
-      expect.objectContaining({ signal: expect.anything() }),
+      expect.objectContaining({ signal: expect.anything(), keepalive: true }),
     );
   });
 

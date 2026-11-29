@@ -48,7 +48,11 @@ export async function fetchProxyHealth(
       const t = setTimeout(() => ctrl.abort(), PROXY_HEALTH_TIMEOUT_MS);
       let res: Response;
       try {
-        res = await fetchFn(`${origin}/health`, { signal: ctrl.signal });
+        // keepalive: this is a background display probe — a navigation
+        // away mid-probe must not turn it into an ERR_ABORTED failed
+        // request (R-5). keepalive lets it finish after the navigation;
+        // the answer is ignored if the component is gone.
+        res = await fetchFn(`${origin}/health`, { signal: ctrl.signal, keepalive: true });
       } finally {
         clearTimeout(t);
       }

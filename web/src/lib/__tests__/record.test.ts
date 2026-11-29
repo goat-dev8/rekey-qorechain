@@ -262,6 +262,11 @@ describe('relayer retry (N-3: fast Render-proxy 502s while the service wakes)', 
       submitRecord(submission, fetchFn as never, fastRetry),
     ).resolves.toEqual({ txHash });
     expect(fetchFn).toHaveBeenCalledTimes(2);
+    // keepalive: a navigation mid-submit must not abort the record call.
+    expect(fetchFn).toHaveBeenCalledWith(
+      '/record-relay/record',
+      expect.objectContaining({ keepalive: true }),
+    );
   });
 
   it('retries after the fetch itself throws, then succeeds', async () => {

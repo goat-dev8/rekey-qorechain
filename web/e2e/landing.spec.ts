@@ -84,8 +84,8 @@ test.describe('landing', () => {
     await expect(page.getByTestId('strip-sig')).toContainText('4,627');
     await page.getByTestId('strip-counter').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('strip-counter')).toContainText('1');
-    // Timeline: three scenes, each a different composition.
-    await expect(page.getByRole('heading', { name: 'The rotation, in three scenes.' })).toBeVisible();
+    // Timeline: two scenes, each a different composition.
+    await expect(page.getByRole('heading', { name: 'The rotation, in two scenes.' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'The old key shatters.' })).toBeVisible();
     await page.getByTestId('scene1-sample').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('scene1-sample')).toContainText('17');
@@ -94,11 +94,11 @@ test.describe('landing', () => {
     await page.getByTestId('dark-stage').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('keyturn')).toBeVisible();
     await expect(page.getByTestId('bytefield')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'The new key is born.' })).toBeVisible();
-    // Scene 3: the live registry counter counts up.
+    await expect(page.getByRole('heading', { name: 'The new key, byte by byte.' })).toBeVisible();
+    // Scene 2: the live registry counter counts up.
     await expect(page.getByRole('heading', { name: 'Proven.' })).toBeVisible();
-    await page.getByTestId('scene3-counter').scrollIntoViewIfNeeded();
-    await expect(page.getByTestId('scene3-counter')).toContainText('1');
+    await page.getByTestId('scene2-counter').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('scene2-counter')).toContainText('1');
     // Proof wall: registry counter reads live from the mocked chain (1);
     // the proxy block reads live from the mocked /health.
     await page.getByTestId('proof-wall').scrollIntoViewIfNeeded();

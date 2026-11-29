@@ -170,9 +170,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
    living field. The KeyTurn draws and turns once; the ByteField reveals
    row by row with scroll. */
 .rk-darkstage { background: var(--rk-dark); color: var(--rk-ground); padding: 90px 0; margin-top: 72px; }
-.rk-darkstage .rk-scene { margin-top: 0; padding-left: 64px; }
-.rk-darkstage .rk-scene__n { background: var(--rk-dark); color: var(--rk-brass-soft); border-color: var(--rk-brass); }
-.rk-darkstage .rk-scene__lede { color: rgba(245, 241, 230, 0.75); }
+.rk-darkstage .rk-lead { color: rgba(245, 241, 230, 0.75); }
 .rk-darkstage__key { max-width: 440px; margin: 36px auto 0; }
 .rk-darkstage__field { max-width: 840px; margin: 28px auto 0; }
 .rk-darkstage__facts { font-size: 14px; color: rgba(245, 241, 230, 0.75); margin: 24px 0 0; text-align: center; overflow-wrap: anywhere; }
@@ -285,7 +283,6 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
   .rk-wall__span-4, .rk-wall__span-5, .rk-wall__span-7, .rk-wall__span-8 { grid-column: span 12; }
   .rk-scene { padding-left: 48px; }
   .rk-scene__n { left: -16px; width: 32px; height: 32px; font-size: 11px; }
-  .rk-darkstage .rk-scene { padding-left: 48px; }
   /* Hero diagram stacks: old key on top, the arrow turns to point down,
      new key at the bottom. */
   .rk-hero-diagram { grid-template-columns: 1fr; gap: 8px; }

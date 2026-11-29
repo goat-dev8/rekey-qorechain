@@ -13,6 +13,7 @@ import {
 import { readBlockNumber, readUpgradeCount } from '../lib/chain';
 import { Count, Rise, SvgCheck, Tag, type TagKind } from '../components/bits';
 import { ExpandingCta, Footer } from '../components/Closing';
+import { DarkStage } from '../components/DarkStage';
 import { HeroDiagram } from '../components/HeroDiagram';
 import { Nav } from '../components/Nav';
 import { Strip } from '../components/Strip';
@@ -83,10 +84,13 @@ export function LandingPage() {
         {/* 2 — The numbers strip: one narrow horizontal row, not cards. */}
         <Strip />
 
-        {/* 3 — The timeline. */}
+        {/* 3 — The timeline: two scenes. */}
         <Timeline />
 
-        {/* 4 — Proof wall: an irregular wall of records, no duplicates. */}
+        {/* 4 — The dark stage: the new key itself, byte by byte. */}
+        <DarkStage />
+
+        {/* 5 — Proof wall: an irregular wall of records, no duplicates. */}
         <section className="rk-proof" id="proof">
           <div className="rk-wrap">
             <Rise as="h2" className="rk-h2" text="Every claim has a record." />

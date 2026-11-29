@@ -2,27 +2,23 @@ import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion
 import { useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import {
-  EXPLORER_ADDRESS, EXPLORER_TX, KEY_BYTES_LEN, LEGACY_BECH32, LEGACY_KEY_FP,
+  EXPLORER_ADDRESS, EXPLORER_TX, LEGACY_BECH32, LEGACY_KEY_FP,
   LEGACY_KEY_KECCAK, PASS_BLOCK, PASS_TX, PROVEN_KEY_FP,
-  REGISTRY_ADDRESS, ROTATION_HEIGHT, ROTATION_TX, SAMPLE_BECH32, SAMPLE_HEX,
+  REGISTRY_ADDRESS, ROTATION_TX, SAMPLE_BECH32, SAMPLE_HEX,
   SAMPLE_LEGACY, SAMPLE_TOTAL,
 } from '../config';
 import { KEY_BYTES as LEGACY_KEY } from '../data/legacyKey';
-import { KEY_BYTES } from '../data/provenKey';
 import { readUpgradeCount } from '../lib/chain';
 import { Count, Rise, Tag } from './bits';
-import { ByteField } from './ByteField';
-import { KeyTurn } from './KeyTurn';
 
 const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
 
 /**
- * The rotation, as a vertical timeline — one long section, three scenes,
+ * The rotation, as a vertical timeline — one long section, two scenes,
  * each a different composition and a different motion:
  *  01 The old key shatters (dark panel; its cells scatter with scroll)
- *  02 The new key is born (full-bleed dark stage; the brass key draws and
- *     turns once, the 2,592 real bytes reveal row by row with scroll)
- *  03 Proven (centred verdict; the live registry counter counts up)
+ *  02 Proven (centred verdict; the live registry counter counts up)
+ * The new key itself lives in its own section after this one (DarkStage).
  * A brass spine runs down the left with a numbered node per scene. All
  * motion is transform/opacity only (the key's stroke-dash draw is the one
  * sanctioned exception: drawing a key is the motion).
@@ -30,19 +26,15 @@ const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
 export function Timeline() {
   const countQ = useQuery({ queryKey: ['upgradeCount'], queryFn: readUpgradeCount, staleTime: 30_000, retry: 1 });
   const count = countQ.data ?? null;
-  const stageRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress: stageProgress } = useScroll({ target: stageRef, offset: ['start end', 'end start'] });
-  const reveal = useTransform(stageProgress, [0.15, 0.85], [0.25, 1]);
 
   return (
     <section className="rk-timeline" id="story">
       <div className="rk-timeline__spine" aria-hidden />
       <div className="rk-wrap">
-        <Rise as="h2" className="rk-h2" text="The rotation, in three scenes." />
+        <Rise as="h2" className="rk-h2" text="The rotation, in two scenes." />
         <p className="rk-lead">
           One address. One old key that never proved possession. One rotation.
-          Three scenes — the old key shatters, the new key is born, the
-          account is proven.
+          Two scenes — the old key shatters, the account is proven.
         </p>
 
         {/* 01 — The old key shatters. */}
@@ -61,46 +53,17 @@ export function Timeline() {
             including the team&rsquo;s own test account it is 18 of 192.
           </p>
         </div>
-      </div>
 
-      {/* 02 — The new key is born. Full-bleed dark stage. */}
-      <div className="rk-darkstage" ref={stageRef}>
-        <div className="rk-wrap">
-          <div className="rk-scene rk-scene--dark">
-            <p className="rk-scene__n" aria-hidden>02</p>
-            <h3>The new key is born.</h3>
-            <p className="rk-scene__lede">
-              Rotation is dual-signed by the old and new keys. The new key is
-              a {KEY_BYTES_LEN}-byte ML-DSA-87 key — its bytes are the field
-              below, alive. Hover a cell to inspect it.
-            </p>
-            <div className="rk-darkstage__key">
-              <KeyTurn />
-            </div>
-            <div className="rk-darkstage__field" data-testid="dark-stage">
-              <ByteField bytes={KEY_BYTES} dark reveal={reveal} label="The proven key — 2,592 bytes, ML-DSA-87. Hover a cell to inspect it." />
-            </div>
-            <p className="rk-darkstage__facts">
-              {KEY_BYTES_LEN.toLocaleString('en-US')} bytes · ML-DSA-87 · sha256…{PROVEN_KEY_FP} ·{' '}
-              installed by rotation{' '}
-              <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">{ROTATION_TX.slice(0, 8)}…{ROTATION_TX.slice(-6)}</a>{' '}
-              (height {ROTATION_HEIGHT.toLocaleString('en-US')})
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="rk-wrap">
-        {/* 03 — Proven. */}
+        {/* 02 — Proven. */}
         <div className="rk-scene rk-scene--verdict">
-          <p className="rk-scene__n" aria-hidden>03</p>
+          <p className="rk-scene__n" aria-hidden>02</p>
           <h3>Proven.</h3>
           <p className="rk-scene__lede">
             The same address, the same account — now the gate accepts it. One
             rotation, and a half-protected account is fully protected.
           </p>
           <RotationGlyph />
-          <p className="rk-scene__big" data-testid="scene3-counter">
+          <p className="rk-scene__big" data-testid="scene2-counter">
             {count !== null ? <><Count to={count} /> <span>account{count === 1 ? '' : 's'} upgraded</span></> : '—'}
           </p>
           <p className="rk-scene__sub">

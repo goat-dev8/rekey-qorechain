@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
-import { EXPLORER_TX, KEY_BYTES_LEN, ROTATION_GAS_USED, ROTATION_HEIGHT, ROTATION_TX, SAMPLE_BECH32 } from '../config';
+import { EXPLORER_TX, GATE_REJECT_REASON, KEY_BYTES_LEN, ROTATION_GAS_USED, ROTATION_HEIGHT, ROTATION_TX, SAMPLE_BECH32 } from '../config';
 import { addressSchema, hexToBech32, toHexAddress } from '../lib/address';
 import { readAccountExtras, readBlockNumber, readKeyStatus, readPopGate } from '../lib/chain';
 import snapshot from '../data/snapshot.json';
@@ -154,7 +154,7 @@ export function StatusCheck({ initialAddress = '', compact = false }: { initialA
               <div className="rk-status__gate" data-testid="popgate-demo">
                 <h4>Gate demo</h4>
                 {gateLive !== null && (
-                  <p data-testid="popgate-verdict">{gateLive ? 'Gate accepts this account.' : 'Gate refuses: “The key was registered without a proof of possession”.'}</p>
+                  <p data-testid="popgate-verdict">{gateLive ? 'Gate accepts this account.' : `Gate refuses: “${GATE_REJECT_REASON}”.`}</p>
                 )}
                 {gateLive === null && !gateQ.isError && <p>Reading the gate…</p>}
                 {gateQ.isError && <p>The gate read failed — the four values above are the chain read; try again.</p>}

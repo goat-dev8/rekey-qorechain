@@ -69,12 +69,30 @@ test.describe('landing', () => {
     await page.goto('/?nolenis');
     await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
     await expect(page.getByTestId('hero-live-line')).toContainText('Diana testnet');
-    // Hero diagram: old key shatters → one rotation → new key proven.
+    // Hero diagram: interactive, three steps. Initial state is Rejected.
     await expect(page.getByTestId('hero-diagram')).toBeVisible();
-    await expect(page.getByTestId('hero-diagram')).toContainText('possessionProven: false');
+    await expect(page.getByTestId('hero-step-1')).toHaveAttribute('aria-current', 'step');
+    await expect(page.getByTestId('hero-reject-reason')).toContainText('without a proof of possession');
+    await expect(page.getByTestId('hero-gate-old')).toHaveAttribute('data-open', 'false');
+    await expect(page.getByTestId('hero-gate-new')).toHaveAttribute('data-open', 'false');
+    await expect(page.getByTestId('hero-rotate-button')).toContainText('Rotate key');
+    // Rotate: the old key shatters, the new key is born, the gate opens.
+    await page.getByTestId('hero-rotate-button').click();
+    await expect(page.getByTestId('hero-rotate-button')).toBeDisabled();
+    await expect(page.getByTestId('hero-step-3')).toHaveAttribute('aria-current', 'step', { timeout: 8000 });
+    await expect(page.getByTestId('hero-stamp')).toBeVisible();
+    await expect(page.getByTestId('hero-gate-new')).toHaveAttribute('data-open', 'true');
+    await expect(page.getByTestId('hero-status')).toContainText('proven');
     await expect(page.getByTestId('hero-diagram')).toContainText('possessionProven: true');
     await expect(page.getByTestId('hero-diagram')).toContainText('322794CE');
-    await expect(page.getByTestId('hero-diagram')).toContainText('PROVEN');
+    // Back to step 1: the rejection state returns.
+    await page.getByTestId('hero-step-1').click();
+    await expect(page.getByTestId('hero-step-1')).toHaveAttribute('aria-current', 'step');
+    await expect(page.getByTestId('hero-reject-reason')).toBeVisible();
+    // Jump to step 3: the proven state appears at once (no animation wait).
+    await page.getByTestId('hero-step-3').click();
+    await expect(page.getByTestId('hero-stamp')).toBeVisible();
+    await expect(page.getByTestId('hero-gate-new')).toHaveAttribute('data-open', 'true');
     // Strip: the real numbers count up on scroll (Count starts at 0 and
     // only runs once 60% in view, so scroll it into view first).
     await page.getByTestId('strip-legacy').scrollIntoViewIfNeeded();
@@ -172,7 +190,8 @@ test.describe('reduced motion', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'An app won\'t let me in with my old account. I want one tap that fixes it so I can get in.' })).toBeVisible();
     await expect(page.getByTestId('hero-diagram')).toBeVisible();
-    await expect(page.getByTestId('hero-diagram')).toContainText('PROVEN');
+    await expect(page.getByTestId('hero-reject-reason')).toContainText('without a proof of possession');
+    await expect(page.getByTestId('hero-rotate-button')).toContainText('Rotate key');
     await page.getByTestId('dark-stage').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('keyturn')).toBeVisible();
     await expect(page.getByTestId('bytefield')).toBeVisible();

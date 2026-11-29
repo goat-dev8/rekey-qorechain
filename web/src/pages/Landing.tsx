@@ -62,13 +62,13 @@ export function LandingPage() {
     <>
       <Nav />
       <main id="top">
-        {/* 1 — Opening: the sentence + the rotation diagram. The hero is
-            built around the diagram (imagery first): the old key shatters,
-            one rotation, the new key is proven. The top bar already carries
-            the one action, so there is no CTA row here. */}
+        {/* 1 — Opening: the G1 sentence as the supporting title, then the
+            interactive rotation diagram — the diagram is the hero's star,
+            the title supports it. The top bar already carries the one
+            action, so there is no CTA row here. */}
         <section className="rk-opening">
           <div className="rk-wrap">
-            <Rise as="h1" className="rk-h1" text="An app won't let me in with my old account." muted="I want one tap that fixes it so I can get in." />
+            <Rise as="h1" className="rk-h1 rk-h1--sm" text="An app won't let me in with my old account." muted="I want one tap that fixes it so I can get in." />
             <HeroDiagram />
             <p className="rk-opening__live" data-testid="hero-live-line">
               {block !== null ? (

@@ -73,6 +73,10 @@ export const LEGACY_HEX = '0xb9c49f02fbcfad4390a255f5647410e2e38d0d48';
 export const RECORD_TX = '0x8e1217a3f6a1da6f9d21807fdee9dbe38c50f963f18531e35eef2627df880c7d';
 export const REJECT_TX = '0x9fcbb451b727e5ad7060dd3bc3be48252511361aed41c64c5e0f2431ee7e6873';
 export const PASS_TX = '0x45cb0b5c5fad4cfe6ce3d78518f96714aae94c7e5e9b58861998c414b4ad9133';
+/** PopGate's revert reason for a key registered without proof of possession
+ *  — the exact string the gate returns on chain (REJECT_TX reverted with
+ *  it). Single source for the hero, the gate demo and the status verdict. */
+export const GATE_REJECT_REASON = 'The key was registered without a proof of possession';
 export const RECORD_BLOCK = 10941431;
 export const REJECT_BLOCK = 10941447;
 export const PASS_BLOCK = 10941449;

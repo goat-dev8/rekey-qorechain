@@ -267,8 +267,8 @@ export function UpgradePanel() {
           <a href="https://docs.qorechain.io/qorex/browser-extension/" target="_blank" rel="noreferrer">QoreX browser extension docs →</a>
         </li>
         <li>
-          <strong>Or with the companion CLI</strong> (local, your device only):
-          <pre className="rk-code">{`npx @qorechain/rekey-cli --address qor1…\nrekey upgrade <address> --old-key ./old-key.json --new-key-out ./new-key.json`}</pre>
+          <strong>Or with the companion CLI</strong> (local, your device only — NOT PUBLISHED on npm yet, so install it from the repo):
+          <pre className="rk-code">{`cd cli && npm install && npm run build\nnode dist/cli.js status <address>\nnode dist/cli.js upgrade <address> --old-key ./old-key.json --new-key-out ./new-key.json`}</pre>
           The CLI writes the new secret to a 0600 file first, prints the rotation tx hash, and never sends a secret anywhere.
         </li>
       </ol>

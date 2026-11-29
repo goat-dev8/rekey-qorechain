@@ -1,5 +1,7 @@
 # Rekey — turn the key, prove it, record it on chain
 
+[![CI](https://github.com/goat-dev8/rekey-qorechain/actions/workflows/ci.yml/badge.svg)](https://github.com/goat-dev8/rekey-qorechain/actions/workflows/ci.yml)
+
 **Testnet only** — `qorechain-diana`, EVM chain id 9800. Nothing here claims
 mainnet status.
 
@@ -181,6 +183,10 @@ setting. Cost: 150 QOR.
 | ETH-002 "Potential Replay Attack Vector" — replaying a valid signature in `recordWithSignature()` | LOW | **By design, not a vulnerability.** A replay re-records the *same* account and the counter counts distinct accounts (`test_replayOfSameSignature_countsOnce`: two signed records → counter stays 1). Anyone can already call unsigned `record()` for any proven account — the signed path adds no new spam surface, and the submitter (relayer) pays the gas, not a victim. A stale-key replay reverts (`test_staleHashAfterRotation_reverts`). |
 | ETH-003 "Missing ERC Standards Implementation" | INFO | **Not applicable.** The registry is not a token and implements no token interface; no ERC applies. |
 
+## QCAI Stage 2 audit — 85/100 MEDIUM
+
+Stage 2 (29 Nov 2026): **85/100 MEDIUM** (0 Critical, 0 High, 1 Medium, 1 Low, 1 Info) on the same unchanged source — the same three themes reworded, **0 real findings** (unrestricted `record()` by design, replay by design, ERC not applicable); authentic dashboard PDF: [`docs/audit/stage-2-2026-11-29.pdf`](docs/audit/stage-2-2026-11-29.pdf), per-finding verdicts: [`docs/AUDIT.md`](docs/AUDIT.md).
+
 ## Test results — re-run 29 Nov 2026 (this README round)
 
 | Suite | Command | Result |
@@ -294,7 +300,7 @@ Chromium.*
   secret.
 - `cli/` — local companion CLI that holds the old key on the user's own
   device and performs the rotation. See [`cli/README.md`](cli/README.md).
-  Install name: `npx @qorechain/rekey-cli --address qor1…` (publish pending).
+  Install: from the repo — `cd cli && npm install && npm run build` (NOT PUBLISHED on npm yet; publishing needs access to the `@qorechain` npm org).
 - `server/` — tiny read-only GET proxy so the browser can read REST/RPC
   endpoints that send no CORS headers, plus the separate POST-only record
   relayer. See [`server/README.md`](server/README.md) and

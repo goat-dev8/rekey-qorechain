@@ -19,7 +19,7 @@ auto-reconnect + live `pqcKeyStatus`) — not rewritten.
   (`onNativeProvider`, `onBech32Connected`).
 - `StatusCheck` no longer auto-checks a connected wallet address.
 
-### 2. Rotation: local CLI, runnable with npx
+### 2. Rotation: local CLI (NOT PUBLISHED on npm — local install only)
 - Package name: **`@qorechain/rekey-cli`** (`cli/package.json`,
   `private` removed, `files: [dist, README]`, `publishConfig.access:
   public`, `prepublishOnly: build`).
@@ -30,10 +30,11 @@ auto-reconnect + live `pqcKeyStatus`) — not rewritten.
     day (not published). `@rekey/cli` also 404s — but the `@qorechain`
     scope matches the QoreChain org and is the documented name.
   - **Pending: publish access to the `@qorechain` npm org.** Until it is
-    published, `npx @qorechain/rekey-cli` fails with 404 and the local
+    published, the install name returns 404 from the registry and the local
     install (`cd cli && npm install && npm run build`) is the way in.
 - Exact command (read-only status, the form on the site):
-  `npx @qorechain/rekey-cli --address qor1…`
+  `node dist/cli.js status <address>` (from `cli/` after
+  `npm install && npm run build`)
   New: `--address <addr>` works with no command (means `status`), after
   `status`, or after `upgrade` (`cli/src/args.ts`, pure parser, 7 new
   vitest cases in `cli/test/args.test.ts`).
@@ -43,7 +44,7 @@ auto-reconnect + live `pqcKeyStatus`) — not rewritten.
   wallet's job, not this CLI's; see `cli/README.md`), and its only
   network traffic is testnet reads + the rotation broadcast itself.
 - **Clean-install end-to-end test NOT RUN yet** (see "Not verified"
-  below): `npx @qorechain/rekey-cli --address qor1…` from a clean
+  below): the published install command from a clean
   directory on Diana testnet, after publishing. Do not claim it works
   until that run exists.
 
@@ -155,7 +156,7 @@ NOT have `recordWithSignature`. Redeployed the same day:
       account so far is not owned by the test wallet, so no end-to-end
       record has been run yet).
 - [ ] Publish `@qorechain/rekey-cli` to npm (needs `@qorechain` org
-      access), then run the clean-install `npx` test end to end.
+      access), then run the clean-install test end to end.
 
 ## Not verified by this change (blocked — see below)
 
@@ -165,8 +166,7 @@ NOT have `recordWithSignature`. Redeployed the same day:
   relayer tests; `ethers` dep added for the relayer runtime).
 - `npm run build` (web) + Playwright (`web/e2e/wallet.spec.ts`
   rewritten for the Record-only flow; 7 specs).
-- `npx @qorechain/rekey-cli --address qor1…` clean-install end to end
-  on Diana (needs the npm publish first).
+- Clean-install end-to-end test on Diana (needs the npm publish first).
 - Live `eth_call` against the new registry (needs the redeploy first).
 - No git commits were made by this change (see below).
 
@@ -187,7 +187,7 @@ cd ../server && npm install && npm test
 Commits (when green, as goat-dev8
 <246204126+goat-dev8@users.noreply.github.com>, medium-sized):
 1. contracts: signed record + tests
-2. cli: npx name + --address
+2. cli: scoped install name + --address
 3. web: Record-only connect + RecordPanel + record lib/tests/e2e
 4. server: relayer + docs (this file + RELAYER.md + READMEs)
 

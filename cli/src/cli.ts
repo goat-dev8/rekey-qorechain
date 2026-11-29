@@ -79,7 +79,7 @@ export async function main(argv: string[]): Promise<number> {
   }
   const { command, address, flags } = parsed;
   try {
-    // No command + --address means status (the `npx ... --address` form).
+    // No command + --address means status.
     if ((command === "status" || command === undefined) && address) {
       await cmdStatus(address);
       return 0;

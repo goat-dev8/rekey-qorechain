@@ -1,4 +1,4 @@
-// Unit tests: `npx @qorechain/rekey-cli --address qor1…` argument parsing.
+// Unit tests: `--address <addr>` argument parsing (no command means status).
 // Pure parsing only — no network, no secrets, no process exit (cli.ts
 // executes main() at import time, so the parser lives in args.ts).
 import { describe, expect, it } from "vitest";
@@ -6,7 +6,7 @@ import { parseCliArgs } from "../src/args.js";
 
 const ADDR = "qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu";
 
-describe("parseCliArgs — the npx form", () => {
+describe("parseCliArgs — the --address form", () => {
   it("no command + --address means status for that address", () => {
     const parsed = parseCliArgs(["--address", ADDR]);
     expect(parsed.command).toBeUndefined();

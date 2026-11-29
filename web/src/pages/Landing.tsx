@@ -152,14 +152,14 @@ export function LandingPage() {
               </WallBlock>
               <WallBlock span={8} dark k="What the chain actually returns" tag={{ kind: 'RECORDED', title: 'The sample account’s actual pqcKeyStatus return' }}>
                 <svg viewBox="0 0 560 220" className="rk-diagram" role="img" aria-label="Diagram: address goes into pqcKeyStatus, four values come out, possessionProven decides the gate">
-                  <motion.path d="M40 110 H150 M410 110 H520" stroke="#B7791F" strokeWidth="2" fill="none"
+                  <motion.path d="M40 110 H150 M410 110 H520" stroke="var(--rk-brass)" strokeWidth="2" fill="none"
                     initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1] }} />
-                  <rect x="150" y="55" width="260" height="110" rx="10" fill="none" stroke="#F5F1E6" strokeOpacity="0.35" />
-                  <text x="170" y="90" fill="#F5F1E6" fontSize="15" fontFamily="monospace">pqcKeyStatus({short(SAMPLE_HEX)})</text>
-                  <text x="170" y="118" fill="#F5F1E6" fontSize="13" fontFamily="monospace" opacity="0.7">{short(PQC_PRECOMPILE)} · evm-testnet</text>
-                  <text x="170" y="145" fill="#B7791F" fontSize="13" fontFamily="monospace">→ (true, 1, {KEY_BYTES_LEN.toLocaleString('en-US')} bytes, true)</text>
-                  <text x="40" y="40" fill="#F5F1E6" fontSize="13" opacity="0.7">address in</text>
-                  <text x="410" y="40" fill="#F5F1E6" fontSize="13" opacity="0.7">gate decides</text>
+                  <rect x="150" y="55" width="260" height="110" rx="10" fill="none" stroke="var(--rk-ground)" strokeOpacity="0.35" />
+                  <text x="170" y="90" fill="var(--rk-ground)" fontSize="15" fontFamily="monospace">pqcKeyStatus({short(SAMPLE_HEX)})</text>
+                  <text x="170" y="118" fill="var(--rk-ground)" fontSize="13" fontFamily="monospace" opacity="0.7">{short(PQC_PRECOMPILE)} · evm-testnet</text>
+                  <text x="170" y="145" fill="var(--rk-brass-soft)" fontSize="13" fontFamily="monospace">→ (true, 1, {KEY_BYTES_LEN.toLocaleString('en-US')} bytes, true)</text>
+                  <text x="40" y="40" fill="var(--rk-ground)" fontSize="13" opacity="0.7">address in</text>
+                  <text x="410" y="40" fill="var(--rk-ground)" fontSize="13" opacity="0.7">gate decides</text>
                 </svg>
               </WallBlock>
               <WallBlock span={4} k="Sample account" tag={{ kind: 'RECORDED', title: 'The account the rotation belongs to' }}>

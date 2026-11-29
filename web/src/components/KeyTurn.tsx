@@ -30,12 +30,12 @@ export function KeyTurn({ bytes = KEY_BYTES }: { bytes?: Uint8Array }) {
         viewport={{ once: true, amount: 0.6 }}
         transition={{ duration: 1.8, delay: still ? 0 : 1.4, ease: [0.65, 0, 0.35, 1] }}
       >
-        <motion.circle cx="170" cy="170" r="56" fill="none" stroke="#B7791F" strokeWidth="3" {...draw(0)} />
-        <motion.circle cx="170" cy="170" r="36" fill="none" stroke="#B7791F" strokeWidth="1.5" opacity="0.55" {...draw(0.15)} />
-        <motion.line x1="170" y1="226" x2="170" y2="460" stroke="#B7791F" strokeWidth="3" strokeLinecap="round" {...draw(0.3)} />
+        <motion.circle cx="170" cy="170" r="56" fill="none" stroke="var(--rk-brass)" strokeWidth="3" {...draw(0)} />
+        <motion.circle cx="170" cy="170" r="36" fill="none" stroke="var(--rk-brass)" strokeWidth="1.5" opacity="0.55" {...draw(0.15)} />
+        <motion.line x1="170" y1="226" x2="170" y2="460" stroke="var(--rk-brass)" strokeWidth="3" strokeLinecap="round" {...draw(0.3)} />
         {TEETH_Y.map((y, i) => (
           <motion.line key={y} x1="170" y1={y} x2={170 + teeth[i]} y2={y}
-            stroke="#B7791F" strokeWidth="2.5" strokeLinecap="round" {...draw(0.45 + i * 0.08)} />
+            stroke="var(--rk-brass)" strokeWidth="2.5" strokeLinecap="round" {...draw(0.45 + i * 0.08)} />
         ))}
       </motion.g>
       <motion.g
@@ -46,9 +46,9 @@ export function KeyTurn({ bytes = KEY_BYTES }: { bytes?: Uint8Array }) {
         style={{ transformOrigin: '330px 325px' }}
       >
         <g transform="rotate(-8 330 325)">
-          <rect x="252" y="303" width="156" height="44" rx="6" fill="#F5F1E6" fillOpacity="0.85" stroke="#B7791F" strokeWidth="2" />
+          <rect x="252" y="303" width="156" height="44" rx="6" fill="var(--rk-ground)" fillOpacity="0.85" stroke="var(--rk-brass)" strokeWidth="2" />
           <text x="330" y="333" textAnchor="middle" fontSize="21" fontFamily="ui-monospace, monospace"
-            letterSpacing="4" fontWeight="700" fill="#B7791F">PROVEN</text>
+            letterSpacing="4" fontWeight="700" fill="var(--rk-brass)">PROVEN</text>
         </g>
       </motion.g>
     </svg>

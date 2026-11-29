@@ -22,6 +22,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
+          <a className="rk-skip" href="#top">Skip to content</a>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/app" element={<AppPage />} />

@@ -17,7 +17,7 @@ export function AppPage() {
   return (
     <>
       <Nav />
-      <main className="rk-app">
+      <main className="rk-app" id="top">
         <div className="rk-wrap">
           <p className="rk-app__back"><Link to="/">← Back to the landing page</Link></p>
           <h1 className="rk-h1 rk-h1--sm">Check an address.</h1>

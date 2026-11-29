@@ -1,8 +1,11 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { EXPLORER_TX, ROTATION_TX } from '../config';
+import {
+  EXPLORER_ADDRESS, EXPLORER_TX, POPGATE_ADDRESS, REGISTRY_ADDRESS,
+  ROTATION_HEIGHT, ROTATION_TX,
+} from '../config';
 import { Lattice } from './Lattice';
-import { Rise } from './bits';
+import { Rise, Tag } from './bits';
 
 /**
  * Single-screen closing: one line + the action. The old version animated
@@ -24,6 +27,17 @@ export function ExpandingCta() {
           <Link to="/app" className="rk-btn rk-btn--light"><span>Check an address</span></Link>
         </div>
       </motion.div>
+      {/* Final proof line: the dead band between the CTA card and the footer
+          now carries the three on-chain anchors, so no empty cream strip
+          remains. All three are recorded (config.ts), not live-read. */}
+      <p className="rk-final__proof">
+        <Tag kind="RECORDED" title="Recorded on Diana testnet, 2026-11-29" />{' '}
+        Rotation <a href={`${EXPLORER_TX}${ROTATION_TX}`} target="_blank" rel="noreferrer">{ROTATION_TX.slice(0, 8)}…</a>{' '}
+        (height {ROTATION_HEIGHT.toLocaleString('en-US')}) · RekeyRegistry{' '}
+        <a href={`${EXPLORER_ADDRESS}${REGISTRY_ADDRESS}`} target="_blank" rel="noreferrer">{REGISTRY_ADDRESS.slice(0, 10)}…</a>{' '}
+        · PopGate{' '}
+        <a href={`${EXPLORER_ADDRESS}${POPGATE_ADDRESS}`} target="_blank" rel="noreferrer">{POPGATE_ADDRESS.slice(0, 10)}…</a>
+      </p>
     </section>
   );
 }

@@ -8,6 +8,7 @@
   --rk-line: #ddd5c2;
   --rk-dark: #12110e;
   --rk-brass: #b7791f;
+  --rk-brass-deep: #8a5a12; /* brass dark enough for text: 5.24:1 on paper (brass #b7791f is 3.23:1 — fails 4.5:1) */
   --rk-brass-soft: #d4a55a;
   --rk-good: #3d6b35;
   --rk-bad: #9c2b1e;
@@ -23,6 +24,9 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+/* Skip link: off-screen until focused, then it drops into view. */
+.rk-skip { position: absolute; left: 16px; top: -80px; z-index: 100; background: var(--rk-ink); color: var(--rk-ground); padding: 12px 18px; border-radius: 8px; font-weight: 700; text-decoration: none; transition: top 0.2s var(--rk-ease); }
+.rk-skip:focus { top: 16px; color: var(--rk-ground); }
 body {
   margin: 0;
   background: var(--rk-ground);
@@ -38,22 +42,22 @@ body {
 a { color: var(--rk-ink); }
 code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overflow-wrap: anywhere; }
 .rk-wrap { max-width: 1180px; margin-inline: auto; padding-inline: var(--rk-gut); }
-.rk-h1 { font-size: clamp(44px, 7vw, 88px); line-height: 0.98; letter-spacing: -0.03em; font-weight: 800; margin: 0; }
+.rk-h1 { font-size: clamp(44px, 7vw, 88px); line-height: 0.98; letter-spacing: -0.03em; font-weight: 800; margin: 0; text-wrap: balance; }
 .rk-h1--sm { font-size: clamp(36px, 5vw, 56px); }
-.rk-h2 { font-size: clamp(30px, 4vw, 48px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 800; margin: 0 0 16px; }
+.rk-h2 { font-size: clamp(30px, 4vw, 48px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 800; margin: 0 0 16px; text-wrap: balance; }
 .rk-h2--light { color: var(--rk-ground); }
 .rk-lead { font-size: 18px; line-height: 1.6; color: var(--rk-ink-soft); max-width: 56ch; }
 .rk-note { font-size: 14px; color: var(--rk-ink-soft); }
 .rk-note a { text-decoration: underline; text-underline-offset: 2px; }
 .rk-muted { color: var(--rk-ink-soft); }
-.rk-linklike { background: none; border: none; padding: 0; font: inherit; color: var(--rk-brass); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.rk-linklike { background: none; border: none; padding: 4px 2px; font: inherit; color: var(--rk-brass-deep); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* Rise masks */
 .rk-rise-mask { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.08em; margin-bottom: -0.08em; }
 
 /* Tag */
 .rk-tag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--rk-mono); font-size: 11px; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--rk-line); background: var(--rk-surface); color: var(--rk-ink-soft); white-space: nowrap; vertical-align: middle; }
-.rk-tag--live { border-color: var(--rk-brass); color: var(--rk-brass); }
+.rk-tag--live { border-color: var(--rk-brass); color: var(--rk-brass-deep); }
 .rk-tag--recorded { border-color: var(--rk-ink); color: var(--rk-ink); }
 .rk-tag--illustration { border-style: dashed; }
 .rk-tag--snapshot { border-style: dashed; }
@@ -62,11 +66,11 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 
 /* Buttons */
 .rk-btn { position: relative; overflow: hidden; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 14px 24px; min-height: 44px; font-size: 16px; font-weight: 700; text-decoration: none; border: 1.5px solid var(--rk-ink); cursor: pointer; transition: color 0.35s var(--rk-ease); background: transparent; color: var(--rk-ink); }
-.rk-btn::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; transform: translateY(101%); transition: transform 0.45s var(--rk-ease); background: var(--rk-brass); }
+.rk-btn::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; transform: translateY(101%); transition: transform 0.45s var(--rk-ease); background: var(--rk-brass-deep); }
 .rk-btn:hover::before { transform: translateY(0); }
 .rk-btn:hover { color: #fff; }
 .rk-btn--primary { background: var(--rk-ink); color: var(--rk-ground); }
-.rk-btn--primary::before { background: var(--rk-brass); }
+.rk-btn--primary::before { background: var(--rk-brass-deep); }
 .rk-btn--light { border-color: var(--rk-ground); color: var(--rk-ground); }
 .rk-btn--light::before { background: var(--rk-brass); }
 .rk-btn--sm { padding: 10px 18px; font-size: 14px; }
@@ -111,8 +115,8 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-timeline__spine { position: absolute; top: 0; bottom: 0; left: max(var(--rk-gut), calc((100% - 1180px) / 2 + var(--rk-gut))); width: 2px; background: linear-gradient(to bottom, transparent, var(--rk-brass) 8%, var(--rk-brass) 92%, transparent); opacity: 0.5; }
 .rk-scene { position: relative; padding-left: 64px; margin-top: 72px; }
 .rk-scene:first-of-type { margin-top: 48px; }
-.rk-scene__n { position: absolute; left: -20px; top: 0; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--rk-brass); background: var(--rk-ground); color: var(--rk-brass); display: flex; align-items: center; justify-content: center; font-family: var(--rk-mono); font-size: 13px; font-weight: 700; margin: 0; }
-.rk-scene h3 { font-size: clamp(28px, 3.5vw, 40px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 800; margin: 0 0 12px; }
+.rk-scene__n { position: absolute; left: -20px; top: 0; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--rk-brass); background: var(--rk-ground); color: var(--rk-brass-deep); display: flex; align-items: center; justify-content: center; font-family: var(--rk-mono); font-size: 13px; font-weight: 700; margin: 0; }
+.rk-scene h3 { font-size: clamp(28px, 3.5vw, 40px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 800; margin: 0 0 12px; text-wrap: balance; }
 .rk-scene__lede { font-size: 18px; line-height: 1.6; color: var(--rk-ink-soft); max-width: 56ch; margin: 0 0 28px; overflow-wrap: anywhere; }
 .rk-scene__stat { font-size: 15px; color: var(--rk-ink-soft); margin: 20px 0 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; overflow-wrap: anywhere; }
 .rk-scene__big { font-size: clamp(48px, 6vw, 72px); font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; margin: 28px 0 10px; }
@@ -169,7 +173,7 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-wall__sub { font-size: 14px; color: var(--rk-ink-soft); margin: 10px 0 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .rk-wall__block.is-dark .rk-wall__sub { color: rgba(245, 241, 230, 0.7); }
 .rk-wall__block p:not(.rk-wall__k):not(.rk-wall__big):not(.rk-wall__hash):not(.rk-wall__sub):not(.rk-wall__note) { margin: 0 0 10px; }
-.rk-wall__block a { color: var(--rk-brass); font-weight: 600; }
+.rk-wall__block a { color: var(--rk-brass-deep); font-weight: 600; }
 .rk-wall__block.is-dark a { color: var(--rk-brass-soft); }
 .rk-wall__pre { font-family: var(--rk-mono); font-size: 12.5px; line-height: 1.65; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
 .rk-wall__note { font-size: 13px; color: rgba(245, 241, 230, 0.7); margin: 14px 0 0; }
@@ -234,15 +238,21 @@ code, .rk-mono, .rk-code { font-family: var(--rk-mono); font-size: 0.86em; overf
 .rk-faq p { color: var(--rk-ink-soft); max-width: 62ch; }
 
 /* Final CTA + footer */
-.rk-final { padding: 40px 0 90px; }
+.rk-final { padding: 40px 0 40px; }
 .rk-final__card { position: relative; background: var(--rk-dark); color: var(--rk-ground); overflow: hidden; border-radius: var(--rk-card-radius); }
 .rk-final__in { position: relative; padding: clamp(48px, 8vw, 96px) var(--rk-gut); text-align: center; }
 .rk-final__h { color: var(--rk-ground); text-align: center; }
 .rk-final__p { color: rgba(245, 241, 230, 0.75); max-width: 52ch; margin: 0 auto 28px; font-size: 18px; }
-.rk-footer { border-top: 1px solid var(--rk-line); padding: 48px 0 56px; }
+/* Final proof line: the last evidence before the footer — it replaces the
+   ~120px empty cream strip the old padding left behind. */
+.rk-final__proof { font-size: 14px; color: var(--rk-ink-soft); text-align: center; margin: 28px 0 0; overflow-wrap: anywhere; }
+.rk-final__proof a { color: var(--rk-brass-deep); font-weight: 600; }
+.rk-footer { border-top: 1px solid var(--rk-line); padding: 32px 0 56px; }
 .rk-footer__grid { display: grid; grid-template-columns: 1.2fr 0.8fr 1fr; gap: 32px; }
 .rk-footer__brand { font-size: 24px; font-weight: 800; margin: 0 0 8px; }
 .rk-footer nav { display: flex; flex-direction: column; gap: 10px; }
+/* Footer links are 44px-tall tap targets, not bare text. */
+.rk-footer nav a { min-height: 44px; display: flex; align-items: center; }
 .rk-footer p { color: var(--rk-ink-soft); font-size: 15px; margin: 0; }
 
 /* Responsive */

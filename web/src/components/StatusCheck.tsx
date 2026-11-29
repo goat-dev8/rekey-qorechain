@@ -194,7 +194,7 @@ export function UpgradePanel() {
         </li>
         <li>
           <strong>Or with the companion CLI</strong> (local, your device only):
-          <pre className="rk-code">{`rekey status <address>\nrekey upgrade <address> --old-key ./old-key.json`}</pre>
+          <pre className="rk-code">{`rekey status <address>\nrekey upgrade <address> --old-key ./old-key.json --new-key-out ./new-key.json`}</pre>
           The CLI writes the new secret to a 0600 file before sending anything,
           and prints the rotation tx hash.
         </li>

@@ -157,8 +157,13 @@ pad 1.5×. Full record: [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 Report:
 [`QCAIA-1795976848027-09E00BBF`](https://dashboard.qorechain.io/audits/QCAIA-1795976848027-09E00BBF)
 — audited as a flattened single file (the raw file imports
-`PqcStatus.sol`). **0 Critical, 0 High, 1 Medium, 1 Low, 1 Info.**
-"Quantum Safe: Not scored" on the report. Cost: 150 QOR.
+`PqcStatus.sol`). Per-finding first-hand review:
+[`docs/AUDIT.md`](docs/AUDIT.md); report PDF:
+[`docs/audit/stage-1-2026-11-29.pdf`](docs/audit/stage-1-2026-11-29.pdf)
+(generated from the dashboard's public API data — see `docs/AUDIT.md`).
+**0 Critical, 0 High, 1 Medium, 1 Low, 1 Info.**
+"Quantum Safe: Not scored" on the report — expected on the EVM/Solidity
+setting. Cost: 150 QOR.
 
 > Verification note: the dashboard page is a JavaScript SPA — a plain
 > fetch returns only its loading shell, so the score and findings below
@@ -169,7 +174,7 @@ Report:
 
 | Finding | Severity | Verdict (checked in code, not assumed) |
 |---|---|---|
-| ETH-001 "Unchecked External Calls" — `PqcStatus.read()/verify()` staticcall the precompiles with only a minimum-length check | MEDIUM | **Acknowledged, low practical risk.** `read()` requires `ret.length >= 160` and ABI-decodes a fixed 4-tuple; `verify()` returns false on any short/failed call. The precompile is chain code, not an attacker-controlled contract — malformed data would need a chain-level change, not a malicious caller. No testnet code change; noted for a future hardening pass. |
+| ETH-001 "Unchecked External Calls" — `PqcStatus.read()/verify()` staticcall the precompiles with only a minimum-length check | MEDIUM | **False positive.** `read()` requires `ret.length >= 160` before `abi.decode` (which itself validates the encoding structure), and every caller validates all four fields. `verify()` requires `ret.length >= 32`. A changed or malformed precompile ABI makes the call **revert (fail closed)**, never misinterpreted. The precompile is chain code, not an attacker-controlled contract. No change. Full reasoning: [`docs/AUDIT.md`](docs/AUDIT.md). |
 | ETH-002 "Potential Replay Attack Vector" — replaying a valid signature in `recordWithSignature()` | LOW | **By design, not a vulnerability.** A replay re-records the *same* account and the counter counts distinct accounts (`test_replayOfSameSignature_countsOnce`: two signed records → counter stays 1). Anyone can already call unsigned `record()` for any proven account — the signed path adds no new spam surface, and the submitter (relayer) pays the gas, not a victim. A stale-key replay reverts (`test_staleHashAfterRotation_reverts`). |
 | ETH-003 "Missing ERC Standards Implementation" | INFO | **Not applicable.** The registry is not a token and implements no token interface; no ERC applies. |
 

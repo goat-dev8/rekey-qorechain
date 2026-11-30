@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { EXPLORER_TX } from '../config';
 import {
   SIGN_ARBITRARY_REFUSED_MESSAGE,
+  STALE_SIGNER_MESSAGE,
   buildRecordText,
   fetchRelayerHealthDetail,
   isSignArbitraryNotSupported,
   pubkeyHashOf,
   signatureToHex,
+  submitUnsignedRecord,
   submitVerifiedRecord,
   translateSignArbitraryError,
   type RelayerLiveness,
@@ -48,6 +50,13 @@ export function RecordPanel({
   const [txHash, setTxHash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signRefused, setSignRefused] = useState(false);
+  // Stale-signer escape hatch (R2, 29 Nov 2026): the client-side gate
+  // refused a signature QoreX made with the pre-rotation key. The
+  // signed path cannot work from this wallet until QoreX catches up,
+  // so the panel offers the unsigned record() instead — shown only
+  // in this error context, never on the happy path.
+  const [staleSigner, setStaleSigner] = useState(false);
+  const [unsignedPhase, setUnsignedPhase] = useState<'idle' | 'submitting'>('idle');
   const [copied, setCopied] = useState(false);
   // Relayer liveness (N-3, N-6 round 3): probed once on mount, with
   // the same retry the submit uses. Display only — signing never
@@ -79,6 +88,7 @@ export function RecordPanel({
   async function handleRecord() {
     setError(null);
     setSignRefused(false);
+    setStaleSigner(false);
     if (!native) {
       setError('Connect QoreX first — the record is signed by your wallet, not by this page.');
       return;
@@ -119,6 +129,31 @@ export function RecordPanel({
       setPhase('done');
     } catch (err) {
       setPhase('idle');
+      // The gate refused a stale-signer signature: surface the escape
+      // hatch below the error instead of leaving the user stuck.
+      if (err instanceof Error && err.message === STALE_SIGNER_MESSAGE) {
+        setStaleSigner(true);
+      }
+      setError(err instanceof Error ? err.message : 'The relayer could not submit the record.');
+    }
+  }
+
+  async function handleUnsignedRecord() {
+    // The unsigned path needs no wallet and no signature: the
+    // contract's record() only checks that the current key is proven,
+    // and the relayer submits it from its own key. No connected-account
+    // check here — the stale-signer error that reveals this button
+    // already implies a connected, matching wallet, and anyone may
+    // record any proven account.
+    setError(null);
+    setUnsignedPhase('submitting');
+    try {
+      const { txHash: hash } = await submitUnsignedRecord({ account: hexAddress });
+      setUnsignedPhase('idle');
+      setTxHash(hash);
+      setPhase('done');
+    } catch (err) {
+      setUnsignedPhase('idle');
       setError(err instanceof Error ? err.message : 'The relayer could not submit the record.');
     }
   }
@@ -199,6 +234,35 @@ export function RecordPanel({
         </p>
       )}
 
+      {/* Stale-signer escape hatch: shown only after the gate refused
+          a pre-rotation signature. The unsigned path records the same
+          upgrade — the chain only checks that the current key is
+          proven — but it proves the key is proven, not that the
+          requester holds it: anyone can record any proven account. */}
+      {staleSigner && phase !== 'done' && (
+        <div data-testid="record-unsigned-fallback">
+          <p className="rk-note">
+            The signed path cannot work from this wallet right now — the signature will keep
+            coming from the key before your rotation. The unsigned path records the same
+            upgrade, and needs no signature: the chain only checks that your current key is
+            proven. It proves the key is proven, not that you hold it.
+          </p>
+          <button
+            type="button"
+            className="rk-btn"
+            data-testid="record-unsigned-button"
+            onClick={handleUnsignedRecord}
+            disabled={unsignedPhase === 'submitting'}
+          >
+            <span>
+              {unsignedPhase === 'submitting'
+                ? 'Submitting the unsigned record…'
+                : 'Record without a signature instead'}
+            </span>
+          </button>
+        </div>
+      )}
+
       {phase === 'done' && txHash && (
         <p data-testid="record-success">
           Recorded on chain —{' '}
@@ -240,6 +304,17 @@ export function RecordPanel({
       )}
       {!native && phase !== 'done' && (
         <p className="rk-note">Connect QoreX above to enable signing.</p>
+      )}
+
+      {/* Pre-problem guidance, shown only while nothing has been
+          recorded yet: the order matters — record BEFORE rotating, or
+          the signed path hits the stale signer (see above). */}
+      {phase === 'idle' && !error && (
+        <p className="rk-note" data-testid="record-rotate-tip">
+          Tip — record before you rotate: after a rotation in QoreX, signing keeps using the
+          old key for a while, and a signed record will be refused until QoreX catches up.
+          If that happens, this panel offers the unsigned path instead.
+        </p>
       )}
     </section>
   );

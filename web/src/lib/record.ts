@@ -558,6 +558,93 @@ export async function submitVerifiedRecord(
   return submitRecord(record, fetchFn, retryOptions);
 }
 
+/** A record submission without a signature: just the account. The
+ *  unsigned `record()` path — the escape hatch for the stale-signer
+ *  dead end (R2, 29 Nov 2026): after a rotation QoreX keeps signing
+ *  with the pre-rotation key, so no signature from that wallet can
+ *  ever verify against the current proven key. The contract's
+ *  unsigned record() only checks that the current key IS proven, so
+ *  the relayer can still record the upgrade from its own key.
+ *  Honest limit: an unsigned record proves the key is proven, not
+ *  that the requester holds it — anyone can record any proven
+ *  account, and the counter counts proven keys, not owner proofs. */
+export interface UnsignedRecordSubmission {
+  account: string;
+}
+
+/** The message shown when the live relayer predates the unsigned
+ *  endpoint (it answers 404 "unknown path"): the panel must say the
+ *  relayer needs a redeploy, not surface the generic 404. */
+export const UNSIGNED_PATH_NOT_LIVE_MESSAGE =
+  'The record relayer running live does not offer the unsigned path ' +
+  'yet — it needs a redeploy with the new endpoint. Try the signed ' +
+  'record again, or try this again shortly.';
+
+/**
+ * Ask the relayer to submit the unsigned record() for an account.
+ * Returns the tx hash. Same retry/error shape as submitRecord: a
+ * RelayerRefusal is the relayer's own verdict and is surfaced
+ * verbatim; an unreachable relayer after retries says so; a 404 is
+ * a live relayer from before the unsigned endpoint shipped (see
+ * UNSIGNED_PATH_NOT_LIVE_MESSAGE). No wallet, no signature — the
+ * request carries only a public address.
+ */
+export async function submitUnsignedRecord(
+  submission: UnsignedRecordSubmission,
+  fetchFn: typeof fetch = fetch,
+  retryOptions: RelayerRetryOptions = {},
+): Promise<{ txHash: string }> {
+  let res: Response;
+  try {
+    res = await fetchRelayerWithRetry(
+      `${relayerBase()}/record-unsigned`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(submission),
+      },
+      fetchFn,
+      retryOptions,
+    );
+  } catch (err) {
+    // A RelayerRefusal is the relayer's own verdict — surface it
+    // verbatim. Anything else is the service being unreachable even
+    // after retries; nothing was recorded, so say so.
+    if (err instanceof RelayerRefusal) throw err;
+    throw new Error(
+      'The record relayer could not be reached. Nothing was recorded — try again.',
+    );
+  }
+  let json: { txHash?: unknown; error?: unknown } = {};
+  try {
+    json = (await res.json()) as { txHash?: unknown; error?: unknown };
+  } catch {
+    // A non-JSON answer (e.g. the Vercel SPA fallback) means no relayer
+    // is configured at this path.
+    throw new Error(
+      'The record relayer is not configured yet (no answer at ' +
+        `${relayerBase()}/record-unsigned). Nothing was recorded.`,
+    );
+  }
+  if (!res.ok) {
+    // 404 "unknown path": a live relayer from before the unsigned
+    // endpoint shipped — say so plainly instead of surfacing its
+    // generic message.
+    if (res.status === 404) throw new Error(UNSIGNED_PATH_NOT_LIVE_MESSAGE);
+    throw new Error(
+      typeof json.error === 'string'
+        ? json.error
+        : `The relayer refused the record (HTTP ${res.status}).`,
+    );
+  }
+  if (typeof json.txHash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(json.txHash)) {
+    throw new Error(
+      'The relayer answered without a transaction hash. Nothing was recorded.',
+    );
+  }
+  return { txHash: json.txHash };
+}
+
 /**
  * Ask the relayer to submit recordWithSignature. Returns the tx hash.
  * The relayer can censor but never forge: the contract verifies the

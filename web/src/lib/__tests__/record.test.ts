@@ -9,6 +9,7 @@ import {
   SECP_SIGNATURE_MESSAGE,
   SIGN_ARBITRARY_REFUSED_MESSAGE,
   STALE_SIGNER_MESSAGE,
+  UNSIGNED_PATH_NOT_LIVE_MESSAGE,
   RelayerRefusal,
   buildRecordText,
   decodeBase64ToBytes,
@@ -23,6 +24,7 @@ import {
   relayerBase,
   signatureToHex,
   submitRecord,
+  submitUnsignedRecord,
   submitVerifiedRecord,
   translateSignArbitraryError,
   verifyRecordSignature,
@@ -235,6 +237,70 @@ describe('relayer submission', () => {
     await expect(submitRecord(submission, fetchFn as never)).rejects.toThrow(
       /without a transaction hash/,
     );
+  });
+});
+
+describe('unsigned record submission (stale-signer escape hatch)', () => {
+  const fastRetry = { attempts: 1, delaysMs: [0], timeoutMs: 5_000 };
+  const txHash = `0x${'cd'.repeat(32)}`;
+
+  it('POSTs only the account to /record-unsigned and returns the tx hash', async () => {
+    let captured: { body?: unknown } | undefined;
+    const fetchFn = vi.fn(async (_url: string, init?: { body?: unknown }) => {
+      captured = init;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ txHash }),
+      };
+    });
+    await expect(
+      submitUnsignedRecord({ account: HEX }, fetchFn as never, fastRetry),
+    ).resolves.toEqual({ txHash });
+    expect(fetchFn).toHaveBeenCalledWith(
+      '/record-relay/record-unsigned',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    const body = JSON.parse(captured?.body as string);
+    expect(body).toEqual({ account: HEX });
+  });
+  it('a relayer refusal is surfaced verbatim (e.g. key not proven now)', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'the chain refuses this unsigned record' }),
+    }));
+    await expect(
+      submitUnsignedRecord({ account: HEX }, fetchFn as never, fastRetry),
+    ).rejects.toThrow(/the chain refuses this unsigned record/);
+  });
+  it('a 404 means a live relayer from before the endpoint shipped — said plainly', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: false,
+      status: 404,
+      json: async () => ({ error: 'unknown path' }),
+    }));
+    await expect(
+      submitUnsignedRecord({ account: HEX }, fetchFn as never, fastRetry),
+    ).rejects.toThrow(UNSIGNED_PATH_NOT_LIVE_MESSAGE);
+  });
+  it('an unreachable relayer says nothing was recorded', async () => {
+    const fetchFn = vi.fn(async () => {
+      throw new Error('network down');
+    });
+    await expect(
+      submitUnsignedRecord({ account: HEX }, fetchFn as never, fastRetry),
+    ).rejects.toThrow(/could not be reached.*Nothing was recorded/);
+  });
+  it('an answer without a tx hash is not a success', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+    }));
+    await expect(
+      submitUnsignedRecord({ account: HEX }, fetchFn as never, fastRetry),
+    ).rejects.toThrow(/without a transaction hash/);
   });
 });
 

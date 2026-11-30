@@ -3,13 +3,14 @@
 // The fake `submit` stands in for the live broadcast.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRelayerServer, validateRecordRequest } from "../relayer.mjs";
+import { createRelayerServer, validateRecordRequest, validateUnsignedRecordRequest } from "../relayer.mjs";
 
 const ACCOUNT = "0x4fd1348f5156eb49bd5d4511765317677e3795cc";
 const HASH = "0x5f91ee567b07492abc34b325506abb8c867d21ab43cb25bc96c96fac01aba8b7";
 const SIG = `0x${"ab".repeat(4627)}`;
 const DATA = `rekey:record|${ACCOUNT}|${HASH}`;
 const TX_HASH = `0x${"cd".repeat(32)}`;
+const UNSIGNED_TX_HASH = `0x${"ee".repeat(32)}`;
 
 function validBody() {
   return { account: ACCOUNT, data: DATA, signature: SIG };
@@ -62,6 +63,7 @@ async function withServer(fn) {
   const server = createRelayerServer({
     registryAddress: "0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd",
     submit: async () => TX_HASH,
+    submitUnsigned: async () => UNSIGNED_TX_HASH,
   });
   await new Promise((resolve) => server.listen(0, resolve));
   const port = server.address().port;
@@ -185,6 +187,91 @@ test("non-POST to /record is a 405; unknown paths are 404", async () => {
     const missing = await fetch(`${base}/nope`);
     assert.equal(missing.status, 404);
   });
+});
+
+// Unsigned path (stale-signer escape hatch, 30 Nov 2026): the
+// panel's "Record without a signature instead" POSTs {account} only.
+// No signature exists on this path — the contract re-derives
+// everything from chain state.
+
+test("validateUnsignedRecordRequest accepts an address, rejects the rest", () => {
+  assert.deepEqual(validateUnsignedRecordRequest({ account: ACCOUNT }), {
+    account: ACCOUNT,
+  });
+  assert.deepEqual(
+    validateUnsignedRecordRequest({ account: `0x${ACCOUNT.slice(2).toUpperCase()}` }),
+    { account: ACCOUNT },
+  );
+  assert.throws(() => validateUnsignedRecordRequest(null), /JSON object/);
+  assert.throws(
+    () => validateUnsignedRecordRequest({ account: "0x1234" }),
+    /0x address/,
+  );
+  assert.throws(
+    () => validateUnsignedRecordRequest({}),
+    /0x address/,
+  );
+});
+
+test("POST /record-unsigned with a valid body returns the tx hash", async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/record-unsigned`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account: ACCOUNT }),
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { txHash: UNSIGNED_TX_HASH });
+  });
+});
+
+test("POST /record-unsigned with an invalid body is a 400 with a human error", async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/record-unsigned`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account: "not-an-address" }),
+    });
+    assert.equal(res.status, 400);
+    const json = await res.json();
+    assert.match(json.error, /0x address/);
+  });
+});
+
+test("non-POST to /record-unsigned is a 405", async () => {
+  await withServer(async (base) => {
+    const get = await fetch(`${base}/record-unsigned`);
+    assert.equal(get.status, 405);
+    const json = await get.json();
+    assert.match(json.error, /POST \/record-unsigned/);
+  });
+});
+
+test("an unsigned submit failure does not kill the server", async () => {
+  const server = createRelayerServer({
+    registryAddress: "0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd",
+    submitUnsigned: async () => {
+      const err = new Error("the chain refuses this unsigned record");
+      err.status = 400;
+      throw err;
+    },
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/record-unsigned`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account: ACCOUNT }),
+    });
+    assert.equal(res.status, 400);
+    const json = await res.json();
+    assert.match(json.error, /refuses this unsigned record/);
+    const health = await fetch(`http://127.0.0.1:${port}/health`);
+    assert.equal(health.status, 200);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
 
 test("a submit failure surfaces its message, not a stack", async () => {

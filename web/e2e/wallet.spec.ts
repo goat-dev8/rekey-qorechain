@@ -25,6 +25,19 @@ const RECORD_SIG_B64 = Buffer.from(
   mldsa87.sign(RECORD_KEYS.secretKey, prefixedRecordBytes(RECORD_TEXT)),
 ).toString('base64');
 
+/**
+ * A second keypair for the stale-signer case (R2): the fake QoreX
+ * signs the record text with this PRE-rotation key while the mocked
+ * chain reports RECORD_KEYS as the proven key — a real 4,627-byte
+ * signature that genuinely verifies against the old key and fails
+ * against the current one, so the page's client-side gate refuses it
+ * exactly as it did live.
+ */
+const STALE_KEYS = mldsa87.keygen();
+const STALE_SIG_B64 = Buffer.from(
+  mldsa87.sign(STALE_KEYS.secretKey, prefixedRecordBytes(RECORD_TEXT)),
+).toString('base64');
+
 const IFACE = new ethers.Interface([
   'function pqcKeyStatus(address) returns (bool registered, uint8 algorithmId, bytes pubkey, bool possessionProven)',
 ]);
@@ -74,18 +87,20 @@ async function checkAddress(page: Page, address: string) {
 /**
  * Fake QoreX native provider. `sign` controls signArbitrary: 'ok' returns
  * the hybrid object current builds return live (pq.signature = 4,627
- * bytes base64; top-level signature = 64-byte classical), 'secp64'
+ * bytes base64; top-level signature = 64-byte classical), 'stale'
+ * returns a real signature by a DIFFERENT key than the proven one (the
+ * R2 stale signer: QoreX signing with the pre-rotation key), 'secp64'
  * returns a raw 64-byte answer (no registered ML-DSA-87 key), 'refused'
  * throws the documented refusal, 'absent' leaves the method throwing
  * like a build without it.
  */
 async function injectFakeQorexNative(
   page: Page,
-  opts: { bech32?: string; algo?: string; sign?: 'ok' | 'refused' | 'absent' | 'secp64'; enableThrows?: number },
+  opts: { bech32?: string; algo?: string; sign?: 'ok' | 'refused' | 'absent' | 'secp64' | 'stale'; enableThrows?: number },
 ) {
   const bech32 = opts.bech32 ?? SAMPLE_BECH;
   const algo = opts.algo ?? 'secp256k1';
-  await page.addInitScript(({ bech32, algo, sign, enableThrows, sigB64 }) => {
+  await page.addInitScript(({ bech32, algo, sign, enableThrows, sigB64, staleSigB64 }) => {
     (window as unknown as { qorex?: unknown }).qorex = {
       native: {
         isQoreX: true,
@@ -105,6 +120,17 @@ async function injectFakeQorexNative(
         signArbitrary: async (_chainId: string, _signer: string, _data: string) => {
           if (sign === 'refused') throw new Error('QoreX: signArbitrary not yet supported');
           if (sign === 'secp64') return Array.from({ length: 64 }, () => 0xcd);
+          if (sign === 'stale') {
+            const toB64 = (n: number, fill: number) =>
+              btoa(Array.from({ length: n }, () => String.fromCharCode(fill)).join(''));
+            return {
+              signatureType: 'ml-dsa-87-hybrid',
+              classical: { keyType: 'secp256k1', publicKey: 'A+5OY0zE7YPYjAF7utO6ZbvPgqL8Dri+yb9ssI2qxdgB', signature: toB64(64, 0xcd) },
+              pq: { algorithmId: 1, signature: staleSigB64 },
+              pub_key: { type: 'tendermint/PubKeySecp256k1', value: 'abc' },
+              signature: toB64(64, 0xcd),
+            };
+          }
           if (sign === 'ok') {
             const toB64 = (n: number, fill: number) =>
               btoa(Array.from({ length: n }, () => String.fromCharCode(fill)).join(''));
@@ -120,7 +146,7 @@ async function injectFakeQorexNative(
         },
       },
     };
-  }, { bech32, algo, sign: opts.sign ?? 'absent', enableThrows: opts.enableThrows, sigB64: RECORD_SIG_B64 });
+  }, { bech32, algo, sign: opts.sign ?? 'absent', enableThrows: opts.enableThrows, sigB64: RECORD_SIG_B64, staleSigB64: STALE_SIG_B64 });
 }
 
 test('visitor: paste-only check shows no connect button before or after the check', async ({ page }) => {
@@ -243,6 +269,41 @@ test('record: a secp-only (64-byte) answer is refused with no-registered-key gui
   await expect(panel.getByTestId('record-error')).toContainText('4,627 bytes');
   // The refusal changes nothing else: the live status is still there.
   await expect(page.getByTestId('status-proven')).toHaveText('true');
+});
+
+test('record: a stale-signer signature offers the unsigned path, which records', async ({ page }) => {
+  await mockChain(page, true);
+  await injectFakeQorexNative(page, { sign: 'stale' });
+  // The signed POST must never happen: the client-side gate refuses
+  // the stale signature before any relayer call. The unsigned POST
+  // carries only the account — no signature, no record text.
+  await page.route('**/record-relay/record', async (_route) => {
+    throw new Error('signed record must not be attempted for a stale signer');
+  });
+  await page.route('**/record-relay/record-unsigned', async (route) => {
+    const body = route.request().postDataJSON() as { account?: string; signature?: string };
+    expect(body.account).toBe(SAMPLE_HEX);
+    expect(body.signature).toBeUndefined();
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ txHash: RECORD_TX_HASH }) });
+  });
+  await page.goto('/app');
+  await checkAddress(page, SAMPLE_BECH);
+
+  const panel = page.getByTestId('record-panel');
+  // Pre-problem guidance: record before you rotate, shown while
+  // nothing has been recorded yet.
+  await expect(panel.getByTestId('record-rotate-tip')).toContainText('record before you rotate');
+  await expect(panel.getByTestId('record-unsigned-button')).toHaveCount(0);
+  await panel.getByTestId('connect-qorex-native-button').click();
+  await expect(panel.getByTestId('wallet-connected')).toBeVisible();
+
+  await panel.getByTestId('record-button').click();
+  await expect(panel.getByTestId('record-error')).toContainText('before your rotation');
+  // The escape hatch appears only in this error context.
+  await expect(panel.getByTestId('record-unsigned-button')).toBeVisible();
+  await panel.getByTestId('record-unsigned-button').click();
+  await expect(panel.getByTestId('record-success')).toContainText('Recorded on chain');
+  await expect(panel.getByTestId('record-success')).toContainText(RECORD_TX_HASH.slice(0, 10));
 });
 
 test('visitor: an EIP-55 checksummed address is accepted and normalised', async ({ page }) => {

@@ -1,5 +1,15 @@
 // Rekey record relayer — submits RekeyRegistry.recordWithSignature for a
-// QoreX signArbitrary signature the page collected.
+// QoreX signArbitrary signature the page collected, and (since 30 Nov
+// 2026) RekeyRegistry.record for the unsigned path: the escape hatch
+// for the stale-signer dead end (R2, docs/EVIDENCE.md). After a rotation
+// QoreX keeps signing with the pre-rotation key, so no signature from
+// that wallet can ever verify against the current proven key — the
+// signed path is closed for that account, but the unsigned record()
+// only checks that the current key IS proven, so the relayer can still
+// record the upgrade from its own key. Honest limit, stated in the
+// panel too: an unsigned record proves the key is proven, not that
+// the requester holds it — anyone can record any proven account, and
+// the counter counts proven keys, not owner proofs.
 //
 // What it is: a tiny POST-only service. The page cannot submit the record
 // itself (that would need a funded EVM key in the browser), so this
@@ -17,12 +27,20 @@
 // logged. The read-only proxy (server.mjs) stays GET-only and cannot
 // submit anything — this is a separate service on purpose.
 //
-// Flow per request:
+// Flow per request (signed):
 //   1. Validate the shape (address, record text, 4627-byte signature).
 //   2. Pre-flight eth_call to Registry.verifyRecord — the contract's own
 //      view. A false there is a 400; a missing function (old registry
 //      without recordWithSignature) is a 502 "redeploy pending".
 //   3. Broadcast recordWithSignature from the relayer key, wait for the
+//      receipt, return { txHash }.
+//
+// Flow per request (unsigned, POST /record-unsigned, body {account}):
+//   1. Validate the shape (address only — no signature exists).
+//   2. Pre-flight eth_call to Registry.record itself: a revert means the
+//      key is not proven now (400, with the chain's reason); any other
+//      pre-flight failure is a 502.
+//   3. Broadcast record(account) from the relayer key, wait for the
 //      receipt, return { txHash }.
 //
 // Testnet only (qorechain-diana, EVM 9800). Rate limit: 10 POSTs/minute
@@ -80,6 +98,104 @@ export function validateRecordRequest(body) {
     signature: signature.toLowerCase(),
     newKeyHash: parts[2].toLowerCase(),
   };
+}
+
+/** Validate a POST /record-unsigned body. Returns the normalised
+ *  account. Pure. The unsigned path carries no signature and no record
+ *  text — the contract's record() re-derives everything from chain
+ *  state — so the address is the whole body. */
+export function validateUnsignedRecordRequest(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new Error("body must be a JSON object");
+  }
+  const { account } = body;
+  if (typeof account !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(account)) {
+    throw new Error("account must be a 0x address");
+  }
+  return { account: account.toLowerCase() };
+}
+
+/**
+ * Default unsigned submit: pre-flight eth_call to Registry.record
+ * itself, then broadcast record(account) from the relayer key.
+ * The pre-flight IS the contract's proven check — a revert there
+ * means the key is not proven now, so it is a 400 carrying the
+ * chain's reason; anything else failing the pre-flight (timeout,
+ * RPC down) is a 502, same as the signed path. Gas: record() is
+ * the cheap half of the signed call (no signature verification),
+ * 500,000 is far above the ~60k it uses.
+ */
+export async function submitUnsignedRecordTx({
+  rpcUrl,
+  registryAddress,
+  privateKey,
+  account,
+}) {
+  const { ethers } = await import("ethers");
+  const provider = new ethers.JsonRpcProvider(rpcUrl);
+  try {
+    const iface = new ethers.Interface(["function record(address account)"]);
+    let callError = null;
+    try {
+      await withTimeout(
+        provider.call({
+          to: registryAddress,
+          data: iface.encodeFunctionData("record", [account]),
+        }),
+        PRE_FLIGHT_TIMEOUT_MS,
+        "registry pre-flight timed out after 30s",
+      );
+    } catch (err) {
+      callError = err;
+    }
+    if (callError) {
+      const message =
+        callError instanceof Error ? callError.message : "unknown error";
+      const isRevert =
+        callError?.code === "CALL_EXCEPTION" || /revert/i.test(message);
+      if (isRevert) {
+        const reason =
+          typeof callError?.reason === "string" && callError.reason
+            ? `: ${callError.reason}`
+            : "";
+        const error = new Error(
+          "the chain refuses this unsigned record — the account's key " +
+            "is not proven now" +
+            reason,
+        );
+        error.status = 400;
+        throw error;
+      }
+      const error = new Error(
+        "registry pre-flight failed: " + message,
+      );
+      error.status = 502;
+      throw error;
+    }
+    const wallet = new ethers.Wallet(privateKey, provider);
+    const registry = new ethers.Contract(registryAddress, iface, wallet);
+    const tx = await registry.record(account, {
+      gasLimit: 500_000,
+    });
+    const receipt = await withTimeout(
+      tx.wait(),
+      TX_WAIT_TIMEOUT_MS,
+      "record transaction was not mined within 120s",
+    );
+    if (receipt.status !== 1) {
+      const error = new Error("record transaction reverted on chain");
+      error.status = 502;
+      throw error;
+    }
+    return tx.hash;
+  } finally {
+    // Same leak guard as the signed path (see submitRecordTx).
+    try {
+      provider.destroy();
+    } catch {
+      // Already torn down; nothing to do.
+    }
+  }
 }
 
 /**
@@ -216,14 +332,16 @@ async function readBody(req) {
 
 /**
  * Build the relayer server. `submit` is injectable for tests (defaults
- * to the live submitRecordTx above); `privateKey` is required outside
- * tests, when the default submit is used.
+ * to the live submitRecordTx above); `submitUnsigned` likewise
+ * (defaults to submitUnsignedRecordTx); `privateKey` is required
+ * outside tests, when the default submits are used.
  */
 export function createRelayerServer({
   registryAddress,
   rpcUrl = DEFAULT_RPC_URL,
   privateKey,
   submit = submitRecordTx,
+  submitUnsigned = submitUnsignedRecordTx,
   rateLimitPerMinute = 10,
 } = {}) {
   if (!registryAddress) throw new Error("registryAddress is required");
@@ -270,12 +388,18 @@ export function createRelayerServer({
       sendJson(res, 429, { error: "rate limited: try again in a minute" });
       return;
     }
-    if (url.pathname !== "/record") {
+    const isRecord = url.pathname === "/record";
+    const isUnsigned = url.pathname === "/record-unsigned";
+    if (!isRecord && !isUnsigned) {
       sendJson(res, 404, { error: "unknown path" });
       return;
     }
     if (req.method !== "POST") {
-      sendJson(res, 405, { error: "only POST /record is accepted" });
+      sendJson(res, 405, {
+        error: isUnsigned
+          ? "only POST /record-unsigned is accepted"
+          : "only POST /record is accepted",
+      });
       return;
     }
     let parsed;
@@ -284,6 +408,36 @@ export function createRelayerServer({
       parsed = JSON.parse(raw);
     } catch {
       sendJson(res, 400, { error: "body must be valid JSON under 64 KB" });
+      return;
+    }
+    if (isUnsigned) {
+      let parts;
+      try {
+        parts = validateUnsignedRecordRequest(parsed);
+      } catch (err) {
+        sendJson(res, 400, {
+          error: err instanceof Error ? err.message : "invalid record",
+        });
+        return;
+      }
+      try {
+        const txHash = await submitUnsigned({
+          rpcUrl,
+          registryAddress,
+          privateKey,
+          account: parts.account,
+        });
+        sendJson(res, 200, { txHash });
+      } catch (err) {
+        const status =
+          err instanceof Error && typeof err.status === "number"
+            ? err.status
+            : 502;
+        sendJson(res, status, {
+          error:
+            err instanceof Error ? err.message : "relayer failed to submit",
+        });
+      }
       return;
     }
     let parts;

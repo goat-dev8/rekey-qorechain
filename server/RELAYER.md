@@ -27,7 +27,26 @@ secret in the open. So a small server holds the key and broadcasts.
 - **Free plan to start** (same as the proxy). If cold starts make the
   record step slow, upgrade to Starter — a cost decision, not a code one.
 - **Rate limit**: 10 POSTs/minute per client IP; 64 KB body cap; only
-  `POST /record` + `GET /health` exist.
+  `POST /record`, `POST /record-unsigned` + `GET /health` exist.
+
+## Unsigned path — `POST /record-unsigned` (30 Nov 2026)
+
+Escape hatch for the stale-signer dead end (R2, `docs/EVIDENCE.md`):
+after a rotation QoreX keeps signing with the pre-rotation key, so no
+signature from that wallet can verify against the current proven key
+and the signed path is closed for that account. The panel offers
+"Record without a signature instead", which POSTs `{account}` here;
+the relayer pre-flights an `eth_call` to `Registry.record` itself (a
+revert = 400, key not proven now) and broadcasts `record(account)`
+from the relayer key. Trust shape differs from the signed path on
+purpose: an unsigned record proves the key is proven, not that the
+requester holds it — anyone can record any proven account, and the
+counter counts proven keys, not owner proofs. The panel says so next
+to the button. Same rate limit, same receipt wait, same `{txHash}`
+answer. **Deploy note: the live relayer predates this endpoint until
+it is redeployed from this commit — until then it answers 404
+"unknown path" here, and the panel translates that into "the live
+relayer does not offer the unsigned path yet", not a generic error.**
 
 ## Alternatives considered
 

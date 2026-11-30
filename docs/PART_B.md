@@ -110,9 +110,12 @@ auto-reconnect + live `pqcKeyStatus`) — not rewritten.
 - Key (`RELAYER_PRIVATE_KEY`) in Render env only (`sync: false`),
   never in the repo/page/logs. Funded Diana EVM key; pays the gas.
 - Pre-flights every request with `verifyRecord` (eth_call); a missing
-  function on the old registry is a 502 "redeploy pending".
+  function on the old registry is a 502 "redeploy pending". The
+  unsigned path (`POST /record-unsigned`, 30 Nov 2026) pre-flights
+  `record` itself instead — a revert is a 400, key not proven now.
 - Can censor, never forge (the contract verifies the signature).
-- 10 POSTs/min per IP, 64 KB body cap, `POST /record` + `GET /health`.
+- 10 POSTs/min per IP, 64 KB body cap, `POST /record` +
+  `POST /record-unsigned` + `GET /health`.
 
 ### QoreX's own rotate screen — UNCONFIRMED
 - The decision doc lists it as an alternative "if the day-1 probe

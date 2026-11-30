@@ -14,7 +14,7 @@ proof and registry layer for that rotation: it checks the key, proves the
 rotation happened, and records it — by reading chain state, never by
 taking anyone's word for it.
 
-- **Live site:** <https://rekey-app.vercel.app> (landing + `/app` + `/check/:address`)
+- **Live site:** <https://rekey-v4.vercel.app> (landing + `/app` + `/check/:address`)
 - **Featured image (project page):** [`docs/cover.webp`](docs/cover.webp) — 2048×1152, the cover uploaded to build.qorechain.io.
 - **Live deployment evidence (addresses, tx hashes, receipts):** [`docs/EVIDENCE.md`](docs/EVIDENCE.md)
 - **Signed-record design (Part B1):** [`docs/PART_B.md`](docs/PART_B.md)
@@ -111,15 +111,19 @@ Live services: record relayer
 | What it did | `MsgRotatePQCKey`: legacy key → fresh ML-DSA-87 key, same address `qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu` |
 | New public key | 2,592 bytes, `f3d461e9…` (full bytes in [`web/src/data/provenKey.ts`](web/src/data/provenKey.ts), recorded from this tx) |
 
-### Live state, read from chain 29 Nov 2026 (20:52 EET, head 10,984,659; re-confirmed 21:08 EET; counter re-read 21:24 EET, head 10,986,095)
+### Live state, read from chain 30 Nov 2026 (head 11,010,856; `upgradeCount` re-read live, accounts 3–4 first recorded 29–30 Nov 2026 — see rows 9–10 below)
 
 | Call | Result |
 |---|---|
-| `RekeyRegistry.upgradeCount()` | **3** |
+| `RekeyRegistry.upgradeCount()` | **4** |
 | `upgraded(proven)` / `upgraded(legacy)` | `true` / `false` |
 | `upgraded(second proven)` | `true` — `qor15y0qs0prtnv4na0wqzqex6qemf7sfhn3jrz8u4` (`0xa11e083c235cd959f5ee0081936819da7d04de71`), recorded via the relayer 21:24 EET (row 8 below) |
+| `upgraded(third proven)` | `true` — `qor1c42r4gh7ar9enn6xx2rnkye4rqgga9px8zcjtf` (`0xc5543aa2fee8cb99cf4632873b133518108e9426`), the R3 simulated outside-user wallet, signed record via QoreX click-through in the browser (row 9 below; full story in `docs/EVIDENCE.md`) |
+| `upgraded(fourth proven)` | `true` — `qor1zmxm8fer4y4404gkygp88qx4hnf4wyxmgf3p8e` (`0x16cdb3a723a92b57d51622027380d5bcd35710db`), signed record via the relayer (row 10 below) |
 | `pubkeyHash(proven)` | `0x16c2046fa9808b122168434b11e3497ff28365ba68062d36577ff8e9791de8bd` (keccak256 of the current proven key, after the second rotation) |
 | `pubkeyHash(second proven)` | `0x12bd338132a443dc56c4060a74b54d7b9c569f919105827ab08699f3135b7c89` (keccak256 of its current proven key; `upgradedAt` 1795980270) |
+| `pubkeyHash(third proven)` | `0xa9583114a35b5144b6ca0b1fd4d9cbc692cd42a876e98210dac7d674a08b1b61` (keccak256 of its current proven key; `upgradedAt` 1795988604) |
+| `pubkeyHash(fourth proven)` | `0xbd5ee52dcae693f28255aa41f6170ae52c08d51b03091c2c26e45ca3852f3456` (keccak256 of its current proven key; `upgradedAt` 1796003303) |
 | `statusOf(proven)` | `registered=true, algorithmId=1, pubkey 2592 bytes, possessionProven=true` |
 | `statusOf(legacy)` | `registered=true, algorithmId=1, pubkey 2592 bytes, possessionProven=false` |
 | `PopGate.isProven(proven)` / `isProven(legacy)` | `true` / `false` |
@@ -137,6 +141,16 @@ Live services: record relayer
 | 6 | `PopGate.requireProven(proven)` | [`0x45cb0b5c5fad4cfe6ce3d78518f96714aae94c7e5e9b58861998c414b4ad9133`](https://explore.qore.network/tx/0x45cb0b5c5fad4cfe6ce3d78518f96714aae94c7e5e9b58861998c414b4ad9133) | 10941449 | `0x1`, gas 34,712 | PASS |
 | 7 | Re-record after a second rotation | [`0x34f537f15b7c8116f4fc81027853a851808c3adeef0d7c79b34fad288db34b87`](https://explore.qore.network/tx/0x34f537f15b7c8116f4fc81027853a851808c3adeef0d7c79b34fad288db34b87) | 10941651 | `0x1`, gas 49,432 | PASS — counter stays 1, stored hash updates to the current key |
 | 8 | `recordWithSignature(second proven)` via the relayer | [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d) | 10986086 | `0x1`, gas 500,000 | PASS — counter 1 → 2. Signed record for the fresh test-owned proven account `qor15y0qs0prtnv4na0wqzqex6qemf7sfhn3jrz8u4` (4,627-byte ML-DSA-87 signature, `verifyRecord` pre-flight `true`); relayer POST returned 200 + this txHash. Receipt gas is 50% of the 1,000,000 limit — the Diana receipt floor, same quirk as row 5. Full steps in `docs/EVIDENCE.md`. |
+| 9 | `recordWithSignature(third proven)` via the relayer — first signed record whose signature came from a live QoreX `signArbitrary` click-through in the browser | [`0x87300ad2e646d6110c99b8fe08a052bfe8847c1ee24816a5045f60bd7dceff27`](https://explore.qore.network/tx/0x87300ad2e646d6110c99b8fe08a052bfe8847c1ee24816a5045f60bd7dceff27) | 10987410 | `0x1`, gas 500,000 | PASS — counter 2 → 3. R3 simulated outside-user wallet `qor1c42r4gh7ar9enn6xx2rnkye4rqgga9px8zcjtf` (`0xc5543aa2fee8cb99cf4632873b133518108e9426`), signed in QoreX via the site's RecordPanel, relayer POST 200. `Upgraded` + `RecordSigned` events on the receipt. Receipt gas is the 50% Diana floor (see row 8). |
+| 10 | `recordWithSignature(fourth proven)` via the relayer | [`0x5e7df2cb1acb9e79196a8f8fc5fe7117d21530cb69a8e344b072e019c28c7c94`](https://explore.qore.network/tx/0x5e7df2cb1acb9e79196a8f8fc5fe7117d21530cb69a8e344b072e019c28c7c94) | 11001835 | `0x1`, gas 500,000 | PASS — counter 3 → 4. Fourth test-owned proven account `qor1zmxm8fer4y4404gkygp88qx4hnf4wyxmgf3p8e` (`0x16cdb3a723a92b57d51622027380d5bcd35710db`). `Upgraded` + `RecordSigned` events on the receipt. Receipt gas is the 50% Diana floor (see row 8). |
+
+Both newer accounts were re-recorded once afterwards (third:
+[`0x471ac29d413824e83ddb601255e69932c10ac3130e1900d0af7b8288ef63a9de`](https://explore.qore.network/tx/0x471ac29d413824e83ddb601255e69932c10ac3130e1900d0af7b8288ef63a9de),
+block 10991796; fourth:
+[`0x72f33d5ebb3cc8aedda0cab2d9db70075f2b4c22e6f764882f8ea6b9917d6953`](https://explore.qore.network/tx/0x72f33d5ebb3cc8aedda0cab2d9db70075f2b4c22e6f764882f8ea6b9917d6953),
+block 11001866 — both status `0x1`, both `Upgraded` + `RecordSigned`); the
+counter counts distinct accounts, so it stayed 4 — the same replay property
+as row 7.
 
 One failed attempt, recorded honestly: the first `record(proven)` tx
 [`0x8f81fa5233aad135aef20c6e04772c95fdb2170dbaa6a671be17a336c1720160`](https://explore.qore.network/tx/0x8f81fa5233aad135aef20c6e04772c95fdb2170dbaa6a671be17a336c1720160)
@@ -213,25 +227,26 @@ setting. Cost: 150 QOR.
 
 Stage 2 (29 Nov 2026): **85/100 MEDIUM** (0 Critical, 0 High, 1 Medium, 1 Low, 1 Info) on the same unchanged source — the same three themes reworded, **0 real findings** (unrestricted `record()` by design, replay by design, ERC not applicable); report: <https://dashboard.qorechain.io/audits/QCAIA-1795980014741-B28EB2E9> (profile short ID #B2E9); authentic dashboard PDF: [`docs/audit/stage-2-2026-11-29.pdf`](docs/audit/stage-2-2026-11-29.pdf), per-finding verdicts: [`docs/AUDIT.md`](docs/AUDIT.md).
 
-## Test results — re-run 29 Nov 2026 (this README round)
+## Test results — re-run 30 Nov 2026 (this README round)
 
 | Suite | Command | Result |
 |---|---|---|
 | Contracts | `cd contracts && forge test` | **46 passed, 0 failed** (4 suites: RekeyRegistry 15, Signed 15, PopGate 10, AttackSurface 6) |
 | CLI | `cd cli && npm test` | **38 passed, 0 failed** (5 files) |
 | Server (proxy + relayer) | `cd server && npm test` | **21 passed, 0 failed** (4 suites) |
-| Web | `cd web && npm test` | **102 passed, 0 failed** (7 files) |
-| End-to-end | `cd web && npm run test:e2e` | **40 passed, 0 failed** (desktop 1280 + mobile 390, local preview build) |
-| **Total** | | **247 passed, 0 failed** |
+| Web (vitest) | `cd web && npm test` | **123 passed, 0 failed** (9 files) |
+| End-to-end | `cd web && npm run test:e2e` | **60 passed, 0 failed** (desktop 1280 + mobile 390, local preview build) |
+| **Total** | | **288 passed, 0 failed** |
 
 Note: the web suite has grown since the earlier 68-test count quoted in
-older notes — 102 is the count from this run.
+older notes — 123 is the count from this run (was 102 in the 29 Nov round;
+the tabbed /app rebuild added the tab tests).
 
 ## Honesty table — what is live, what is recorded, what is not
 
 | Claim | Label | Evidence |
 |---|---|---|
-| Registry v2 + PopGate deployed, counter = 2 | LIVE | Re-read from RPC 29 Nov 2026, head 10,986,095 (tables above) |
+| Registry v2 + PopGate deployed, counter = 4 | LIVE | Re-read from RPC 30 Nov 2026, head 11,010,856 (tables above) |
 | All tx hashes, blocks, gas in the proof tables | RECORDED | Receipts re-read from `eth_getTransactionReceipt` / Cosmos REST 29 Nov 2026 |
 | Rotation tx, new 2,592-byte key | RECORDED | Cosmos tx code 0, height 10940416; key bytes in `web/src/data/provenKey.ts` |
 | QCAI 85/100, 0C/0H/1M/1L/1I | RECORDED | Dashboard report + committed JSON copy (see verification note) |
@@ -240,7 +255,7 @@ older notes — 102 is the count from this run.
 | signArbitrary 4,627-byte sig, on-chain `pqcVerify = true` | RECORDED | Probe A, 29 Nov 2026, tx `B181F4AC8…` (receipt re-read: code 0, height 10957400) |
 | "17 of 190" legacy sample | RECORDED (sample) | One walk of recent signers, 28 Nov 2026 — a sample, not a census |
 | Counter / status shown on the site when the chain is unreachable | SNAPSHOT | Committed `snapshot.json` fallback, always labelled "Recorded snapshot", never shown as live |
-| No real outside user has rotated yet | NOT YET | The only rotated accounts are two team throwaways. Counter 2 = two throwaway accounts, not a user count. |
+| No real outside user has rotated yet | NOT YET | The only rotated accounts are four team test accounts. Counter 4 = four team test accounts, not a user count. |
 | QoreX's own "Rotate post-quantum key" screen exists | CONFIRMED (button) | QoreX's home menu lists a "Rotate post-quantum key" button — captured in the outside-user sim, `~/workspace/qorechain-friend/outside-sim/shots/r2-home-before-switch.png` (R2 wallet, 29 Nov 2026; see also `~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md` §6). The button was seen, not clicked through — what it opens is not yet probed. |
 | Clean install of the CLI from npm | NOT YET | The npm name `@qorechain/rekey-cli` is not published (registry 404, 29 Nov 2026); the clean-install test needs the publish first. Local install: `cd cli && npm install && npm run build`. |
 | End-to-end signed record via relayer for a team-owned proven account | RECORDED | First signed record via relayer: tx [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d), block 10986086, counter 1 → 2 (proof tables row 8 + `docs/EVIDENCE.md`). Honest scope: the signature was produced with the account's own ML-DSA-87 key via the CLI crypto library over the exact bytes QoreX `signArbitrary` signs — the browser QoreX click-through of the same flow is still untested. |
@@ -285,7 +300,7 @@ field anywhere.
 - It does not rotate keys from the browser, and never will.
 - It does not recover a lost old key, and does not hold or escrow any key.
 - It does not count users — `upgradeCount` counts distinct *accounts*
-  recorded, currently one throwaway account.
+  recorded, currently four team test accounts.
 - It does not audit other projects' keys, and it does not claim mainnet
   status. Diana testnet only.
 - It does not promise the QoreX rotate screen exists (unconfirmed — see
@@ -295,10 +310,13 @@ field anywhere.
 
 ## Screenshots
 
-Captured 30 Nov 2026 ~03:40 EET from the **live site**
+Captured 30 Nov 2026 ~03:40 EET from the **live site at capture time**
 (`https://rekey-app.vercel.app`) — no wallet connected, no transaction
 approved. The registry counter reads LIVE from RekeyRegistry on chain
-(3 accounts upgraded at capture, latest block 11,001,453), and the /app
+(3 accounts upgraded at capture, latest block 11,001,453); the live counter
+is **4** since 30 Nov 2026 (accounts 3–4 recorded after capture — see the
+proof tables above). The live site has since moved to
+<https://rekey-v4.vercel.app> (the tabbed rebuild). The /app
 check reads the sample account's key status live from evm-testnet. The
 live deploy still serves the pre-tabs /app build (the tabbed rebuild,
 commit `a9f63e0`, is rate-limited on Vercel), so the /app tiles show the
@@ -336,7 +354,7 @@ gates that fail the run if a read falls back to the snapshot).
 
 ## Verification — how every number above was checked
 
-**Last verification: 29 Nov 2026, 21:44 EET — EVM head 10,986,871**
+**Last verification: 30 Nov 2026 — EVM head 11,011,945**
 Re-run the check any time with:
 
 ```sh

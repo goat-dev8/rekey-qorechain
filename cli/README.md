@@ -24,7 +24,7 @@ npm yet:
 cd cli
 npm install
 npm run build
-npm test        # 31 unit tests + the --address parser tests, no network needed
+npm test        # 52 tests (6 files), no network needed
 ```
 
 Package name: **`@qorechain/rekey-cli`**. Plain `rekey` is taken on npm
@@ -61,32 +61,75 @@ JSON, hex, no `0x` prefix:
   "version": 1,
   "classical_private_key": "<64 hex chars, 32-byte secp256k1 key>",
   "pqc_secret_key": "<9792 hex chars, 4896-byte ML-DSA-87 secret key>",
-  "pqc_public_key": "<5184 hex chars, 2592-byte ML-DSA-87 public key>"
+  "pqc_public_key": "<5184 hex chars, 2592-byte ML-DSA-87 public key>",
+  "pqc_secret_entropy": "<64 hex chars, optional — gap-tooling key files only>"
 }
 ```
 
 The public key is stored because it is **not** recoverable from the
 ML-DSA-87 secret key. The CLI verifies the stored public key equals the key
 the chain has registered for the account before rotating, and refuses
-otherwise.
+otherwise. The optional `pqc_secret_entropy` is the 32-byte entropy the
+PQC keypair was derived from (`unifiedAccountFromSeed` re-derives the same
+keypair from it); CLI-written key files do not carry it, because their
+keypairs are generated directly with `mldsa87.keygen` and no entropy can
+reproduce them — none is needed, the full secret key is stored.
 
 ## How a rotation works
 
 1. Status is read from chain. Refuses unless the account is registered
    legacy (`possessionProven=false`, ML-DSA-87).
 2. The old key file is loaded and matched against the registered key.
-3. A fresh ML-DSA-87 keypair is generated from the OS CSPRNG. Degenerate
+3. The CLI detects the account's derivation from the old key file's
+   classical key (`cli/src/derivation.ts`) and picks the signing lane:
+   eth-native accounts (`qor` == bech32 of the EVM address) rotate
+   through `EthNativeSigner`; coin-118 accounts rotate through the
+   legacy direct signer + `signAndBroadcastHybrid`. A key file matching
+   the address under neither derivation refuses at `--execute` (a
+   dry-run still builds, and reports the derivation as unknown).
+4. A fresh ML-DSA-87 keypair is generated from the OS CSPRNG. Degenerate
    keys and a new key equal to the old key are refused.
-4. The **new key file is written with mode 0600 before anything is sent**.
+5. The **new key file is written with mode 0600 before anything is sent**.
    It keeps the same classical key — rotation replaces only the
    post-quantum key; the classical key is the account identity.
-5. Both keys dual-sign the domain-separated bytes
+6. Both keys dual-sign the domain-separated bytes
    `qorechain-pqc-rotate-v1|<chainId>|<algorithmId>|<account>|<oldHex>|<newHex>`;
    both signatures (4627 bytes each) are verified locally, then
    `MsgRotatePQCKey` is built.
-6. Dry-run stops here. `--execute` requires the typed confirmation
+7. Dry-run stops here. `--execute` requires the typed confirmation
    (`ROTATE`), then broadcasts the hybrid-signed transaction (old key) and
    prints the tx hash + explorer link.
+
+## Derivations: eth-native vs coin-118
+
+One secp256k1 key renders as two different QoreChain addresses, and the
+signing lane must match the account or the chain refuses the broadcast
+("pubKey does not match signer address"):
+
+- **eth-native (coin-60):** the address bytes are
+  `keccak256(uncompressedPubkey[1:])[12:]`, so `qor` == bech32 of the
+  EVM address. The on-chain registry is keyed by EVM address, so only
+  these accounts are recordable there. They rotate through
+  `EthNativeSigner` — the same lane the gap tooling uses
+  (`scripts/gap-new-accounts.mjs` step 5), which recorded accounts 5–7
+  (counter 4 → 7, 30 Nov 2026).
+- **coin-118 (legacy):** the address bytes are
+  `ripemd160(sha256(compressedPubkey))`, so `qor` is NOT the bech32 of
+  the account's EVM address. These accounts still rotate through the
+  legacy lane, but the rotated account stays invisible to the registry:
+  rotation never changes the classical key, so a coin-118 account can
+  never become eth-native by rotating. The only way to a recordable
+  account is a fresh eth-native account (new classical key), registered
+  and rotated from scratch — exactly what the gap tooling does.
+
+Detection is computed, never trusted from a label: the CLI derives both
+candidate addresses from the key file's classical key and compares them
+with the supplied address. A key file that matches under neither
+derivation (wrong key file for the account) refuses at `--execute` with
+a named error. Key files written by the gap tooling may carry an extra
+`pqc_secret_entropy` field; the CLI verifies it against the stored PQC
+key when present and refuses on mismatch, but never needs it — the full
+PQC secret key is stored, and the signer is built from that.
 
 Sizes enforced before sending: public key 2592 bytes, secret key 4896
 bytes, signature 4627 bytes.
@@ -122,7 +165,8 @@ bytes, signature 4627 bytes.
   newPublicKey, oldSignature, newSignature})`,
   `signAndBroadcastHybrid(...)`, `qorechainRegistry()`,
   `directSignerFromPrivateKey(...)`, `canonicalAccount(...)`,
-  `isDegeneratePqcPublicKey(...)`.
+  `isDegeneratePqcPublicKey(...)`, `unifiedAccountFromSeed(seed32,
+  {pqcSecret})`, `EthNativeSigner`, `evmToQor(...)`.
 - `@qorechain/pqc` 0.2.3: `mldsa87.keygen(seed?)`, `.sign(secretKey,
   message)`, `.verify(publicKey, message, signature)`.
 - `@qorechain/qoresign` 0.2.0: `isDegeneratePqPublicKey`,
@@ -162,6 +206,20 @@ Live `status` also verified against a real legacy account
 (`qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz`, `possession_proven=false`)
 and a real proven account
 (`qor19ertczyd0ytget4ajvsm6hldct96r97ta57mjy`, `possession_proven=true`).
+
+Derivation fix (30 Nov 2026): `rekey upgrade` now auto-detects eth-native
+vs coin-118 from the old key file and picks the signing lane
+(`cli/src/derivation.ts`, tests in `cli/test/derivation.test.ts` — 14 new
+tests: detection for both derivations + mismatch, the eth-native signer
+built from key-file material, an offline hybrid sign of a real dual-signed
+rotate message into a TxRaw, and stubbed dry-runs reporting the
+derivation). The eth-native lane itself is live-proven by the gap tooling
+(records 5–7, counter 4 → 7) with the identical SDK calls; the CLI's
+`--execute` on an eth-native account has not yet been run live end to end
+(it would need a fresh legacy eth-native account: fund + register +
+rotate), so that last link is verified by construction + offline signing,
+not by a live broadcast. No live transaction was made for this fix;
+spend 0 QOR.
 
 ## Deploy scripts (testnet)
 

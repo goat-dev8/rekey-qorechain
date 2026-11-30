@@ -351,6 +351,15 @@ same coin-118-only derivation (`directSignerFromPrivateKey`) — it can
 rotate, but the rotated account is not recordable until it derives
 eth-natively. See `docs/REDTEAM.md` F-2.
 
+**Update 30 Nov 2026 — CLI fix landed** (`cli/src/derivation.ts`,
+`cli/test/derivation.test.ts`, 14 new tests, CLI 52/52): `rekey upgrade`
+now auto-detects eth-native vs coin-118 from the old key file and
+rotates eth-native accounts through `EthNativeSigner` (the lane that
+recorded accounts 5–7), so a rotated eth-native account stays
+recordable. The coin-118 lane is kept; the `qor1tz79pk…` account itself
+remains unrecordable — rotation cannot change its classical key. No live
+transaction was made for the fix; spend 0 QOR.
+
 ### F-1 — relayer window exhausted (30 Nov 2026)
 
 The record relayer (`https://rekey-record-relayer.onrender.com`,
@@ -383,6 +392,21 @@ Fix committed in `cli/scripts/gap-self-record.mjs`.
   390) — **60 passed, 0 failed** (1.7m).
 - `node scripts/verify-readme.mjs` — **122 checks, 0 failures**
   (head 11,015,580, `upgradeCount` live = 7).
+
+### CLI derivation fix (RECORDED, 30 Nov 2026)
+
+- CLI: `npm test` (vitest) — **52 passed, 0 failed** (6 files, +14 new
+  derivation tests in `cli/test/derivation.test.ts`).
+- `node scripts/verify-readme.mjs` — **122 checks, 0 failures**
+  (re-run after the doc updates).
+- Live read-only check: `node dist/cli.js status` on gap account 5
+  (`qor1rwv7umrnwcx7fjygjfyejhe585mvcy5k2jls8v`, eth-native, proven)
+  reads correctly at EVM block 11,016,066; `upgradeCount()` re-read
+  live = 7. No live transaction was made for the fix; spend 0 QOR.
+  The CLI's eth-native `--execute` has not yet been run live end to
+  end — the lane is live-proven by the gap tooling (records 5–7) and
+  the CLI construction is proven by an offline hybrid sign of a real
+  rotate message plus stubbed dry-runs.
 
 ### Spend (this round, test funds only)
 

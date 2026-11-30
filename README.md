@@ -191,10 +191,16 @@ address is empty: the account was derived coin-118, whose bech32 is not
 the bech32 of its EVM address, and the registry is keyed by EVM address.
 Lesson, baked into the gap tooling (`cli/scripts/gap-new-accounts.mjs`):
 recordable accounts must be eth-native (`qor` == bech32 of the EVM
-address). The committed CLI `rekey upgrade` path uses the same
+address). The committed CLI `rekey upgrade` path used the same
 coin-118-only derivation (`directSignerFromPrivateKey`) — it can rotate,
 but the rotated account is not recordable by EVM address until it
-derives eth-natively. That fix is still open (see the honesty table).
+derives eth-natively. **Fixed 30 Nov 2026** (`cli/src/derivation.ts`):
+`rekey upgrade` now auto-detects the derivation from the old key file
+and rotates eth-native accounts through `EthNativeSigner`, so a rotated
+eth-native account stays recordable; coin-118 accounts still rotate via
+the legacy lane but stay unrecordable — rotation cannot change the
+classical key, so the `qor1tz79pk…` account itself remains unrecordable
+(see the honesty table).
 
 ## How the PQC actually works
 
@@ -269,15 +275,17 @@ Stage 2 (29 Nov 2026): **85/100 MEDIUM** (0 Critical, 0 High, 1 Medium, 1 Low, 1
 | Suite | Command | Result |
 |---|---|---|
 | Contracts | `cd contracts && forge test` | **46 passed, 0 failed** (4 suites: RekeyRegistry 15, Signed 15, PopGate 10, AttackSurface 6) |
-| CLI | `cd cli && npm test` | **38 passed, 0 failed** (5 files) |
+| CLI | `cd cli && npm test` | **52 passed, 0 failed** (6 files) |
 | Server (proxy + relayer) | `cd server && npm test` | **21 passed, 0 failed** (4 suites) |
 | Web (vitest) | `cd web && npm test` | **123 passed, 0 failed** (9 files) |
 | End-to-end | `cd web && npm run test:e2e` | **60 passed, 0 failed** (desktop 1280 + mobile 390, local preview build) |
-| **Total** | | **288 passed, 0 failed** |
+| **Total** | | **302 passed, 0 failed** |
 
 Note: the web suite has grown since the earlier 68-test count quoted in
 older notes — 123 is the count from this run (was 102 in the 29 Nov round;
-the tabbed /app rebuild added the tab tests).
+the tabbed /app rebuild added the tab tests). The CLI count (52) is from
+the 30 Nov derivation-fix round; the other counts are from the 30 Nov
+gap-closure round earlier the same day.
 
 ## Honesty table — what is live, what is recorded, what is not
 
@@ -294,7 +302,7 @@ the tabbed /app rebuild added the tab tests).
 | Counter / status shown on the site when the chain is unreachable | SNAPSHOT | Committed `snapshot.json` fallback, always labelled "Recorded snapshot", never shown as live |
 | No real outside user has rotated yet | NOT YET | The only rotated accounts are seven team test accounts. Counter 7 = seven team test accounts, not a user count. |
 | Record relayer can submit a signed record | DOWN (30 Nov 2026) | `/health` still answers 200, but the relayer cannot broadcast: its deployer EVM window is exhausted (verified via `fetchEvmWindow` 30 Nov ~09:10 EET — the last window was fully consumed). Only the deployer, in QoreX's own EVM-window screen, can open a new one. Records 5–7 were self-submitted by the accounts themselves (same function, same check, same events) and are labelled as such in the proof tables. |
-| A proven account derived coin-118 is recordable | NO — lesson learned | One proven account (`qor1tz79pk…`, rotation tx `B832E3C5…`) has an empty `statusOf`: coin-118 bech32 ≠ bech32 of its EVM address, and the registry is keyed by EVM address. Recordable accounts must be eth-native. The committed CLI `rekey upgrade` path has the same coin-118 derivation — fix still open. See the note under the proof tables. |
+| A proven account derived coin-118 is recordable | NO — lesson learned | One proven account (`qor1tz79pk…`, rotation tx `B832E3C5…`) has an empty `statusOf`: coin-118 bech32 ≠ bech32 of its EVM address, and the registry is keyed by EVM address. Recordable accounts must be eth-native. The CLI `rekey upgrade` path used the same coin-118-only derivation — **fixed 30 Nov 2026** (`cli/src/derivation.ts`): it now auto-detects the derivation and rotates eth-native accounts through `EthNativeSigner` (recordable); coin-118 accounts still rotate via the legacy lane but stay unrecordable, because rotation cannot change the classical key. The `qor1tz79pk…` account itself remains unrecordable. See the note under the proof tables. |
 | QoreX's own "Rotate post-quantum key" screen exists | CONFIRMED (button) | QoreX's home menu lists a "Rotate post-quantum key" button — captured in the outside-user sim, `~/workspace/qorechain-friend/outside-sim/shots/r2-home-before-switch.png` (R2 wallet, 29 Nov 2026; see also `~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md` §6). The button was seen, not clicked through — what it opens is not yet probed. |
 | Clean install of the CLI from npm | NOT YET | The npm name `@qorechain/rekey-cli` is not published (registry 404, 29 Nov 2026); the clean-install test needs the publish first. Local install: `cd cli && npm install && npm run build`. |
 | End-to-end signed record via relayer for a team-owned proven account | RECORDED | First signed record via relayer: tx [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d), block 10986086, counter 1 → 2 (proof tables row 8 + `docs/EVIDENCE.md`). Honest scope: the signature was produced with the account's own ML-DSA-87 key via the CLI crypto library over the exact bytes QoreX `signArbitrary` signs. The browser QoreX click-through of the same flow is now proven as well (row 9, R3, 30 Nov 2026). |

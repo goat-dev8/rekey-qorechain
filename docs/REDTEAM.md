@@ -60,7 +60,7 @@ signed record — recorded accounts 5–7 (README rows 11–13). A relayer
 that can only censor is a weaker failure mode than one that could
 forge, but the outage is real and is labelled as such in the README.
 
-### F-2 — Coin-118-derived accounts are invisible to the registry — OPEN (CLI fix)
+### F-2 — Coin-118-derived accounts are invisible to the registry — FIXED (CLI, 30 Nov 2026)
 
 A proven account derived coin-118 (`qor1tz79pk…`, rotation tx
 `B832E3C5…`, `possessionProven=true`) has an **empty** `statusOf`:
@@ -68,11 +68,26 @@ coin-118 bech32 is not the bech32 of the account's EVM address, and
 the registry is keyed by EVM address. The account is genuinely proven
 and genuinely unrecordable. Recordable accounts must be eth-native
 (`qor` == bech32 of the EVM address). The committed CLI `rekey
-upgrade` path uses the same coin-118-only derivation
+upgrade` path used the same coin-118-only derivation
 (`directSignerFromPrivateKey`) — it can rotate, but the rotated
 account cannot be recorded until it derives eth-natively. Not an
 exploit (no one gains from it), but a footgun that silently drops a
 legitimate user. Fix: derive eth-natively in the CLI upgrade path.
+
+**Fix landed 30 Nov 2026** (`cli/src/derivation.ts`, `cli/src/upgrade.ts`,
+tests `cli/test/derivation.test.ts`, 14 new tests, CLI 52/52): `rekey
+upgrade` auto-detects the derivation from the old key file's classical
+key and rotates eth-native accounts through `EthNativeSigner` — the same
+lane that recorded accounts 5–7 — so a rotated eth-native account stays
+recordable. The coin-118 lane is kept for old accounts, with the limit
+stated in the CLI output and docs: rotation cannot change the classical
+key, so a coin-118 account stays unrecordable. The `qor1tz79pk…` account
+itself remains unrecordable. Honest scope: the CLI's eth-native
+`--execute` has not yet been run live end to end (needs a fresh legacy
+eth-native account); the lane is live-proven by the gap tooling and the
+CLI construction is proven by an offline hybrid sign of a real rotate
+message plus stubbed dry-runs. No live transaction was made for the fix;
+spend 0 QOR.
 
 ### F-3 — Gas estimation undercounts; window charges limit × fee cap — FIXED, documented
 

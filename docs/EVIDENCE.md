@@ -310,8 +310,8 @@ the eth-native deployer holds 71.59 QOR.
 ## What is NOT yet live
 
 - No real outside user has rotated yet (Phase 6): the only rotated
-  accounts are our own seven throwaways. The counter (7) is a real
-  on-chain count of seven throwaway accounts, not a user count
+  accounts are our own eight throwaways. The counter (8) is a real
+  on-chain count of eight throwaway accounts, not a user count
   (gap-closure round, 30 Nov 2026 — see below).
 - The deployer/legacy account (`qor1h8zf7…`) was deliberately NOT
   rotated: it is the demo's legacy account and its old key is the seed's

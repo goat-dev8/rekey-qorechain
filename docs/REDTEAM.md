@@ -14,7 +14,7 @@ the record relayer, and the CLI derivation. Diana testnet only.
   verdict, not a live-precompile verdict).
 - **Live on-chain probes** — the proof tables in `README.md` (rows 1–13)
   run against the real Diana precompiles (`0x…0a01`, `0x…0a02`): legacy
-  reverts, replay counts once, PopGate refusals, and seven distinct
+  reverts, replay counts once, PopGate refusals, and eight distinct
   accounts recorded.
 - **QCAI Stage 1 + Stage 2** — both 85/100 MEDIUM, 0 Critical, 0 High,
   0 real findings (see `README.md` + `docs/AUDIT.md`).
@@ -22,7 +22,8 @@ the record relayer, and the CLI derivation. Diana testnet only.
   30 Nov 2026 (see `README.md` test table).
 
 **Verdict: 0 exploitable findings.** Three operational findings
-(F-1, F-2, F-3 below) are real, documented, and partially open.
+(F-1, F-2, F-3 below) are real, documented, and all now closed or fixed
+(F-4 is not a live issue — see below).
 
 ## Attack table
 
@@ -47,18 +48,23 @@ the record relayer, and the CLI derivation. Diana testnet only.
 
 ## Findings (real, not theoretical)
 
-### F-1 — Relayer cannot submit right now (availability, not forgery) — OPEN, needs a browser step
+### F-1 — Relayer cannot submit right now (availability, not forgery) — CLOSED 30 Nov 2026
 
-The relayer's `/health` still answers 200, but it cannot broadcast:
-its deployer EVM window is exhausted (verified 30 Nov 2026 ~09:10 EET
-via `fetchEvmWindow` — the last window was fully consumed). Only the
-deployer, in QoreX's own EVM-window screen, can open a new one. This is
-a live product defect: the site's "Record it" (relayer) path is
-currently broken. **Mitigation proven live:** the self-submit path —
-the account opens its own registry-scoped window and submits the same
-signed record — recorded accounts 5–7 (README rows 11–13). A relayer
-that can only censor is a weaker failure mode than one that could
-forge, but the outage is real and is labelled as such in the README.
+The relayer's `/health` still answers 200, and it can broadcast again:
+the deployer opened a new EVM window from QoreX's own EVM-window screen
+30 Nov 2026 ~09:47 EET (tx
+[`6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE`](https://explore.qore.network/tx/6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE),
+block 11016378, code 0 — 17,280 blocks / 50 txs / 1,200,000 uqor, expiry
+11033658, scope "Any contract"). The eighth record went through the
+relayer the same morning (tx
+[`0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee`](https://explore.qore.network/tx/0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee),
+block 11016596, counter 7 → 8). The window is still shared per-account
+and still expires (11033658) — a future exhaustion would re-open this
+finding, and the self-submit path remains the proven fallback (it
+recorded accounts 5–7 while the relayer was down, README rows 11–13).
+A relayer that can only censor is a weaker failure mode than one that
+could forge, but the outage was real and is labelled as such in the
+README; the closure above is the fix, not a rewording.
 
 ### F-2 — Coin-118-derived accounts are invisible to the registry — FIXED (CLI, 30 Nov 2026)
 
@@ -133,11 +139,13 @@ test is not misread as a hole.
   not published (registry 404, re-checked 30 Nov 2026). No npm
   credentials are available to this agent; publishing needs a
   user-provided npm login.
-- **A real outside user rotating** — none has yet. All seven recorded
+- **A real outside user rotating** — none has yet. All eight recorded
   accounts are team test accounts.
 - **QoreX's own "Rotate post-quantum key" screen, clicked through** —
-  the button was seen in QoreX's home menu (captured 29 Nov 2026); what
-  it opens has not been probed.
+  clicked through end to end in the outside-user sim (R2 wallet,
+  29 Nov 2026 ~21:35 EET): two-tap confirm, rotation broadcast and
+  confirmed on chain, tx `11259680A9FB969D0073F00B3F89FEA7E3C51296686C5937567673DFD2C14686`,
+  height 10986192 (see `docs/EVIDENCE.md`).
 - **Mainnet** — not applicable; Diana testnet only.
 - **The legacy census** — "17 of 190" is one walk of recent signers
   (28 Nov 2026), a sample, not a census. A larger read-only signer walk

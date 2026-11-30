@@ -20,13 +20,16 @@ import "./PqcStatus.sol";
 ///         record is self-proving, not self-reported: a relayer can submit
 ///         it but never forge it.
 ///
-///         PROBE-GATED (29 Nov 2026): QoreX's installed types
-///         (qorechain/qorex-types 0.1.0) say signArbitrary is "present but
-///         refused in current builds". No live QoreX signature has been
-///         verified through this contract yet (day-1 probe A, NOT RUN). The
-///         unsigned `record()` below is the deployed, live path; the signed
-///         path is implemented + unit-tested here and needs a redeploy of
-///         this contract before the web app may offer it.
+///         SIGNED PATH LIVE (30 Nov 2026): the deployed v2 registry
+///         (0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd) carries 6+ signed
+///         records verified on chain, including the first live-browser
+///         QoreX `signArbitrary` click-through — R3, tx
+///         0x87300ad2e646d6110c99b8fe08a052bfe8847c1ee24816a5045f60bd7dceff27,
+///         block 10987410, counter 2 → 3. The day-1 probe-gate note
+///         ("present but refused in current builds", probe A NOT RUN) is
+///         superseded: QoreX signArbitrary works in current builds. The
+///         unsigned `record()` below remains the fallback path for proven
+///         keys whose signer is stale.
 /// @dev Testnet only: qorechain-diana, EVM chain id 9800.
 contract RekeyRegistry {
     /// @notice True once an account has been recorded as upgraded.

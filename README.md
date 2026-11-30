@@ -308,7 +308,7 @@ gap-closure round earlier the same day.
 | No real outside user has rotated yet | NOT YET | The only rotated accounts are eight team test accounts. Counter 8 = eight team test accounts, not a user count. |
 | Record relayer can submit a signed record | LIVE | Window reopened 30 Nov 2026 ~09:47 EET from QoreX's own EVM-window screen (tx [`6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE`](https://explore.qore.network/tx/6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE), block 11016378, code 0, fee 45,000 uqor — 17,280 blocks / 50 txs / 1,200,000 uqor, expiry 11033658, scope "Any contract"); eighth record went through it the same morning (tx [`0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee`](https://explore.qore.network/tx/0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee), block 11016596, counter 7 → 8, proof tables row 14). `/health` 200. Window after the record: 1/50 txs used, 212,500/1,200,000 uqor used, 17,056 blocks left. |
 | A proven account derived coin-118 is recordable | NO — lesson learned | One proven account (`qor1tz79pk…`, rotation tx `B832E3C5…`) has an empty `statusOf`: coin-118 bech32 ≠ bech32 of its EVM address, and the registry is keyed by EVM address. Recordable accounts must be eth-native. The CLI `rekey upgrade` path used the same coin-118-only derivation — **fixed 30 Nov 2026** (`cli/src/derivation.ts`): it now auto-detects the derivation and rotates eth-native accounts through `EthNativeSigner` (recordable); coin-118 accounts still rotate via the legacy lane but stay unrecordable, because rotation cannot change the classical key. The `qor1tz79pk…` account itself remains unrecordable. See the note under the proof tables. |
-| QoreX's own "Rotate post-quantum key" screen exists | CONFIRMED (button) | QoreX's home menu lists a "Rotate post-quantum key" button — captured in the outside-user sim, `~/workspace/qorechain-friend/outside-sim/shots/r2-home-before-switch.png` (R2 wallet, 29 Nov 2026; see also `~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md` §6). The button was seen, not clicked through — what it opens is not yet probed. |
+| QoreX's own "Rotate post-quantum key" screen exists | CONFIRMED (clicked through) | QoreX's home menu lists a "Rotate post-quantum key" button — captured in the outside-user sim, `~/workspace/qorechain-friend/outside-sim/shots/r2-home-before-switch.png` (R2 wallet, 29 Nov 2026; see also `~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md` §6). The button has since been clicked through end to end in the same sim (29 Nov 2026 ~21:35 EET): the rotate screen requires a second tap ("Tap again to rotate the key"), then broadcasts the rotation — R2 rotation tx `11259680A9FB969D0073F00B3F89FEA7E3C51296686C5937567673DFD2C14686`, height 10986192, on-chain key changed, still possessionProven=true (see `docs/EVIDENCE.md`). |
 | Clean install of the CLI from npm | NOT YET | The npm name `@qorechain/rekey-cli` is not published (registry 404, 29 Nov 2026); the clean-install test needs the publish first. Local install: `cd cli && npm install && npm run build`. |
 | End-to-end signed record via relayer for a team-owned proven account | RECORDED | First signed record via relayer: tx [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d), block 10986086, counter 1 → 2 (proof tables row 8 + `docs/EVIDENCE.md`). Honest scope: the signature was produced with the account's own ML-DSA-87 key via the CLI crypto library over the exact bytes QoreX `signArbitrary` signs. The browser QoreX click-through of the same flow is now proven as well (row 9, R3, 30 Nov 2026). Latest: eighth record via the relayer 30 Nov 2026, tx [`0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee`](https://explore.qore.network/tx/0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee), block 11016596, counter 7 → 8 (row 14). |
 | `forge`/`npm`/`playwright` counts above | RE-RUN 29 Nov 2026 | This README round, commands in the table |
@@ -352,11 +352,12 @@ field anywhere.
 - It does not rotate keys from the browser, and never will.
 - It does not recover a lost old key, and does not hold or escrow any key.
 - It does not count users — `upgradeCount` counts distinct *accounts*
-  recorded, currently seven team test accounts.
+  recorded, currently eight team test accounts.
 - It does not audit other projects' keys, and it does not claim mainnet
   status. Diana testnet only.
-- It does not promise the QoreX rotate screen exists (unconfirmed — see
-  above) or that the CLI is published on npm (it is not — yet).
+- It does not promise the QoreX rotate screen works in every QoreX build
+  (it was clicked through once in the outside-user sim — see above) or
+  that the CLI is published on npm (it is not — yet).
 - It does not hide failures: the out-of-gas first record attempt and the
   open items above are part of the record.
 
@@ -366,7 +367,7 @@ Captured 30 Nov 2026 ~03:40 EET from the **live site at capture time**
 (`https://rekey-app.vercel.app`) — no wallet connected, no transaction
 approved. The registry counter reads LIVE from RekeyRegistry on chain
 (3 accounts upgraded at capture, latest block 11,001,453); the live counter
-is **7** since 30 Nov 2026 (accounts 3–7 recorded after capture — see the
+is **8** since 30 Nov 2026 (accounts 3–8 recorded after capture — see the
 proof tables above). The live site has since moved to
 <https://rekey-v4.vercel.app> (the tabbed rebuild). The /app
 check reads the sample account's key status live from evm-testnet. The
@@ -382,7 +383,7 @@ gates that fail the run if a read falls back to the snapshot).
 | ![Landing hero](docs/screenshots/tile-hero.webp) | Landing hero — the rotation diagram: the recorded rotation tx `322794CE…` at height 10,940,416, gate closed until rotation. |
 | ![Check the sample account](docs/screenshots/tile-check.webp) | Sample account checked live — ML-DSA-87 key, possession proven, all 4 steps done, no wallet connected. |
 | ![How to rotate](docs/screenshots/tile-rotate.webp) | How to rotate — in QoreX or the local CLI; the page never asks for a secret and never rotates from the browser. |
-| ![Proof on chain](docs/screenshots/tile-proof.webp) | Proof on chain — registry counter reads 3 accounts upgraded LIVE at capture (latest block 11,001,453; the live counter is 7 now — see the proof tables), 17 of 190 legacy keys in the recorded sample. |
+| ![Proof on chain](docs/screenshots/tile-proof.webp) | Proof on chain — registry counter reads 3 accounts upgraded LIVE at capture (latest block 11,001,453; the live counter is 8 now — see the proof tables), 17 of 190 legacy keys in the recorded sample. |
 
 ## Layout
 

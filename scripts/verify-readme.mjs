@@ -24,7 +24,7 @@ const EXPECT = {
   popgateDeployBlock: 10941351,
   popgateDeployGas: 364390,
   popgateCodeBytes: 1439,
-  upgradeCount: 4,
+  upgradeCount: 7,
   proven: '0x4fd1348f5156eb49bd5d4511765317677e3795cc',
   provenBech32: 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu',
   secondProven: '0xa11e083c235cd959f5ee0081936819da7d04de71',
@@ -33,12 +33,21 @@ const EXPECT = {
   thirdProvenBech32: 'qor1c42r4gh7ar9enn6xx2rnkye4rqgga9px8zcjtf',
   fourthProven: '0x16cdb3a723a92b57d51622027380d5bcd35710db',
   fourthProvenBech32: 'qor1zmxm8fer4y4404gkygp88qx4hnf4wyxmgf3p8e',
+  fifthProven: '0x1b99ee6c73760de4c8889249995f343d36cc1296',
+  fifthProvenBech32: 'qor1rwv7umrnwcx7fjygjfyejhe585mvcy5k2jls8v',
+  sixthProven: '0x158efa5af4220faacda52e3ed72ed98b2133f34a',
+  sixthProvenBech32: 'qor1zk805kh5yg864nd99cldwtke3vsn8u62g4zaez',
+  seventhProven: '0xa4dd99f167867bdfe38de6b5a472390bbd5ebcc7',
+  seventhProvenBech32: 'qor15nwenut8seaalcudu666gu3epw74a0x8praz3z',
   legacy: '0xb9c49f02fbcfad4390a255f5647410e2e38d0d48',
   legacyBech32: 'qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz',
   pubkeyHashProven: '0x16c2046fa9808b122168434b11e3497ff28365ba68062d36577ff8e9791de8bd',
   pubkeyHashSecond: '0x12bd338132a443dc56c4060a74b54d7b9c569f919105827ab08699f3135b7c89',
   pubkeyHashThird: '0xa9583114a35b5144b6ca0b1fd4d9cbc692cd42a876e98210dac7d674a08b1b61',
   pubkeyHashFourth: '0xbd5ee52dcae693f28255aa41f6170ae52c08d51b03091c2c26e45ca3852f3456',
+  pubkeyHashFifth: '0x3c0050c8305c66bbcba478e18a94fa0cae86201eb69ccf5442d76c620722457c',
+  pubkeyHashSixth: '0xbf688371ddec9b4fb90e4004c7e846b89ee8c53a9fae83f2bd11ad64abdab540',
+  pubkeyHashSeventh: '0xdae8d8e81fda1f958ebba4777ddca0a8298689170c82f9b6ed2e039347a73051',
   recordTxV2: '0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c',
   recordBlockV2: 10955920,
   recordGasV2: 126221,
@@ -51,6 +60,15 @@ const EXPECT = {
   recordTxFourth: '0x5e7df2cb1acb9e79196a8f8fc5fe7117d21530cb69a8e344b072e019c28c7c94',
   recordBlockFourth: 11001835,
   recordGasFourth: 500000,
+  recordTxFifth: '0x41269d295b6be14c74d1825e8ca4af9978c8c61e4b5713ce213c874980884274',
+  recordBlockFifth: 11015100,
+  recordGasFifth: 500000,
+  recordTxSixth: '0xe198b3cf14b801142d48cb577515582119803bb243ac331bbc0933e7417bcf65',
+  recordBlockSixth: 11015145,
+  recordGasSixth: 500000,
+  recordTxSeventh: '0xad11dab7e1e41185575c5c1ca9429bbd69af00e43fee2aba47e8f01934958e62',
+  recordBlockSeventh: 11015245,
+  recordGasSeventh: 403207,
   rotationTx: '322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D',
   rotationHeight: 10940416,
   rotationGas: 437189,
@@ -127,7 +145,7 @@ async function main() {
   const stSel = sel(artifact, 'statusOf(address)');
   const ipSel = sel(popArtifact, 'isProven(address)');
   const count = Number(BigInt(await call(EXPECT.registry, ucSel)));
-  check('upgradeCount == 4', count === EXPECT.upgradeCount, `live=${count}`);
+  check('upgradeCount == 7', count === EXPECT.upgradeCount, `live=${count}`);
   const upProven = await call(EXPECT.registry, upSel + encAddr(EXPECT.proven));
   check('upgraded(proven) == true', BigInt(upProven) === 1n);
   const upSecond = await call(EXPECT.registry, upSel + encAddr(EXPECT.secondProven));
@@ -136,6 +154,12 @@ async function main() {
   check('upgraded(third proven) == true', BigInt(upThird) === 1n);
   const upFourth = await call(EXPECT.registry, upSel + encAddr(EXPECT.fourthProven));
   check('upgraded(fourth proven) == true', BigInt(upFourth) === 1n);
+  const upFifth = await call(EXPECT.registry, upSel + encAddr(EXPECT.fifthProven));
+  check('upgraded(fifth proven) == true', BigInt(upFifth) === 1n);
+  const upSixth = await call(EXPECT.registry, upSel + encAddr(EXPECT.sixthProven));
+  check('upgraded(sixth proven) == true', BigInt(upSixth) === 1n);
+  const upSeventh = await call(EXPECT.registry, upSel + encAddr(EXPECT.seventhProven));
+  check('upgraded(seventh proven) == true', BigInt(upSeventh) === 1n);
   const upLegacy = await call(EXPECT.registry, upSel + encAddr(EXPECT.legacy));
   check('upgraded(legacy) == false', BigInt(upLegacy) === 0n);
   const ph = await call(EXPECT.registry, phSel + encAddr(EXPECT.proven));
@@ -150,6 +174,15 @@ async function main() {
   const ph4 = await call(EXPECT.registry, phSel + encAddr(EXPECT.fourthProven));
   check('pubkeyHash(fourth proven) matches', ('0x' + ph4.slice(-64)).toLowerCase() === EXPECT.pubkeyHashFourth,
     '0x' + ph4.slice(-64));
+  const ph5 = await call(EXPECT.registry, phSel + encAddr(EXPECT.fifthProven));
+  check('pubkeyHash(fifth proven) matches', ('0x' + ph5.slice(-64)).toLowerCase() === EXPECT.pubkeyHashFifth,
+    '0x' + ph5.slice(-64));
+  const ph6 = await call(EXPECT.registry, phSel + encAddr(EXPECT.sixthProven));
+  check('pubkeyHash(sixth proven) matches', ('0x' + ph6.slice(-64)).toLowerCase() === EXPECT.pubkeyHashSixth,
+    '0x' + ph6.slice(-64));
+  const ph7 = await call(EXPECT.registry, phSel + encAddr(EXPECT.seventhProven));
+  check('pubkeyHash(seventh proven) matches', ('0x' + ph7.slice(-64)).toLowerCase() === EXPECT.pubkeyHashSeventh,
+    '0x' + ph7.slice(-64));
 
   // statusOf 4-tuple: (bool registered, uint8 algorithmId, bytes pubkey,
   // bool possessionProven). Decode offsets, not fixed positions.
@@ -181,6 +214,9 @@ async function main() {
     ['record via relayer (second proven)', EXPECT.recordTxRelayer, '0x1', EXPECT.recordBlockRelayer, EXPECT.recordGasRelayer],
     ['record via relayer (third proven)', EXPECT.recordTxThird, '0x1', EXPECT.recordBlockThird, EXPECT.recordGasThird],
     ['record via relayer (fourth proven)', EXPECT.recordTxFourth, '0x1', EXPECT.recordBlockFourth, EXPECT.recordGasFourth],
+    ['record self-submitted (fifth proven)', EXPECT.recordTxFifth, '0x1', EXPECT.recordBlockFifth, EXPECT.recordGasFifth],
+    ['record self-submitted (sixth proven)', EXPECT.recordTxSixth, '0x1', EXPECT.recordBlockSixth, EXPECT.recordGasSixth],
+    ['record self-submitted (seventh proven)', EXPECT.recordTxSeventh, '0x1', EXPECT.recordBlockSeventh, EXPECT.recordGasSeventh],
   ];
   for (const [name, tx, status, blk, gas] of receipts) {
     const rc = await rpc('eth_getTransactionReceipt', [tx]);

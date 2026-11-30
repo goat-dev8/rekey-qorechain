@@ -48,10 +48,13 @@ signers walked newest-first through REST on 28 Nov 2026 held a legacy key
    websites, and this page never asks for a key or a secret. See
    [the one rule](#the-one-rule-a-web-page-must-never-rotate-a-key).
 3. **Record** — the new key signs the record text with QoreX
-   `signArbitrary`; the relayer submits it; `RekeyRegistry` verifies the
-   signature on chain and counts the account. The unsigned `record()`
-   path (anyone may call it; the precompile, not the caller, decides)
-   is the deployed, live path.
+   `signArbitrary`; the relayer submits it — or, when the relayer's
+   deployer EVM window is exhausted (as since 30 Nov 2026, see the
+   honesty table), the account submits its own signed record directly
+   with the same function and the same on-chain check; `RekeyRegistry`
+   verifies the signature on chain and counts the account. The unsigned
+   `record()` path (anyone may call it; the precompile, not the caller,
+   decides) is the deployed, live path.
 
 ## Deployed contracts — Diana testnet, EVM 9800
 
@@ -73,8 +76,12 @@ FAQ prescribes for an app built before running `create-qorechain-dapp`:
   itself only reads balances and tokenomics. Endpoints default to the public
   testnet (`https://api-testnet.qore.host`, `https://evm-testnet.qore.host`).
 - **Verification:** `npm run build` in `apps/starter` passes (tsc + vite
-  build). The live hybrid send still needs a QoreX run in a browser — it is
-  a manual step, not yet executed.
+  build). The live hybrid send is **done**: 30 Nov 2026, VM Chrome +
+  QoreX, deployer self-send 0.01 QOR — tx
+  [`3637F3A83F3D9C39E5D055B96456EFA92BDE26CFD8C108F4A1E2C80B7370F98C`](https://explore.qore.network/tx/3637F3A83F3D9C39E5D055B96456EFA92BDE26CFD8C108F4A1E2C80B7370F98C),
+  height 11014030, code 0, `shield` = shielded, `PQCHybridSignature`
+  `algorithm_id` 1 on chain, fee 0.06 QOR. This replaces the unverified
+  v2 claim of a starter send (no such tx exists on chain).
 
 Credit: the starter is QoreChain's official template
 (`create-qorechain-dapp`, Apache-2.0), used under the fest rule that kits
@@ -97,7 +104,13 @@ Live services: record relayer
 [`https://rekey-record-relayer.onrender.com`](https://rekey-record-relayer.onrender.com)
 (`/health` ok) and read proxy
 [`https://rekey-rest-proxy.onrender.com`](https://rekey-rest-proxy.onrender.com)
-(`/health` ok) — both verified live 29 Nov 2026, 21:08 EET.
+(`/health` ok) — both verified live 29 Nov 2026, 21:08 EET. The
+relayer's `/health` still answers 200, but it cannot currently submit:
+its deployer EVM window is exhausted (verified 30 Nov 2026 ~09:10 EET —
+the last window was fully consumed; only the deployer, in QoreX's own
+EVM-window screen, can open a new one). Records 5–7 below were
+self-submitted by the accounts themselves — same function, same
+signature check, same events — and are labelled as such.
 
 ## Proof tables
 
@@ -111,19 +124,25 @@ Live services: record relayer
 | What it did | `MsgRotatePQCKey`: legacy key → fresh ML-DSA-87 key, same address `qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu` |
 | New public key | 2,592 bytes, `f3d461e9…` (full bytes in [`web/src/data/provenKey.ts`](web/src/data/provenKey.ts), recorded from this tx) |
 
-### Live state, read from chain 30 Nov 2026 (head 11,010,856; `upgradeCount` re-read live, accounts 3–4 first recorded 29–30 Nov 2026 — see rows 9–10 below)
+### Live state, read from chain 30 Nov 2026 (head 11,015,320; `upgradeCount` re-read live, accounts 5–7 recorded 30 Nov 2026 — see rows 11–13 below)
 
 | Call | Result |
 |---|---|
-| `RekeyRegistry.upgradeCount()` | **4** |
+| `RekeyRegistry.upgradeCount()` | **7** |
 | `upgraded(proven)` / `upgraded(legacy)` | `true` / `false` |
 | `upgraded(second proven)` | `true` — `qor15y0qs0prtnv4na0wqzqex6qemf7sfhn3jrz8u4` (`0xa11e083c235cd959f5ee0081936819da7d04de71`), recorded via the relayer 21:24 EET (row 8 below) |
 | `upgraded(third proven)` | `true` — `qor1c42r4gh7ar9enn6xx2rnkye4rqgga9px8zcjtf` (`0xc5543aa2fee8cb99cf4632873b133518108e9426`), the R3 simulated outside-user wallet, signed record via QoreX click-through in the browser (row 9 below; full story in `docs/EVIDENCE.md`) |
 | `upgraded(fourth proven)` | `true` — `qor1zmxm8fer4y4404gkygp88qx4hnf4wyxmgf3p8e` (`0x16cdb3a723a92b57d51622027380d5bcd35710db`), signed record via the relayer (row 10 below) |
+| `upgraded(fifth proven)` | `true` — `qor1rwv7umrnwcx7fjygjfyejhe585mvcy5k2jls8v` (`0x1b99ee6c73760de4c8889249995f343d36cc1296`), self-submitted signed record (row 11 below) |
+| `upgraded(sixth proven)` | `true` — `qor1zk805kh5yg864nd99cldwtke3vsn8u62g4zaez` (`0x158efa5af4220faacda52e3ed72ed98b2133f34a`), self-submitted signed record (row 12 below) |
+| `upgraded(seventh proven)` | `true` — `qor15nwenut8seaalcudu666gu3epw74a0x8praz3z` (`0xa4dd99f167867bdfe38de6b5a472390bbd5ebcc7`), self-submitted signed record (row 13 below) |
 | `pubkeyHash(proven)` | `0x16c2046fa9808b122168434b11e3497ff28365ba68062d36577ff8e9791de8bd` (keccak256 of the current proven key, after the second rotation) |
 | `pubkeyHash(second proven)` | `0x12bd338132a443dc56c4060a74b54d7b9c569f919105827ab08699f3135b7c89` (keccak256 of its current proven key; `upgradedAt` 1795980270) |
 | `pubkeyHash(third proven)` | `0xa9583114a35b5144b6ca0b1fd4d9cbc692cd42a876e98210dac7d674a08b1b61` (keccak256 of its current proven key; `upgradedAt` 1795988604) |
 | `pubkeyHash(fourth proven)` | `0xbd5ee52dcae693f28255aa41f6170ae52c08d51b03091c2c26e45ca3852f3456` (keccak256 of its current proven key; `upgradedAt` 1796003303) |
+| `pubkeyHash(fifth proven)` | `0x3c0050c8305c66bbcba478e18a94fa0cae86201eb69ccf5442d76c620722457c` (keccak256 of its current proven key; `upgradedAt` 1796022594) |
+| `pubkeyHash(sixth proven)` | `0xbf688371ddec9b4fb90e4004c7e846b89ee8c53a9fae83f2bd11ad64abdab540` (keccak256 of its current proven key; `upgradedAt` 1796022660) |
+| `pubkeyHash(seventh proven)` | `0xdae8d8e81fda1f958ebba4777ddca0a8298689170c82f9b6ed2e039347a73051` (keccak256 of its current proven key; `upgradedAt` 1796022806) |
 | `statusOf(proven)` | `registered=true, algorithmId=1, pubkey 2592 bytes, possessionProven=true` |
 | `statusOf(legacy)` | `registered=true, algorithmId=1, pubkey 2592 bytes, possessionProven=false` |
 | `PopGate.isProven(proven)` / `isProven(legacy)` | `true` / `false` |
@@ -143,6 +162,9 @@ Live services: record relayer
 | 8 | `recordWithSignature(second proven)` via the relayer | [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d) | 10986086 | `0x1`, gas 500,000 | PASS — counter 1 → 2. Signed record for the fresh test-owned proven account `qor15y0qs0prtnv4na0wqzqex6qemf7sfhn3jrz8u4` (4,627-byte ML-DSA-87 signature, `verifyRecord` pre-flight `true`); relayer POST returned 200 + this txHash. Receipt gas is 50% of the 1,000,000 limit — the Diana receipt floor, same quirk as row 5. Full steps in `docs/EVIDENCE.md`. |
 | 9 | `recordWithSignature(third proven)` via the relayer — first signed record whose signature came from a live QoreX `signArbitrary` click-through in the browser | [`0x87300ad2e646d6110c99b8fe08a052bfe8847c1ee24816a5045f60bd7dceff27`](https://explore.qore.network/tx/0x87300ad2e646d6110c99b8fe08a052bfe8847c1ee24816a5045f60bd7dceff27) | 10987410 | `0x1`, gas 500,000 | PASS — counter 2 → 3. R3 simulated outside-user wallet `qor1c42r4gh7ar9enn6xx2rnkye4rqgga9px8zcjtf` (`0xc5543aa2fee8cb99cf4632873b133518108e9426`), signed in QoreX via the site's RecordPanel, relayer POST 200. `Upgraded` + `RecordSigned` events on the receipt. Receipt gas is the 50% Diana floor (see row 8). |
 | 10 | `recordWithSignature(fourth proven)` via the relayer | [`0x5e7df2cb1acb9e79196a8f8fc5fe7117d21530cb69a8e344b072e019c28c7c94`](https://explore.qore.network/tx/0x5e7df2cb1acb9e79196a8f8fc5fe7117d21530cb69a8e344b072e019c28c7c94) | 11001835 | `0x1`, gas 500,000 | PASS — counter 3 → 4. Fourth test-owned proven account `qor1zmxm8fer4y4404gkygp88qx4hnf4wyxmgf3p8e` (`0x16cdb3a723a92b57d51622027380d5bcd35710db`). `Upgraded` + `RecordSigned` events on the receipt. Receipt gas is the 50% Diana floor (see row 8). |
+| 11 | `recordWithSignature(fifth proven)` — self-submitted (relayer window exhausted) | [`0x41269d295b6be14c74d1825e8ca4af9978c8c61e4b5713ce213c874980884274`](https://explore.qore.network/tx/0x41269d295b6be14c74d1825e8ca4af9978c8c61e4b5713ce213c874980884274) | 11015100 | `0x1`, gas 500,000 | PASS — counter 4 → 5. Fifth test-owned proven account `qor1rwv7umrnwcx7fjygjfyejhe585mvcy5k2jls8v` (`0x1b99ee6c73760de4c8889249995f343d36cc1296`); the account opened its own registry-scoped EVM window and submitted the same signed record the relayer would have (4,627-byte ML-DSA-87 signature, `verifyRecord` pre-flight `true`). Receipt gas is the 50% Diana floor (see row 8). |
+| 12 | `recordWithSignature(sixth proven)` — self-submitted | [`0xe198b3cf14b801142d48cb577515582119803bb243ac331bbc0933e7417bcf65`](https://explore.qore.network/tx/0xe198b3cf14b801142d48cb577515582119803bb243ac331bbc0933e7417bcf65) | 11015145 | `0x1`, gas 500,000 | PASS — counter 5 → 6. Sixth test-owned proven account `qor1zk805kh5yg864nd99cldwtke3vsn8u62g4zaez` (`0x158efa5af4220faacda52e3ed72ed98b2133f34a`). Same self-submit path as row 11. |
+| 13 | `recordWithSignature(seventh proven)` — self-submitted | [`0xad11dab7e1e41185575c5c1ca9429bbd69af00e43fee2aba47e8f01934958e62`](https://explore.qore.network/tx/0xad11dab7e1e41185575c5c1ca9429bbd69af00e43fee2aba47e8f01934958e62) | 11015245 | `0x1`, gas 403,207 | PASS — counter 6 → 7. Seventh test-owned proven account `qor15nwenut8seaalcudu666gu3epw74a0x8praz3z` (`0xa4dd99f167867bdfe38de6b5a472390bbd5ebcc7`). First record submitted with a 600,000 gas limit: the 1,000,000-limit attempt was rejected by the node because limit × fee cap (150,000 uqor) exceeded the account's 130,000-uqor balance — and the receipt's 403,207 gas is the true execution cost, below the 500,000 Diana floor that masked it on rows 8–12. |
 
 Both newer accounts were re-recorded once afterwards (third:
 [`0x471ac29d413824e83ddb601255e69932c10ac3130e1900d0af7b8288ef63a9de`](https://explore.qore.network/tx/0x471ac29d413824e83ddb601255e69932c10ac3130e1900d0af7b8288ef63a9de),
@@ -158,6 +180,21 @@ One failed attempt, recorded honestly: the first `record(proven)` tx
 against a true cost of 126,060. The contract logic was fine (`eth_call`
 of the same call succeeds). Fix: estimate with raw `eth_estimateGas` and
 pad 1.5×. Full record: [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+
+One proven account could **not** be recorded, and the reason is a real
+finding: a test account (`qor1tz79pkdnjcuecny4daan47evldcdrd44v5jzmn`,
+`0x00fa98944ebf227e06aae9c02d3308e5c1439a01`) was registered and rotated
+(rotation tx
+[`B832E3C555F3CE8DEA66668F55D9160A7126569E9EA98A551E65C8AC4C271413`](https://explore.qore.network/tx/B832E3C555F3CE8DEA66668F55D9160A7126569E9EA98A551E65C8AC4C271413),
+`possessionProven=true`) but the registry's `statusOf` for its EVM
+address is empty: the account was derived coin-118, whose bech32 is not
+the bech32 of its EVM address, and the registry is keyed by EVM address.
+Lesson, baked into the gap tooling (`cli/scripts/gap-new-accounts.mjs`):
+recordable accounts must be eth-native (`qor` == bech32 of the EVM
+address). The committed CLI `rekey upgrade` path uses the same
+coin-118-only derivation (`directSignerFromPrivateKey`) — it can rotate,
+but the rotated account is not recordable by EVM address until it
+derives eth-natively. That fix is still open (see the honesty table).
 
 ## How the PQC actually works
 
@@ -246,7 +283,7 @@ the tabbed /app rebuild added the tab tests).
 
 | Claim | Label | Evidence |
 |---|---|---|
-| Registry v2 + PopGate deployed, counter = 4 | LIVE | Re-read from RPC 30 Nov 2026, head 11,010,856 (tables above) |
+| Registry v2 + PopGate deployed, counter = 7 | LIVE | Re-read from RPC 30 Nov 2026, head 11,015,320 (tables above) |
 | All tx hashes, blocks, gas in the proof tables | RECORDED | Receipts re-read from `eth_getTransactionReceipt` / Cosmos REST 29 Nov 2026 |
 | Rotation tx, new 2,592-byte key | RECORDED | Cosmos tx code 0, height 10940416; key bytes in `web/src/data/provenKey.ts` |
 | QCAI 85/100, 0C/0H/1M/1L/1I | RECORDED | Dashboard report + committed JSON copy (see verification note) |
@@ -255,10 +292,12 @@ the tabbed /app rebuild added the tab tests).
 | signArbitrary 4,627-byte sig, on-chain `pqcVerify = true` | RECORDED | Probe A, 29 Nov 2026, tx `B181F4AC8…` (receipt re-read: code 0, height 10957400) |
 | "17 of 190" legacy sample | RECORDED (sample) | One walk of recent signers, 28 Nov 2026 — a sample, not a census |
 | Counter / status shown on the site when the chain is unreachable | SNAPSHOT | Committed `snapshot.json` fallback, always labelled "Recorded snapshot", never shown as live |
-| No real outside user has rotated yet | NOT YET | The only rotated accounts are four team test accounts. Counter 4 = four team test accounts, not a user count. |
+| No real outside user has rotated yet | NOT YET | The only rotated accounts are seven team test accounts. Counter 7 = seven team test accounts, not a user count. |
+| Record relayer can submit a signed record | DOWN (30 Nov 2026) | `/health` still answers 200, but the relayer cannot broadcast: its deployer EVM window is exhausted (verified via `fetchEvmWindow` 30 Nov ~09:10 EET — the last window was fully consumed). Only the deployer, in QoreX's own EVM-window screen, can open a new one. Records 5–7 were self-submitted by the accounts themselves (same function, same check, same events) and are labelled as such in the proof tables. |
+| A proven account derived coin-118 is recordable | NO — lesson learned | One proven account (`qor1tz79pk…`, rotation tx `B832E3C5…`) has an empty `statusOf`: coin-118 bech32 ≠ bech32 of its EVM address, and the registry is keyed by EVM address. Recordable accounts must be eth-native. The committed CLI `rekey upgrade` path has the same coin-118 derivation — fix still open. See the note under the proof tables. |
 | QoreX's own "Rotate post-quantum key" screen exists | CONFIRMED (button) | QoreX's home menu lists a "Rotate post-quantum key" button — captured in the outside-user sim, `~/workspace/qorechain-friend/outside-sim/shots/r2-home-before-switch.png` (R2 wallet, 29 Nov 2026; see also `~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md` §6). The button was seen, not clicked through — what it opens is not yet probed. |
 | Clean install of the CLI from npm | NOT YET | The npm name `@qorechain/rekey-cli` is not published (registry 404, 29 Nov 2026); the clean-install test needs the publish first. Local install: `cd cli && npm install && npm run build`. |
-| End-to-end signed record via relayer for a team-owned proven account | RECORDED | First signed record via relayer: tx [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d), block 10986086, counter 1 → 2 (proof tables row 8 + `docs/EVIDENCE.md`). Honest scope: the signature was produced with the account's own ML-DSA-87 key via the CLI crypto library over the exact bytes QoreX `signArbitrary` signs — the browser QoreX click-through of the same flow is still untested. |
+| End-to-end signed record via relayer for a team-owned proven account | RECORDED | First signed record via relayer: tx [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d), block 10986086, counter 1 → 2 (proof tables row 8 + `docs/EVIDENCE.md`). Honest scope: the signature was produced with the account's own ML-DSA-87 key via the CLI crypto library over the exact bytes QoreX `signArbitrary` signs. The browser QoreX click-through of the same flow is now proven as well (row 9, R3, 30 Nov 2026). |
 | `forge`/`npm`/`playwright` counts above | RE-RUN 29 Nov 2026 | This README round, commands in the table |
 
 ## The one rule: a web page must never rotate a key
@@ -300,7 +339,7 @@ field anywhere.
 - It does not rotate keys from the browser, and never will.
 - It does not recover a lost old key, and does not hold or escrow any key.
 - It does not count users — `upgradeCount` counts distinct *accounts*
-  recorded, currently four team test accounts.
+  recorded, currently seven team test accounts.
 - It does not audit other projects' keys, and it does not claim mainnet
   status. Diana testnet only.
 - It does not promise the QoreX rotate screen exists (unconfirmed — see
@@ -314,7 +353,7 @@ Captured 30 Nov 2026 ~03:40 EET from the **live site at capture time**
 (`https://rekey-app.vercel.app`) — no wallet connected, no transaction
 approved. The registry counter reads LIVE from RekeyRegistry on chain
 (3 accounts upgraded at capture, latest block 11,001,453); the live counter
-is **4** since 30 Nov 2026 (accounts 3–4 recorded after capture — see the
+is **7** since 30 Nov 2026 (accounts 3–7 recorded after capture — see the
 proof tables above). The live site has since moved to
 <https://rekey-v4.vercel.app> (the tabbed rebuild). The /app
 check reads the sample account's key status live from evm-testnet. The
@@ -330,7 +369,7 @@ gates that fail the run if a read falls back to the snapshot).
 | ![Landing hero](docs/screenshots/tile-hero.webp) | Landing hero — the rotation diagram: the recorded rotation tx `322794CE…` at height 10,940,416, gate closed until rotation. |
 | ![Check the sample account](docs/screenshots/tile-check.webp) | Sample account checked live — ML-DSA-87 key, possession proven, all 4 steps done, no wallet connected. |
 | ![How to rotate](docs/screenshots/tile-rotate.webp) | How to rotate — in QoreX or the local CLI; the page never asks for a secret and never rotates from the browser. |
-| ![Proof on chain](docs/screenshots/tile-proof.webp) | Proof on chain — registry counter reads 3 accounts upgraded LIVE, latest block 11,001,453, 17 of 190 legacy keys in the recorded sample. |
+| ![Proof on chain](docs/screenshots/tile-proof.webp) | Proof on chain — registry counter reads 3 accounts upgraded LIVE at capture (latest block 11,001,453; the live counter is 7 now — see the proof tables), 17 of 190 legacy keys in the recorded sample. |
 
 ## Layout
 
@@ -346,6 +385,8 @@ gates that fail the run if a read falls back to the snapshot).
   relayer. See [`server/README.md`](server/README.md) and
   [`server/RELAYER.md`](server/RELAYER.md).
 - `docs/` — [`EVIDENCE.md`](docs/EVIDENCE.md) (full live-test record),
+  [`REDTEAM.md`](docs/REDTEAM.md) (red-team report: 16 attacks attempted,
+  0 exploitable findings, 3 operational findings),
   [`PART_B.md`](docs/PART_B.md) (signed-record delivery note),
   [`PROBES.md`](docs/PROBES.md), [`audit/`](docs/audit/) (QCAI report),
   [`diagrams/`](docs/diagrams/) (hero + architecture SVGs),
@@ -354,7 +395,7 @@ gates that fail the run if a read falls back to the snapshot).
 
 ## Verification — how every number above was checked
 
-**Last verification: 30 Nov 2026 — EVM head 11,011,945**
+**Last verification: 30 Nov 2026 — EVM head 11,015,580 (122 checks, 0 failures)**
 Re-run the check any time with:
 
 ```sh

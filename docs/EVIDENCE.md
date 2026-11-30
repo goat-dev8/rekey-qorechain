@@ -310,8 +310,82 @@ the eth-native deployer holds 71.59 QOR.
 ## What is NOT yet live
 
 - No real outside user has rotated yet (Phase 6): the only rotated
-  account is our own throwaway. The counter (1) is a real on-chain
-  count of one throwaway account, not a user count.
+  accounts are our own seven throwaways. The counter (7) is a real
+  on-chain count of seven throwaway accounts, not a user count
+  (gap-closure round, 30 Nov 2026 — see below).
 - The deployer/legacy account (`qor1h8zf7…`) was deliberately NOT
   rotated: it is the demo's legacy account and its old key is the seed's
   key. Rotating it would destroy the legacy demo.
+
+## Gap-closure round (RECORDED, 30 Nov 2026)
+
+Registry counter **4 → 7**: three more proven accounts recorded, all
+self-submitted (the relayer could not broadcast — see F-1 below).
+Tooling: `cli/scripts/gap-new-accounts.mjs` (eth-native account →
+fund → legacy register → rotate → record attempt),
+`cli/scripts/gap-self-record.mjs` (registry-scoped window → preflight
+→ viem self-submit → verify `upgradeCount()`). Key material lives
+outside the repo in `~/workspace/qorechain-friend/rekey-gap-keys/`
+(0600, never committed). No env seed was used for any signature;
+funding came only from test wallets.
+
+| Account | qor / EVM | Fund tx | Register tx | Rotate tx | Record tx (block, gas) | Counter |
+|---|---|---|---|---|---|---|
+| 5th | `qor1rwv7umrnwcx7fjygjfyejhe585mvcy5k2jls8v` / `0x1b99ee6c73760de4c8889249995f343d36cc1296` | `ABE8F677…` (400,000 uqor, from testkey) | `796BC4F4…` | `5379179B…` | `0x41269d29…` (11015100, 500,000) | 4 → 5 |
+| 6th | `qor1zk805kh5yg864nd99cldwtke3vsn8u62g4zaez` / `0x158efa5af4220faacda52e3ed72ed98b2133f34a` | `3E9FF250…` (400,000 uqor, from testkey) | `899AEAD0…` | `9528109A…` | `0xe198b3cf…` (11015145, 500,000) | 5 → 6 |
+| 7th | `qor15nwenut8seaalcudu666gu3epw74a0x8praz3z` / `0xa4dd99f167867bdfe38de6b5a472390bbd5ebcc7` | `9692D510…` (250,000 uqor, from acct-5) | `A4D4138C…` | `772B136A…` | `0xad11dab7…` (11015245, 403,207) | 6 → 7 |
+
+Full hashes in `README.md` proof-table rows 11–13. All three
+`upgraded=true`, `pubkeyHash` matches the signed record text, and
+`verifyRecord` pre-flight was `true` before each submit.
+
+### Negative case — the unrecordable proven account
+
+A further test account (`qor1tz79pkdnjcuecny4daan47evldcdrd44v5jzmn` /
+`0x00fa98944ebf227e06aae9c02d3308e5c1439a01`) was registered and rotated
+(rotation tx `B832E3C5…`, `possessionProven=true`) but the registry's
+`statusOf` for its EVM address is empty: it was derived coin-118,
+whose bech32 is not the bech32 of its EVM address, and the registry is
+keyed by EVM address. The committed CLI `rekey upgrade` path uses the
+same coin-118-only derivation (`directSignerFromPrivateKey`) — it can
+rotate, but the rotated account is not recordable until it derives
+eth-natively. See `docs/REDTEAM.md` F-2.
+
+### F-1 — relayer window exhausted (30 Nov 2026)
+
+The record relayer (`https://rekey-record-relayer.onrender.com`,
+`/health` still 200) cannot broadcast: its deployer EVM window is
+exhausted — verified via `fetchEvmWindow` 30 Nov ~09:10 EET (the last
+window was Judge B's 1-tx Tillmark auto-window, opened 11010819,
+expiry 11010919, fully consumed; `live=false`, remaining 0). Only the
+deployer, in QoreX's own EVM-window screen, can open a new one. The
+self-submitted records above are the mitigation, and are labelled as
+such — same function, same signature check, same events.
+
+### Gas-limit lesson (7th account)
+
+The first record attempt for the 7th account was rejected at
+`eth_sendRawTransaction` (viem −32000, "Missing or invalid
+parameters"): a 1,000,000 gas limit × 150 gwei fee cap = 150,000 uqor
+of headroom exceeded the account's 130,000-uqor balance. Retried at a
+600,000 gas limit: mined, 403,207 gas used — the true execution cost,
+below the 500,000 Diana receipt floor that masked it on earlier rows.
+Fix committed in `cli/scripts/gap-self-record.mjs`.
+
+### Test suites re-run by hand (RECORDED, 30 Nov 2026)
+
+- Contracts: `forge test` — **46 passed, 0 failed** (RekeyRegistry 15,
+  Signed 15, PopGate 10, AttackSurface 6).
+- CLI: `npm test` (vitest) — **38 passed, 0 failed** (5 files).
+- Server: `npm test` — **21 passed, 0 failed**.
+- Web: `npm test` (vitest) — **123 passed, 0 failed** (9 files).
+- End-to-end: `npm run test:e2e` (Playwright, desktop 1280 + mobile
+  390) — **60 passed, 0 failed** (1.7m).
+- `node scripts/verify-readme.mjs` — **122 checks, 0 failures**
+  (head 11,015,580, `upgradeCount` live = 7).
+
+### Spend (this round, test funds only)
+
+≈ 2.6 QOR from test wallets (testkey 1.5 QOR → ~0.149; acct-5 0.4 →
+~0.031; accounts 6/7 retain ~0.219 each). Deployer untouched
+(balance 4,213.2 QOR, 30 Nov 2026). Env seed never used or read.

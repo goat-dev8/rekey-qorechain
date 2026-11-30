@@ -421,6 +421,57 @@ script reloads it and re-reads before proceeding.
   the gap agent so the throwaway could self-submit its record — not a
   deployer window.
 
+### F-3 — unsigned record via the stale-signer escape hatch, live click-through (30 Nov 2026)
+
+The UI escape hatch (commit `7ea91d4`) is proven live end to end from
+the VM Chrome (`:9228`, profile `cft-profile-outside-sim2`, R2 wallet),
+driven by the coordinator via CDP
+(`chrome-machine/scripts/rekey-unsigned-live.mjs`). The R2 wallet is
+the rotated account from the outside-user sim
+(`qor1aczdc7vxfqpp0jl95xk6xqpufj0hvwjfzfcu0f` /
+`0xee04dc7986480217cbe5a1ada3003c4c9f763a49`, rotation tx
+`11259680A9FB969D0073F00B3F89FEA7E3C51296686C5937567673DFD2C14686`,
+height 10986192): proven=true, upgraded=false before this record.
+
+- Live site build `index-AcTOZKMZ.js` (main domain). The /app page now
+  has tabs (Overview default); the check form is on the "Check a key"
+  tab — the first driver run failed on the hidden input, the probe
+  (`rekey-app-probe.mjs`) found the tabs, and the driver clicks
+  `app-tab-check-key` first.
+- Auto-connected (stored connection) as R2; record text
+  `rekey:record|0xee04dc7986480217cbe5a1ada3003c4c9f763a49|0xdbce66ab655d64119c1b30a44cf8aed18855fc263cde05d4713bfc84fb663ea0`.
+- Signed attempt: QoreX approve popup → Approve → the client gate
+  refused the stale signature with the exact expected text ("QoreX
+  signed this record with the key from before your rotation — the
+  signature does not match your current proven key, so the chain would
+  refuse it and nothing was submitted. Record before you rotate, or
+  sign again once QoreX is using the current key."), the escape box
+  appeared, and **zero relay POSTs** were made for the signed attempt
+  (the gate blocks it before any POST).
+- Unsigned click ("Record without a signature instead"):
+  `POST /record-unsigned` → 200 +
+  [`0x2cd87f2a432a5fd7f7132f013aa2a8f3dddce01291aebb527ad60e4fea869db4`](https://explore.qore.network/tx/0x2cd87f2a432a5fd7f7132f013aa2a8f3dddce01291aebb527ad60e4fea869db4),
+  block 11019745, status success, gasUsed 250,000, from the relayer key
+  `0xB9c49f02…` to registry v2, 1 log (`Upgraded`).
+  `upgradeCount()` **8 → 9**, `upgraded(R2)` = true (verified
+  independently via eth_call). The UI showed "Recorded on chain — tx
+  0x2cd87f2a…869db4".
+- The relayer's `POST /record-unsigned` endpoint is live (Render
+  redeploy confirmed: an empty-body POST returns 400 "account must be
+  a 0x address", not 404), and the live web bundle contains all five
+  escape-hatch strings (`record-unsigned-button`,
+  `record-unsigned-fallback`, `record-rotate-tip`, "Record without a
+  signature instead", "record before you rotate").
+- Window after the ninth record: 2/50 txs used through the reopened
+  window (this is the second), 13,913 blocks left at the record block
+  (expiry 11033658). Spend: relayer gas 250,000 × 112.5 gwei = 28,125
+  uqor from the deployer via the window. Env seed never used or read.
+- Driver note: the first version aborted after the success screen
+  because its regex expected a full 64-hex hash in the visible text,
+  but the UI truncates the hash in the link (`0x2cd87f2a…869db4`) — the
+  full hash comes from the relay response. Fixed in the driver (read
+  the link href); the record itself was already on chain.
+
 ### Gas-limit lesson (7th account)
 
 The first record attempt for the 7th account was rejected at

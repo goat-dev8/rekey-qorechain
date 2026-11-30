@@ -187,6 +187,62 @@ the first signed record whose signature came from a live QoreX
 `signArbitrary` click-through in the browser — the G1 1→2 signature was
 CLI-produced crypto.
 
+## Starter hybrid self-send — first proven starter tx (30 Nov 2026, RECORDED)
+
+Live from the VM Chrome (`:9226`, QoreX, deployer
+`qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz`): the starter
+(`apps/starter`, vite on `http://localhost:5173`) → Connect QoreX →
+"Send 0.01 QOR to myself" → approve in QoreX (sheet: `Send
+(/cosmos.bank.v1beta1.MsgSend)`, 10000 uqor to self, fee 0.06 QOR, gas
+400000, memo `rekey-starter hybrid self-send`).
+
+- Tx
+  [`3637F3A83F3D9C39E5D055B96456EFA92BDE26CFD8C108F4A1E2C80B7370F98C`](https://explore.qore.network/tx/3637F3A83F3D9C39E5D055B96456EFA92BDE26CFD8C108F4A1E2C80B7370F98C),
+  height **11014030**, code **0**, `shield: shielded` (starter page +
+  REST agree).
+- Verified on chain (`GET /cosmos/tx/v1beta1/txs/<hash>`): `MsgSend`
+  self → self, 10000 uqor, memo `rekey-starter hybrid self-send`, fee
+  60,000 uqor, gas wanted 400,000 / used 188,939. The tx carries the
+  `/qorechain.pqc.v1.PQCHybridSignature` extension, `algorithm_id: 1`,
+  with a full ML-DSA-87 signature — the hybrid layer is on chain.
+- Spend: **0.06 QOR fee only** (deployer 4,213,286,500 → 4,213,226,500
+  uqor; the 0.01 QOR went to itself). This replaces the unverified v2
+  claim of a starter tx (`15A545BB…` — no such tx exists on chain, REST
+  returns `tx not found`); this hash came from this starter click.
+  `upgradeCount()` still 4 — a self-send does not touch the registry.
+
+### Signed-record proof for the deployer — BLOCKED, recorded exactly
+
+Attempted the same day, after the send above. It cannot succeed for the
+deployer account, at two independent gates — by design, not a defect in
+the starter, the relayer, or QoreX:
+
+1. **UI gate (live, first-hand):** the check page for the deployer
+   (`rekey-app.vercel.app/check/0xB9c49f…`, block 11,014,055) reads
+   `Possession proven: false — Not proven` and
+   `Legacy key — registered without a proof of possession. PoP-gated apps
+   refuse this account.` No RecordPanel renders (0 matches for
+   `data-testid="record-panel"`, no "Sign the record with QoreX" button)
+   — the panel renders only for a LIVE proven status (`StatusCheck.tsx`:
+   `proven === true && source === 'live'`).
+2. **Chain gate (live `eth_call`):** `verifyRecord(deployer,
+   keccak256(current key) = 0xe9425352fad57b9e9e72345223b1bdb1a0ab5976077e343ee70179724794c27c,
+   4627-byte dummy signature)` returns `false`. The contract
+   short-circuits on `possessionProven == false`
+   (`RekeyRegistry.verifyRecord`); `recordWithSignature` would revert with
+   `The key was registered without a proof of possession`. No signature —
+   QoreX or otherwise — can pass it while the key stays legacy.
+
+The only unblock is rotating the deployer key in QoreX (which flips
+`possessionProven`), and that was deliberately NOT done: the deployer is
+the demo's legacy account ("Rotating it would destroy the legacy demo",
+see "What is NOT yet live" below), and the earlier R2 finding says QoreX
+`signArbitrary` keeps signing with the pre-rotation key after a rotation
+anyway. A signed record for the deployer therefore needs a user decision
+to rotate the deployer first. The signed-record path itself is proven
+live for a proven account (R3 above: `upgradeCount()` 2 → 3, tx
+`0x87300ad2…`). Relayer `/health` was live at the time of the attempt.
+
 ## Accounts in the live tests
 
 - Legacy (unproven): `qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz`,

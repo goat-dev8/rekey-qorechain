@@ -20,14 +20,19 @@ import { WalletConnect } from './WalletConnect';
 type Phase = 'idle' | 'signing' | 'submitting' | 'done';
 
 /**
- * "Record it" — owner only, shown only after a LIVE proven status.
- * The owner connects QoreX (native lane), QoreX signs the record text
- * with the account's ML-DSA-87 key, and the relayer submits it to
- * RekeyRegistry.recordWithSignature, which verifies on chain that the
- * key is proven now AND that it signed. The relayer can censor but
- * never forge; the owner pays nothing. Signing was verified live
- * (day-1 probe A, 29 Nov 2026): a 4,627-byte ML-DSA-87 signature,
+ * "Record it" — shown only after a LIVE proven status.
+ * The usual path: the owner connects QoreX (native lane), QoreX signs
+ * the record text with the account's ML-DSA-87 key, and the relayer
+ * submits it to RekeyRegistry.recordWithSignature, which verifies on
+ * chain that the key is proven now AND that it signed. The relayer can
+ * censor but never forge; the owner pays nothing. Signing was verified
+ * live (day-1 probe A, 29 Nov 2026): a 4,627-byte ML-DSA-87 signature,
  * chain-verified with pqcVerify (tx B181F4AC8…).
+ * The fallback path records without a signature (offered only after a
+ * stale-signer refusal): the chain only checks that the current key is
+ * proven, so it proves the key is proven, not that the requester holds
+ * it — anyone can record any proven account. Proven live 30 Nov 2026:
+ * unsigned record tx 0x2cd87f2a…, counter 8 → 9.
  */
 export function RecordPanel({
   hexAddress,
@@ -170,11 +175,13 @@ export function RecordPanel({
 
   return (
     <section className="rk-record" data-testid="record-panel" aria-label="Record the upgrade">
-      <h4>Record it — owner only</h4>
+      <h4>Record it</h4>
       <p>
-        If this account is yours, record the upgrade: QoreX signs the text below with your
-        post-quantum key, and the registry counts it only after the chain verifies that signature.
-        You pay nothing.
+        If this account is yours, record the upgrade. Normally QoreX signs the text below
+        with your post-quantum key, and the registry counts it once the chain verifies
+        that signature. If signing cannot work — for example after a rotation — this panel
+        offers recording without a signature instead: then the chain only checks that the
+        key is proven. That proves the key is proven, not that you hold it. You pay nothing.
       </p>
       <FactRows
         rows={[

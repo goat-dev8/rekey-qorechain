@@ -340,6 +340,41 @@ test.describe('/app tabs', () => {
   });
 });
 
+test.describe('deep-link tab visibility at 390px', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  // Regression: on a cold deep-link load the tab bar kept its scroll
+  // offset of 0, so the last tab sat fully off-screen to the right
+  // (Questions measured at x=443–559 in a 390px viewport). The active
+  // tab must scroll itself into view on load, not only on click.
+  test('cold load of /app#questions keeps the Questions tab fully in view', async ({ page }) => {
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto('/app?nolenis#questions');
+    await expect(page.getByRole('tab', { name: 'Questions' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Questions a sceptic asks.')).toBeVisible();
+    const box = await page.getByRole('tab', { name: 'Questions' }).boundingBox();
+    const vw = page.viewportSize()?.width ?? 390;
+    expect(box).not.toBeNull();
+    // ±1px tolerance: the scroll lands on a sub-pixel boundary.
+    expect(box!.x).toBeGreaterThanOrEqual(-1);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(vw + 1);
+  });
+
+  test('cold load of /app#proof keeps the Proof tab fully in view', async ({ page }) => {
+    await mockChain(page, true);
+    await mockRestEmpty(page);
+    await page.goto('/app?nolenis#proof');
+    await expect(page.getByRole('tab', { name: 'Proof' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('proof-band')).toBeVisible();
+    const box = await page.getByRole('tab', { name: 'Proof' }).boundingBox();
+    const vw = page.viewportSize()?.width ?? 390;
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(-1);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(vw + 1);
+  });
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('landing renders fully with 0 console errors', async ({ page }) => {

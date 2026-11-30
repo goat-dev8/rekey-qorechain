@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 /**
  * The /app tab bar — the dashboard's navigation. One flow per tab, never
@@ -45,6 +45,18 @@ export function tabIdFromHash(hash: string): AppTabId | null {
 /** Real buttons, roving tabindex, arrow-key navigation (ARIA tabs pattern). */
 export function AppTabs({ active, onSelect }: { active: AppTabId; onSelect: (id: AppTabId) => void }) {
   const listRef = useRef<HTMLDivElement>(null);
+
+  // Keep the selected tab visible in the scrollable tab bar: on a
+  // narrow screen the bar scrolls horizontally, and switching tabs
+  // (tap, deep link, back/forward) must never leave the active tab
+  // scrolled out of sight. Runs on mount too, so a cold deep-link
+  // load lands with its tab in view. block:'nearest' never moves
+  // the page.
+  useEffect(() => {
+    // scrollIntoView is absent in jsdom — the ?. keeps unit tests green;
+    // every real browser implements it.
+    document.getElementById(`tab-${active}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [active]);
 
   function onKeyDown(e: KeyboardEvent) {
     const idx = APP_TABS.findIndex((t) => t.id === active);

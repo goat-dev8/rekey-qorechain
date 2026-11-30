@@ -24,7 +24,7 @@ const EXPECT = {
   popgateDeployBlock: 10941351,
   popgateDeployGas: 364390,
   popgateCodeBytes: 1439,
-  upgradeCount: 7,
+  upgradeCount: 8,
   proven: '0x4fd1348f5156eb49bd5d4511765317677e3795cc',
   provenBech32: 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu',
   secondProven: '0xa11e083c235cd959f5ee0081936819da7d04de71',
@@ -39,6 +39,8 @@ const EXPECT = {
   sixthProvenBech32: 'qor1zk805kh5yg864nd99cldwtke3vsn8u62g4zaez',
   seventhProven: '0xa4dd99f167867bdfe38de6b5a472390bbd5ebcc7',
   seventhProvenBech32: 'qor15nwenut8seaalcudu666gu3epw74a0x8praz3z',
+  eighthProven: '0xd337c259fa1d0ac8eef967c21ed9f154123fc092',
+  eighthProvenBech32: 'qor16vmuyk06r59v3mhevlppak032sfrlsyjl948sg',
   legacy: '0xb9c49f02fbcfad4390a255f5647410e2e38d0d48',
   legacyBech32: 'qor1h8zf7qhme7k58y9z2h6kgaqsut3c6r2ge3svdz',
   pubkeyHashProven: '0x16c2046fa9808b122168434b11e3497ff28365ba68062d36577ff8e9791de8bd',
@@ -48,6 +50,7 @@ const EXPECT = {
   pubkeyHashFifth: '0x3c0050c8305c66bbcba478e18a94fa0cae86201eb69ccf5442d76c620722457c',
   pubkeyHashSixth: '0xbf688371ddec9b4fb90e4004c7e846b89ee8c53a9fae83f2bd11ad64abdab540',
   pubkeyHashSeventh: '0xdae8d8e81fda1f958ebba4777ddca0a8298689170c82f9b6ed2e039347a73051',
+  pubkeyHashEighth: '0x634307fd4b4925fa7f0dd4846c6003b2923a352759b2f6844d0e23919457d5bc',
   recordTxV2: '0x2f629da4060985d9a0e81c919b2b24905ca1c7e9b2b3871816b5f8aaa947533c',
   recordBlockV2: 10955920,
   recordGasV2: 126221,
@@ -69,6 +72,9 @@ const EXPECT = {
   recordTxSeventh: '0xad11dab7e1e41185575c5c1ca9429bbd69af00e43fee2aba47e8f01934958e62',
   recordBlockSeventh: 11015245,
   recordGasSeventh: 403207,
+  recordTxEighth: '0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee',
+  recordBlockEighth: 11016596,
+  recordGasEighth: 500000,
   rotationTx: '322794CE83E9F42CEFD0D1C5E813B0D841FB18B7DA7B88996B2B68CFDA52492D',
   rotationHeight: 10940416,
   rotationGas: 437189,
@@ -145,7 +151,7 @@ async function main() {
   const stSel = sel(artifact, 'statusOf(address)');
   const ipSel = sel(popArtifact, 'isProven(address)');
   const count = Number(BigInt(await call(EXPECT.registry, ucSel)));
-  check('upgradeCount == 7', count === EXPECT.upgradeCount, `live=${count}`);
+  check('upgradeCount == 8', count === EXPECT.upgradeCount, `live=${count}`);
   const upProven = await call(EXPECT.registry, upSel + encAddr(EXPECT.proven));
   check('upgraded(proven) == true', BigInt(upProven) === 1n);
   const upSecond = await call(EXPECT.registry, upSel + encAddr(EXPECT.secondProven));
@@ -160,6 +166,8 @@ async function main() {
   check('upgraded(sixth proven) == true', BigInt(upSixth) === 1n);
   const upSeventh = await call(EXPECT.registry, upSel + encAddr(EXPECT.seventhProven));
   check('upgraded(seventh proven) == true', BigInt(upSeventh) === 1n);
+  const upEighth = await call(EXPECT.registry, upSel + encAddr(EXPECT.eighthProven));
+  check('upgraded(eighth proven) == true', BigInt(upEighth) === 1n);
   const upLegacy = await call(EXPECT.registry, upSel + encAddr(EXPECT.legacy));
   check('upgraded(legacy) == false', BigInt(upLegacy) === 0n);
   const ph = await call(EXPECT.registry, phSel + encAddr(EXPECT.proven));
@@ -183,6 +191,9 @@ async function main() {
   const ph7 = await call(EXPECT.registry, phSel + encAddr(EXPECT.seventhProven));
   check('pubkeyHash(seventh proven) matches', ('0x' + ph7.slice(-64)).toLowerCase() === EXPECT.pubkeyHashSeventh,
     '0x' + ph7.slice(-64));
+  const ph8 = await call(EXPECT.registry, phSel + encAddr(EXPECT.eighthProven));
+  check('pubkeyHash(eighth proven) matches', ('0x' + ph8.slice(-64)).toLowerCase() === EXPECT.pubkeyHashEighth,
+    '0x' + ph8.slice(-64));
 
   // statusOf 4-tuple: (bool registered, uint8 algorithmId, bytes pubkey,
   // bool possessionProven). Decode offsets, not fixed positions.
@@ -217,6 +228,7 @@ async function main() {
     ['record self-submitted (fifth proven)', EXPECT.recordTxFifth, '0x1', EXPECT.recordBlockFifth, EXPECT.recordGasFifth],
     ['record self-submitted (sixth proven)', EXPECT.recordTxSixth, '0x1', EXPECT.recordBlockSixth, EXPECT.recordGasSixth],
     ['record self-submitted (seventh proven)', EXPECT.recordTxSeventh, '0x1', EXPECT.recordBlockSeventh, EXPECT.recordGasSeventh],
+    ['record via relayer (eighth proven)', EXPECT.recordTxEighth, '0x1', EXPECT.recordBlockEighth, EXPECT.recordGasEighth],
   ];
   for (const [name, tx, status, blk, gas] of receipts) {
     const rc = await rpc('eth_getTransactionReceipt', [tx]);

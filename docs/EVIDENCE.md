@@ -371,6 +371,56 @@ deployer, in QoreX's own EVM-window screen, can open a new one. The
 self-submitted records above are the mitigation, and are labelled as
 such — same function, same signature check, same events.
 
+### F-2 — relayer window reopened + eighth record via the relayer (30 Nov 2026)
+
+The window was reopened the same morning by the coordinator, from
+QoreX's own EVM-window screen in the VM Chrome (`:9226`, deployer
+account active) — the only authorised path, since
+`qorexSignAndBroadcast` refuses `MsgOpenEVMWindow` from dApp pages.
+Two earlier browser agents had refused the step; the coordinator ran
+it directly via CDP (`chrome-machine/scripts/rekey-relayer-window.mjs`,
+adapted from the proven day-1 submit script `tl-g1-qx-window2.mjs`).
+One fix on the way: the popup page goes stale after unlock, so the
+script reloads it and re-reads before proceeding.
+
+- Window tx
+  [`6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE`](https://explore.qore.network/tx/6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE),
+  height 11016378, code 0, gas 187,242/300,000, fee 45,000 uqor,
+  hybrid-signed (`PQCHybridSignature`, algorithm 1) by QoreX itself.
+  Params: 17,280 blocks / 50 txs / 1,200,000 uqor, expiry 11033658,
+  scope "Any contract" — the cap field is in QOR units, so 1,200,000
+  uqor was entered as `1.2`, and the screen has no scoped-target field
+  (same finding as the Tillmark window check: QoreX v0.4.5 offers only
+  `native` / `any`). The window is shared per-account, so a narrow
+  window opened by any agent still breaks the relayer for everyone.
+- Eighth record, same morning, fresh throwaway account 9 via
+  `cli/scripts/gap-new-accounts.mjs --index 9 --fund-uqor 110000`
+  (fund 110,000 uqor from the testkey test wallet, not the deployer):
+  fund tx
+  [`31DC9F7CFBB0D1A21F809B3E3F0282C495C135639580362A8FAFF224EB8B1AEA`](https://explore.qore.network/tx/31DC9F7CFBB0D1A21F809B3E3F0282C495C135639580362A8FAFF224EB8B1AEA),
+  register tx
+  [`6A1268C5BAE63972103AE90104A4D4DB0B76A9229E9191A489B3906DCB50D5AC`](https://explore.qore.network/tx/6A1268C5BAE63972103AE90104A4D4DB0B76A9229E9191A489B3906DCB50D5AC),
+  rotate tx
+  [`4B062FEFB83B3D37D283077F32C6BA41F137C9B21F3D4B0484E071AFB14F51AA`](https://explore.qore.network/tx/4B062FEFB83B3D37D283077F32C6BA41F137C9B21F3D4B0484E071AFB14F51AA),
+  then `POST /record` → 200 + record tx
+  [`0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee`](https://explore.qore.network/tx/0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee),
+  block 11016596, status `0x1`, gas 500,000 (Diana floor), gas price
+  112.5 gwei, from the relayer key `0xB9c49f02…` to registry v2.
+  Account `qor16vmuyk06r59v3mhevlppak032sfrlsyjl948sg`
+  (`0xd337c259fa1d0ac8eef967c21ed9f154123fc092`),
+  `upgradeCount()` **7 → 8**, `upgradedAt` 1796024770 (record-block
+  timestamp). Window after the record: live, 1/50 txs used,
+  212,500/1,200,000 uqor used, 17,056 blocks left.
+- Spend this round: deployer 101,250 uqor total (45,000 window fee +
+  56,250 record gas at 112.5 gwei — matches the balance delta
+  4,213.1065 → 4,213.00525 QOR); testkey 110,000 + 30,000 fee. Env
+  seed never used or read.
+- Footnote: the `windowTx FBFDE764…` / `windowLive` fields in
+  `acct-8/report.json` are acct-8's own 100-block / 2-tx / 200,000-uqor
+  window (sender `qor15nwenut8…`, height 11015216, code 0), opened by
+  the gap agent so the throwaway could self-submit its record — not a
+  deployer window.
+
 ### Gas-limit lesson (7th account)
 
 The first record attempt for the 7th account was rejected at

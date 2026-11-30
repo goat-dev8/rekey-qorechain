@@ -295,27 +295,24 @@ field anywhere.
 
 ## Screenshots
 
-Captured 29 Nov 2026 ~23:23 EET from the **live site**
+Captured 30 Nov 2026 ~03:40 EET from the **live site**
 (`https://rekey-app.vercel.app`) — no wallet connected, no transaction
 approved. The registry counter reads LIVE from RekeyRegistry on chain
-(3 accounts upgraded at capture, Diana block 10,990,972), and the /app
-check reads the sample account's key status live from evm-testnet.
-Re-capture: `node web/shot-live.mjs` (Chrome-for-Testing over CDP :9226,
-with live gates that fail the run if a read falls back to the snapshot).
+(3 accounts upgraded at capture, latest block 11,001,453), and the /app
+check reads the sample account's key status live from evm-testnet. The
+live deploy still serves the pre-tabs /app build (the tabbed rebuild,
+commit `a9f63e0`, is rate-limited on Vercel), so the /app tiles show the
+flow-first dashboard — Check, Rotate and Proof are sections of one page,
+not tabs. Re-capture: `node web/shot-tiles.mjs` (VM Chrome over CDP,
+viewport 1440x900, tight element crops for the /app sections, with live
+gates that fail the run if a read falls back to the snapshot).
 
-![Landing, desktop 1920](docs/screenshots/landing-1920.png)
-*Landing, desktop 1920 — hero rotation diagram, 17-of-190 sample, dark
-stage, proof wall, checklist and receipt.*
-
-![Landing, mobile 390](docs/screenshots/landing-390.png)
-*Landing, mobile 390 — same page, no horizontal overflow.*
-
-![Check an address, desktop 1920](docs/screenshots/app-1920.png)
-*`/app`, desktop 1920 — paste-only check, no wallet on entry; the counter
-below reads live from the chain (3 accounts upgraded at capture).*
-
-![Check an address, mobile 390](docs/screenshots/app-390.png)
-*`/app`, mobile 390.*
+| Screenshot | What it proves |
+|---|---|
+| ![Landing hero](docs/screenshots/tile-hero.webp) | Landing hero — the rotation diagram: the recorded rotation tx `322794CE…` at height 10,940,416, gate closed until rotation. |
+| ![Check the sample account](docs/screenshots/tile-check.webp) | Sample account checked live — ML-DSA-87 key, possession proven, all 4 steps done, no wallet connected. |
+| ![How to rotate](docs/screenshots/tile-rotate.webp) | How to rotate — in QoreX or the local CLI; the page never asks for a secret and never rotates from the browser. |
+| ![Proof on chain](docs/screenshots/tile-proof.webp) | Proof on chain — registry counter reads 3 accounts upgraded LIVE, latest block 11,001,453, 17 of 190 legacy keys in the recorded sample. |
 
 ## Layout
 

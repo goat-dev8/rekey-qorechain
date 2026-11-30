@@ -24,7 +24,7 @@ const EXPECT = {
   popgateDeployBlock: 10941351,
   popgateDeployGas: 364390,
   popgateCodeBytes: 1439,
-  upgradeCount: 2,
+  upgradeCount: 3,
   proven: '0x4fd1348f5156eb49bd5d4511765317677e3795cc',
   provenBech32: 'qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu',
   secondProven: '0xa11e083c235cd959f5ee0081936819da7d04de71',
@@ -115,7 +115,7 @@ async function main() {
   const stSel = sel(artifact, 'statusOf(address)');
   const ipSel = sel(popArtifact, 'isProven(address)');
   const count = Number(BigInt(await call(EXPECT.registry, ucSel)));
-  check('upgradeCount == 2', count === EXPECT.upgradeCount, `live=${count}`);
+  check('upgradeCount == 3', count === EXPECT.upgradeCount, `live=${count}`);
   const upProven = await call(EXPECT.registry, upSel + encAddr(EXPECT.proven));
   check('upgraded(proven) == true', BigInt(upProven) === 1n);
   const upSecond = await call(EXPECT.registry, upSel + encAddr(EXPECT.secondProven));

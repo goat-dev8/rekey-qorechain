@@ -115,7 +115,7 @@ Live services: record relayer
 
 | Call | Result |
 |---|---|
-| `RekeyRegistry.upgradeCount()` | **2** |
+| `RekeyRegistry.upgradeCount()` | **3** |
 | `upgraded(proven)` / `upgraded(legacy)` | `true` / `false` |
 | `upgraded(second proven)` | `true` — `qor15y0qs0prtnv4na0wqzqex6qemf7sfhn3jrz8u4` (`0xa11e083c235cd959f5ee0081936819da7d04de71`), recorded via the relayer 21:24 EET (row 8 below) |
 | `pubkeyHash(proven)` | `0x16c2046fa9808b122168434b11e3497ff28365ba68062d36577ff8e9791de8bd` (keccak256 of the current proven key, after the second rotation) |

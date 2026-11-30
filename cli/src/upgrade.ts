@@ -6,20 +6,31 @@
 //      (possessionProven=false).
 //   2. Load the old key file; refuse unless its public key is exactly the
 //      key the chain has registered for this account.
-//   3. Generate a fresh ML-DSA-87 keypair (CSPRNG seed). Refuse degenerate
+//   3. Detect the account's derivation from the old key file's classical
+//      key (see derivation.ts): eth-native accounts rotate through
+//      `EthNativeSigner`, coin-118 accounts through the legacy
+//      `directSignerFromPrivateKey` + `signAndBroadcastHybrid` lane. A key
+//      matching the address under neither derivation refuses at --execute
+//      (dry-run still builds, and reports the derivation as unknown).
+//   4. Generate a fresh ML-DSA-87 keypair (CSPRNG seed). Refuse degenerate
 //      keys and any new key equal to the old key.
-//   4. Write the NEW key file (same classical key, new PQC keypair) with
+//   5. Write the NEW key file (same classical key, new PQC keypair) with
 //      mode 0600 — BEFORE building or sending anything.
-//   5. Dual-sign the rotation bytes with old + new secrets; verify both
+//   6. Dual-sign the rotation bytes with old + new secrets; verify both
 //      signatures locally; build MsgRotatePQCKey.
-//   6. Dry-run (default): print what would be sent and stop. No broadcast.
-//   7. --execute: require the typed confirmation, then broadcast the
+//   7. Dry-run (default): print what would be sent and stop. No broadcast.
+//   8. --execute: require the typed confirmation, then broadcast the
 //      hybrid-signed transaction (old key) and print the tx hash +
 //      explorer link.
 //
 // The new key file keeps the SAME classical secp256k1 key: rotation replaces
 // only the post-quantum key; the classical key is the account identity and
-// does not change.
+// does not change. That is also why rotation can never change an account's
+// derivation: a coin-118 account rotated here stays coin-118, and stays
+// invisible to the on-chain registry (which is keyed by EVM address) —
+// only eth-native accounts are recordable there. The CLI keeps the
+// coin-118 lane working, and says so plainly instead of pretending
+// otherwise.
 //
 // Secrets are never printed, never logged, and never leave this process
 // except inside the signed transaction bytes (signatures only — the secret
@@ -50,6 +61,12 @@ import {
 } from "./chain.js";
 import { loadKeyFile, pubkeyFingerprint, writeKeyFile0600 } from "./keys.js";
 import { buildRotateMessage, dualSignRotation } from "./rotate.js";
+import {
+  buildEthNativeSigner,
+  detectDerivation,
+  DerivationError,
+  type Derivation,
+} from "./derivation.js";
 import { isDegeneratePqcPublicKey } from "@qorechain/sdk";
 
 export class UpgradeError extends Error {}
@@ -73,6 +90,11 @@ export interface UpgradeResult {
   oldPubkeyFingerprint: string;
   fee: string;
   gas: string;
+  /**
+   * How the old key file's classical key derives this address. Null when
+   * it matches under neither derivation (dry-run only — --execute refuses).
+   */
+  derivation: Derivation | null;
 }
 
 async function readBalanceUqor(qorAddress: string): Promise<bigint> {
@@ -133,6 +155,15 @@ export async function runUpgrade(opts: UpgradeOptions): Promise<UpgradeResult> {
     );
   }
 
+  // Which signing lane can speak for this account? Computed from the old
+  // key file's classical key (offline); a null here refuses at --execute
+  // below but never blocks a dry-run, which only proves the rotation
+  // bytes build and dual-sign.
+  const derivation = await detectDerivation(
+    qor,
+    oldKeys.classicalPrivateKey,
+  );
+
   if (!opts.skipBalanceCheck) {
     const balance = await readBalanceUqor(qor);
     if (balance < BigInt(ROTATE_FEE_UQOR)) {
@@ -181,6 +212,7 @@ export async function runUpgrade(opts: UpgradeOptions): Promise<UpgradeResult> {
     oldPubkeyFingerprint: pubkeyFingerprint(oldKeys.pqcPublicKey),
     fee: `${ROTATE_FEE_UQOR} ${ROTATE_FEE_DENOM}`,
     gas: ROTATE_GAS_LIMIT,
+    derivation,
   };
 
   if (!opts.execute) {
@@ -203,32 +235,25 @@ export async function runUpgrade(opts: UpgradeOptions): Promise<UpgradeResult> {
     );
   }
 
-  const signer = await directSignerFromPrivateKey(
-    oldKeys.classicalPrivateKey,
-    "qor",
-  );
+  // A rotation that cannot be signed for this address is refused here —
+  // after the confirmation gate, so the existing refusal ordering (and
+  // the new key file already written above) is unchanged.
+  if (derivation === null) {
+    throw new UpgradeError(
+      `old key file's classical key matches ${qor} under neither the eth-native nor the coin-118 derivation; refusing to broadcast — check that --old-key belongs to this account`,
+    );
+  }
+
   const { accountNumber, sequence } = await readCosmosAccount(qor);
-  const transport = await StargateClient.connect(RPC_BASE);
-  try {
-    const broadcast = await signAndBroadcastHybrid({
-      registry: qorechainRegistry(),
-      signer,
-      pqcKeypair: {
-        publicKey: oldKeys.pqcPublicKey,
-        secretKey: oldKeys.pqcSecretKey,
-      },
-      messages: [msg],
-      fee: {
-        amount: [{ denom: ROTATE_FEE_DENOM, amount: ROTATE_FEE_UQOR }],
-        gas: ROTATE_GAS_LIMIT,
-      },
-      chainId: CHAIN_ID,
-      accountNumber,
-      sequence,
-      rest: REST_BASE,
-      transport,
-      mode: "commit",
-    });
+  const fee = {
+    amount: [{ denom: ROTATE_FEE_DENOM, amount: ROTATE_FEE_UQOR }],
+    gas: ROTATE_GAS_LIMIT,
+  };
+  const finishBroadcast = (broadcast: {
+    code: number;
+    transactionHash: string;
+    rawLog?: string;
+  }): void => {
     if (broadcast.code !== 0) {
       throw new UpgradeError(
         `rotation transaction failed on chain: code ${broadcast.code} ${broadcast.rawLog ?? ""}`,
@@ -237,6 +262,85 @@ export async function runUpgrade(opts: UpgradeOptions): Promise<UpgradeResult> {
     result.dryRun = false;
     result.txHash = broadcast.transactionHash;
     result.explorerUrl = `${EXPLORER_TX}${broadcast.transactionHash}`;
+  };
+
+  const transport = await StargateClient.connect(RPC_BASE);
+  try {
+    if (derivation === "eth-native") {
+      // Same lane as the gap tooling (scripts/gap-new-accounts.mjs step
+      // 5): the account's qor address IS the bech32 of its EVM address,
+      // so it signs through EthNativeSigner (hybrid). The plain direct
+      // signer cannot speak for this account — the chain refuses it with
+      // "pubKey does not match signer address".
+      let ethSigner;
+      try {
+        ethSigner = buildEthNativeSigner(
+          oldKeys.classicalPrivateKey,
+          {
+            publicKey: oldKeys.pqcPublicKey,
+            secretKey: oldKeys.pqcSecretKey,
+          },
+          oldKeys.pqcSecretEntropy,
+        );
+      } catch (err) {
+        if (err instanceof DerivationError) {
+          throw new UpgradeError(err.message);
+        }
+        throw err;
+      }
+      let broadcast;
+      try {
+        broadcast = await ethSigner.signAndBroadcast(transport, {
+          chainId: CHAIN_ID,
+          accountNumber,
+          sequence,
+          messages: [msg],
+          fee,
+        });
+      } catch (err) {
+        // EthNativeSigner throws (rather than returning) on a non-zero
+        // chain code; keep the CLI's error contract identical across
+        // lanes so callers see the same failure shape either way.
+        if (
+          err instanceof Error &&
+          typeof (err as unknown as { code?: unknown }).code === "number"
+        ) {
+          const e = err as unknown as { code: number; rawLog?: string };
+          throw new UpgradeError(
+            `rotation transaction failed on chain: code ${e.code} ${e.rawLog ?? ""}`,
+          );
+        }
+        throw err;
+      }
+      finishBroadcast(broadcast);
+      return result;
+    }
+
+    // Coin-118 legacy lane (unchanged): the direct signer derives the
+    // account's address, and signAndBroadcastHybrid attaches the PQ
+    // extension. The rotation lands, but the account stays coin-118 —
+    // and therefore stays unrecordable in the EVM-keyed registry.
+    const signer = await directSignerFromPrivateKey(
+      oldKeys.classicalPrivateKey,
+      "qor",
+    );
+    const broadcast = await signAndBroadcastHybrid({
+      registry: qorechainRegistry(),
+      signer,
+      pqcKeypair: {
+        publicKey: oldKeys.pqcPublicKey,
+        secretKey: oldKeys.pqcSecretKey,
+      },
+      messages: [msg],
+      fee,
+      chainId: CHAIN_ID,
+      accountNumber,
+      sequence,
+      rest: REST_BASE,
+      transport,
+      mode: "commit",
+    });
+    finishBroadcast(broadcast);
     return result;
   } finally {
     transport.disconnect();

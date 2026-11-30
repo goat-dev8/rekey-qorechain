@@ -10,6 +10,7 @@
 import { normalizeAddress, readAllStatus } from "./chain.js";
 import { formatStatus } from "./status.js";
 import { runUpgrade, UpgradeError } from "./upgrade.js";
+import { derivationNote } from "./derivation.js";
 import { ChainError } from "./chain.js";
 import { KeyError } from "./keys.js";
 import { RotateError } from "./rotate.js";
@@ -43,6 +44,7 @@ async function cmdUpgrade(
   console.log(`New key written to ${newKeyOut} (mode 0600).`);
   console.log(`Old key fingerprint: sha256…${result.oldPubkeyFingerprint}`);
   console.log(`New key fingerprint: sha256…${result.newPubkeyFingerprint}`);
+  console.log(`Derivation: ${derivationNote(result.derivation)}`);
   console.log(`Fee: ${result.fee}, gas limit: ${result.gas}`);
   if (result.dryRun) {
     console.log(

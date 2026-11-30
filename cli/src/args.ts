@@ -24,6 +24,12 @@ Usage:
     Dry-run by default: builds and dual-signs, prints what would be sent.
     --execute broadcasts; requires typing ROTATE (or --confirm ROTATE).
     The new key file is written (mode 0600) before anything is sent.
+    The CLI detects the account's derivation from the old key file and
+    picks the signing lane: eth-native (qor == bech32 of the EVM address)
+    rotates through EthNativeSigner and stays recordable in the registry;
+    coin-118 legacy rotates through the direct signer but stays invisible
+    to the registry (rotation never changes the classical key). A key file
+    matching the address under neither derivation refuses at --execute.
     WARNING: rotation closes any open EVM window and deletes EIP-7702 consent.
 
 Key file format (JSON, hex, no 0x prefix):

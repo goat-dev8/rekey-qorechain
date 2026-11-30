@@ -10,7 +10,8 @@
 //     "version": 1,
 //     "classical_private_key": "<64 hex chars>",
 //     "pqc_secret_key": "<9792 hex chars>",
-//     "pqc_public_key": "<5184 hex chars>"
+//     "pqc_public_key": "<5184 hex chars>",
+//     "pqc_secret_entropy": "<64 hex chars, optional — see keys.ts>"
 //   }
 //
 // Rules enforced here and everywhere else in the CLI:
@@ -32,6 +33,14 @@ export interface KeyFile {
   classical_private_key: string;
   pqc_secret_key: string;
   pqc_public_key: string;
+  /**
+   * Optional 32-byte entropy the PQC keypair was derived from
+   * (gap-tooling key files: `unifiedAccountFromSeed` re-derives the same
+   * keypair from it). Absent in CLI-written key files, whose keypairs are
+   * generated directly with `mldsa87.keygen` — no entropy can reproduce
+   * them, and none is needed: the full secret key is stored.
+   */
+  pqc_secret_entropy?: string;
 }
 
 export interface LoadedKeys {
@@ -41,6 +50,8 @@ export interface LoadedKeys {
   pqcSecretKey: Uint8Array;
   /** 2592-byte ML-DSA-87 public key. */
   pqcPublicKey: Uint8Array;
+  /** 32-byte PQC entropy, when the key file carries it. */
+  pqcSecretEntropy?: Uint8Array;
 }
 
 export class KeyError extends Error {}
@@ -108,7 +119,22 @@ export function parseKeyFile(text: string): LoadedKeys {
     PUBKEY_BYTES,
   );
   validateKeyMaterial(pqcPublicKey, pqcSecretKey);
-  return { classicalPrivateKey, pqcSecretKey, pqcPublicKey };
+  // Optional entropy: when present it must be exactly 32 bytes of hex.
+  // A malformed value fails closed rather than being silently ignored.
+  const pqcSecretEntropy =
+    obj.pqc_secret_entropy === undefined
+      ? undefined
+      : hexToBytes(
+          String(obj.pqc_secret_entropy),
+          "pqc_secret_entropy",
+          32,
+        );
+  return {
+    classicalPrivateKey,
+    pqcSecretKey,
+    pqcPublicKey,
+    ...(pqcSecretEntropy !== undefined ? { pqcSecretEntropy } : {}),
+  };
 }
 
 /** Load a key file from disk. The file itself is never echoed anywhere. */
@@ -129,6 +155,9 @@ export function serializeKeyFile(keys: LoadedKeys): string {
     classical_private_key: bytesToHex(keys.classicalPrivateKey),
     pqc_secret_key: bytesToHex(keys.pqcSecretKey),
     pqc_public_key: bytesToHex(keys.pqcPublicKey),
+    ...(keys.pqcSecretEntropy !== undefined
+      ? { pqc_secret_entropy: bytesToHex(keys.pqcSecretEntropy) }
+      : {}),
   };
   return JSON.stringify(doc, null, 2) + "\n";
 }

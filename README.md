@@ -385,13 +385,12 @@ Captured 30 Nov 2026 ~03:40 EET from the **live site at capture time**
 (`https://rekey-app.vercel.app`) — no wallet connected, no transaction
 approved. The registry counter reads LIVE from RekeyRegistry on chain
 (3 accounts upgraded at capture, latest block 11,001,453); the live counter
-is **9** since 30 Nov 2026 (accounts 3–9 recorded after capture — see the
-proof tables above). The live site has since moved to
-<https://rekey-v4.vercel.app> (the tabbed rebuild). The /app
+is **10** since 1 Dec 2026 (accounts 3–10 recorded after capture — see the
+proof tables above). The tabbed rebuild (commit `a9f63e0`) is now live on
+the main domain (see the live-site link above). The /app
 check reads the sample account's key status live from evm-testnet. The
-live deploy still serves the pre-tabs /app build (the tabbed rebuild,
-commit `a9f63e0`, is rate-limited on Vercel), so the /app tiles show the
-flow-first dashboard — Check, Rotate and Proof are sections of one page,
+/app tiles below still show the pre-tabs flow-first dashboard captured
+30 Nov — Check, Rotate and Proof are sections of one page,
 not tabs. Re-capture: `node web/shot-tiles.mjs` (VM Chrome over CDP,
 viewport 1440x900, tight element crops for the /app sections, with live
 gates that fail the run if a read falls back to the snapshot).

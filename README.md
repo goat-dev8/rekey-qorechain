@@ -37,6 +37,13 @@ The sample on the landing page is real and labelled: **17 of 190** recent
 signers walked newest-first through REST on 28 Nov 2026 held a legacy key
 (`possessionProven=false`). That is a sample, not a census — see the
 [honesty table](#honesty-table-what-is-live-what-is-recorded-what-is-not).
+Reproduce the method with `node scripts/census-walk.mjs`: it walks
+distinct recent signers newest-first and checks each one on chain via
+`RekeyRegistry.statusOf`; its latest output is
+[`docs/census-output.json`](docs/census-output.json) (re-run 1 Dec 2026:
+**1 of 190** legacy over blocks 11078137–11098796). The 28 Nov address
+list itself was never committed, so that exact set cannot be re-derived —
+the script re-runs the same method on current chain state instead.
 
 ## How it works
 
@@ -311,7 +318,7 @@ re-run 1 Dec 2026 for this README round (forge 46/46, web 128/128, CLI
 | QCAI Stage 2 85/100, 0 real findings | RECORDED | Same unchanged source, 29 Nov 2026 — [report](https://dashboard.qorechain.io/audits/QCAIA-1795980014741-B28EB2E9) (profile short ID #B2E9), authentic dashboard PDF in `docs/audit/stage-2-2026-11-29.pdf`, verdicts in `docs/AUDIT.md` |
 | Harsh QA defects, 29 Nov 2026 (VM) | FIXED — 20/20, LIVE | All 20 defects fixed in the round and live on Vercel (fix commits `471035b`, `12b6ec6`, `6308351`, `8b9f446`, `ecda273` — #1–#20, every one named). Suites re-run 29 Nov 2026: forge 46/46, web 102/102, CLI 38/38, server 21/21. Re-run 1 Dec 2026: forge 46/46, web 128/128, CLI 52/52, server 26/26 — see the test table. Full report: `~/workspace/qorechain-friend/harsh-qa-vm-2026-11-29-rekey.md` (outside this repo). |
 | signArbitrary 4,627-byte sig, on-chain `pqcVerify = true` | RECORDED | Probe A, 29 Nov 2026, tx `B181F4AC8…` (receipt re-read: code 0, height 10957400) |
-| "17 of 190" legacy sample | RECORDED (sample) | One walk of recent signers, 28 Nov 2026 — a sample, not a census |
+| "17 of 190" legacy sample | RECORDED (sample) | One walk of recent signers, 28 Nov 2026 — a sample, not a census. Method reproducible: `node scripts/census-walk.mjs`, output [`docs/census-output.json`](docs/census-output.json) (re-run 1 Dec 2026: 1 of 190 legacy, blocks 11078137–11098796). The 28 Nov address list was never committed, so that exact set cannot be re-derived. |
 | Counter / status shown on the site when the chain is unreachable | SNAPSHOT | Committed `snapshot.json` fallback, always labelled "Recorded snapshot", never shown as live |
 | No real outside user has rotated yet | NOT YET | The only rotated accounts are nine team test accounts. Counter 9 = nine team test accounts, not a user count. |
 | Record relayer can submit a signed record | LIVE | Window reopened 30 Nov 2026 ~09:47 EET from QoreX's own EVM-window screen (tx [`6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE`](https://explore.qore.network/tx/6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE), block 11016378, code 0, fee 45,000 uqor — 17,280 blocks / 50 txs / 1,200,000 uqor, expiry 11033658, scope "Any contract"); eighth record went through it the same morning (tx [`0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee`](https://explore.qore.network/tx/0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee), block 11016596, counter 7 → 8, proof tables row 14), and the ninth record the same morning via the unsigned path — live click-through of the stale-signer escape hatch (tx [`0x2cd87f2a432a5fd7f7132f013aa2a8f3dddce01291aebb527ad60e4fea869db4`](https://explore.qore.network/tx/0x2cd87f2a432a5fd7f7132f013aa2a8f3dddce01291aebb527ad60e4fea869db4), block 11019745, counter 8 → 9, proof tables row 15; the signed attempt failed live with the exact stale-signer error, zero relay POSTs, then the unsigned button submitted). `/health` 200. Window after the ninth record: 2/50 txs used, 13,913 blocks left at the record block. |
@@ -414,10 +421,13 @@ gates that fail the run if a read falls back to the snapshot).
   [`diagrams/`](docs/diagrams/) (hero + architecture SVGs),
   [`screenshots/`](docs/screenshots/) (captures above).
 - `scripts/verify-readme.mjs` — re-checks every claim in this README.
+- `scripts/census-walk.mjs` — re-runs the legacy-key sample walk from
+  chain (newest-first distinct signers, `statusOf` per signer); output
+  in [`docs/census-output.json`](docs/census-output.json).
 
 ## Verification — how every number above was checked
 
-**Last verification: 30 Nov 2026 — EVM head 11,015,580 (122 checks, 0 failures)**
+**Last verification: 1 Dec 2026 — EVM head 11,099,188 (144 checks, 0 failures)**
 Re-run the check any time with:
 
 ```sh

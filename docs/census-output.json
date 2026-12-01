@@ -1,0 +1,1359 @@
+{
+  "method": "Walk distinct EVM transaction senders newest-first from the head block; check each via RekeyRegistry.statusOf (which reads the chain pqcKeyStatus precompile); stop at TARGET distinct REGISTERED signers; count legacy (registered && possessionProven == false) among them.",
+  "honesty": "FRESH SAMPLE, not the 28 Nov 2026 sample. The 28 Nov walk (17 of 190) was done through Cosmos REST from an external probe notebook whose address list (a4_sample.json) was never committed, so that exact set cannot be re-derived. This output re-runs the same method on current chain state, with its own block range and address list below. A sample, not a census. Recent testnet traffic is thin and dominated by a few team test accounts.",
+  "network": "qorechain-diana",
+  "evmChainId": 9800,
+  "rpc": "https://evm-testnet.qore.host",
+  "registry": "0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd",
+  "runAt": "2026-12-01T17:16:09.365Z",
+  "headBlock": 11098796,
+  "oldestBlockWalked": 11078137,
+  "blocksWalked": 20660,
+  "targetRegistered": 190,
+  "distinctSendersSeen": 190,
+  "registeredChecked": 190,
+  "legacy": 1,
+  "legacyShare": 0.0053,
+  "unregisteredSeen": 0,
+  "errors": 0,
+  "legacyAddresses": [
+    {
+      "address": "0x814d1ca4467b747e1b0e46293d107689f0646960",
+      "algorithmId": 1,
+      "pubkeyLength": 2592
+    }
+  ],
+  "checked": [
+    {
+      "address": "0x331bc2443ecbc19f62262b3db19e3b81dd632150",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x85bd6eeb27d32eb4d0f541e9be0da8077601e1e3",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xf0bb13b306db54a66c6289a5b6c3189848875080",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x639e448f471573aa2aac47c174ed80dfa6ebaf8f",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x4b48162a56fcf0292c9b991f9acfdef508dcb43a",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x5fb063477686cc6b711b0bd5db701d19232374fa",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x2e547ca9a3b7697b1ff8833c0d59d922dbcdab06",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x17ab3569af1136d8cf22ccc83b22ec73a4fe5bba",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x0ba2ad6263a0f2a4a187c5ab60b5e8a2fcd8bd92",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xce872e419e64a596dc2f8a89051392151a7a5374",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x7485796c94d91cbd09410674d91489ec285c81a3",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x71e09ac11a65fdc29fc6e4339fa747ca3fda7de5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x0ce0c2d36fcb6238a47fd6850d5a78c3c2054ed9",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xbf2989c2d7ca5e4a1281806be42cee0369575782",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x7f91a71405a1f9e075f5c72f743744b0d3147a24",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x5aea7d7670071df3b2a65b8b91b72bae90dbbf37",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xd6c6bdfbe567bce731907789800205df0b78ca52",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xbe3ebf80ffdb8fd45da7134cc93c0f0784a35acd",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x22be830f6ac2f1410d6737100ddd5d408706ffbe",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xb21cc70fa7f529ce36ea064149cdef549925bc96",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x8ee06aa120cc662d66ab53e67cfee515b8ca0722",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x66e89577b42d8130975981cb62fe36179d41edca",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xf0484a75c2159ac693883c6d28866cea9cd5ec50",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x420e316e1bd1ca7915872cd7307623afcb901f73",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x5c7f14319cedba9f4817b670548ba4b69551aba3",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xf2ee607ec5c58e296af0e533c851643882372995",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xea6cb499d9a60a3c97700fe2ba2f506b94ce4b43",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x65dcaad837e9c6869946c944055e8b77df50e4f5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x5fbba7f0829e78a31f1fe695244deeffb9f0159b",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x125144c9c2260c76d2582b729cc4be6c48b49408",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x243a1c38384ccf72975ee0d8f697d9a2cae7a13d",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x2a984e5167777e90735aa039782ec1bc3f2896be",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x65261e42c226e4a34256f5f144ae2ea63db5bae4",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x9333c3fa95306f9440789db1b0a2d86ec260e90e",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x24bf5471b96f233f5d9a4eccbdf2c5abd0a9b7d0",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x351bdbaf6ef77ba62e9b40b3cdfc48e37d27b4e0",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xe4684b2b81e73c4505f0375f10b6a514e9fdf699",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x1c0f9d3457ba8b9df67ebae8365c01cfd382acfb",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x530a025664b1c04985866e86a3efccc27ae3e200",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc0206dc2eb06bd89f4291a9dbf5c9288d5fcb9bb",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xf9dfc2c5a427990253dfd20e11596ed57f32f292",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x724378d1305544120feb6c469a12bd6e6b0b6b98",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xafea4993ad72ce1b8f48c4a07842f25cad7c75be",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x00631c02180b765846c1be71e1b58bf5ac92688c",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xe46331eda764c98aad17165f8884ced5d772e745",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xea13780493635a33734d93fc1bd8e5ec7177dfa5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x26c4c05a9f54dd50c628d01abf9e1e6a8d1ae486",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xf63711f4a895eacd27a1850d7e15d29492619cbc",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x07f45d7f041d42ad66055bb055751232f469996d",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xe754dfbe7c4c4061d089b8e262f6f4c36e563bc0",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x9269b707c5c24ad0c3905b7b418b3324b8dfaf94",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x362b174c73a6dc97627afd347d944a5221c50752",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc50b3585a53008d57cd734406baca4c101413f96",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x3d079e635d0f04e15e27e9386c98fc651cb66656",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc34b9d6779b5b572ae3195c78bac2e359b4f2c89",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x4a6ac770e74763b7a7bab6a2b7fb1f819976555f",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x8e7be53d7872c92747e4e9c660275c382b17543d",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x5a072cc216cb53719be4c6cfb775d09b884b691b",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x507589cec04559c3b7d306d7965f20586dd5f3b1",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x16cd21e1c00ea9e38f41fbeec4d9afccbe8a5e70",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x877f8f2a2661e2666dd51271b3f0d83618532a80",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xe9916f8cf1d98e47f7fcc518800c2ef72cb703d8",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x1f564ca25a41b8c6f41215fc9f195c4c289a0d1b",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xf188850cc89f4dce7b8fb57588c8b6a32e729a9e",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x1e65f11390e22bb3db929bb151790c881699004a",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x2ae119435815b2c3ed88960c9c5122a69fd97ca3",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x9316425828926f0b72af34f00596874f1d3701aa",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x5f646d34f73ba7a8a993c0711dbc43ecdb5d3f68",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xf92c3792b442ed09e86c8e9d0a60e6e086d32e32",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xd9d26715b341702c2717ab1ebadf39cf710f5af7",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x4ed21f7949bce901da11d6adf49afb5cd86a229c",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x2e60ae09ac9d8e3c58d7a86fe0c6a5507a91dbec",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x12cf591c3f84ce88b7b6e702fa2d89987efa2117",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xe6eec1ea879d6066b47c0c9d1b566f346986a3dc",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc6141c8fd0ff3c633b371f8ae3dfe76fbad6cafb",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x68dbf8c2643457c009dc9e78ca0dfa327c204cfe",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x8c7c388c23a6aeb85dfe918b9f39ac2860d25086",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x1d520eaff5be5ecafb43b71b8d5422b771053168",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xece107881877b44737d128d29259d3f9f28a20a7",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x8522f4df71ea33333d8756f97fc0f01bc5784e24",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x04eadfb75ba6cd508a4bc0b9a5c7aa44ba0e7d2e",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x1df2fe900ff65b8cf58db5cae91565fbbd4f40b3",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x3c03375e185150bb5c86daea0bcfd4db4f0b1689",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc707c9fc7ffe5925bc7cd055b48f0d9f57723ab8",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x206896206c0f59051962760684aa3920a79c25cf",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xf0e05e335132e34a12f360e393dc73f19c96f19e",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xda00615ba720884d673c333300314d9b84692791",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x6e13487ca35c657eb89a5be5bf9e1117cece0422",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x9664e57cce1e1990ec7ad611d388ae4906112014",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x66f4393c65a623c6825e87f58c32486d026aeef7",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x4bc53297b0a13697eeb8e0cc33571013cba64c7c",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xb5c30200cb50ef25de12448d91551ad5ac1ca0eb",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xb87c8808caf7df4d9ec26f888d48036041412625",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xbd52275d62ddf1956215b3c0a24d33737c16d620",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x03214b3600bc44795d1080b750b3dab5b2442cdf",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x3dc3bf1d01ad4c498886195e6a8e9e2716e34f24",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x05b98deec47485ad582e9326abfb4366f2d3a222",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xace10aee0732963c7899d63cf54e327cd4e747db",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xd96a54cedbb97489803434ef8b2fdd99e2daab03",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x814d1ca4467b747e1b0e46293d107689f0646960",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": false
+    },
+    {
+      "address": "0xb777e30764c38a7afc99433e61e4d07cdf91b064",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xef7efc40eec89239aea76348a4155e4886059b13",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x7c3fb9a36e1e5999aac8bf94297a0c819019128f",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xfc186b5b93285aeced989fb0220fa0d0a3b8326c",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xe9ff165152564b4a09e8ca6931d38ed7afd6580a",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc60ce90b06f9f676142dffb94cfcf6f0fea585a5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xee3757229690ab4d8bd291ddf9b704adc1ce03a3",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xbb59fe3a1f990aa1a13a5ee7cad5ac36f936a028",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x93f992cbbe99b77922f5d0af5917cdb3fff9967a",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x5c98e56d59878248320971f56a701c28de4bce91",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x43852c8c1370aa794207475e9b83eb5c59797863",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x0ec42d73ed8a38dd6573d3ca10212952672f8a0e",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x78e45e416184f508d3923489d34196241d0e58d5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x428c437b8654049a4de94f522c52588be2808d8d",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x47576446f00cb62988f56f9818571385fdeffaaf",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xba3484fb09226eafa3f548ab6a0f08ea2005928a",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x15f026765957091e68fb8b99f29e8318c8db7e4a",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xfec6bc0ad9ede6b22fe9df4b55aad27f26cdc079",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xdc5e0683d1cbde9ca3bc79f65e41c7d2fd94598d",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x2cdee30a433282ce6ee7f81d646005dda95ff398",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc37c97fd878df9ce4c5a6a2da9d33c8ed6700a1b",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x228bfae0323574366faa65bbd4bc7f860b3488e8",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xfdae8314aed2e5b08857a00319cb5002f3e878ba",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x0d0c9a4cb92705f4a5fc7ebaf840ec2df7c9fef2",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x12dc9674212db86eb4a3ee9d6ff06d9da914ef9b",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x6412217bf3a96b6b6bd20efab5592059c2436d0a",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xe10e694f98f7afa79dfec249c2b49bf3cace9409",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc6f31e6f3012bfeb958bfd509d08376bf9dea6fc",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x96ce0b92f586ad966c54e20a31bbc5fa43234e8e",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc87f5ee9a33ff22ff40df09f2ab88dd50f7fc9c2",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x3cc8d79cebb7677d612871b4f5187b03140e6179",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xb90a552cc076a9eef87ff5144af3157d17997151",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x51e3220064cd159978711efc60e56f6c98e61db9",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc90aa26888f567cf60677ee07e4a1a4c8d925f4c",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x0b55acc826edef7027216df46cb08ecc650a9021",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x1d1e1a6dc2e5c1cb32e10e3ecf90bf78feddff8c",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xa3c0746630bd2f3ddb5c09b8ed0f9104e8151438",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xdb1aef115e38c1a5e4b44590a62e1015471f3b30",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x5bea002e9539bc37eb49ee010950a44534e41095",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x73f8cc8cf044b990aaccdde2d43cb5331dc2f22d",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x854022af7fea20e27b21d5fd9349c45ee9786ce5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xea2d4a1db88786b66eb4ff14633161171efba1b6",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x05434fcbe07fad1cc604b6b2278dd311c8c0c433",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x827c3c150d6e8e6e5d4f8d6e1ce452e213055a11",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x61d9dbae0e26854c1c7bfa8c164b1ca5a9c1c365",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x6380e21e6093f4fc9f8968b3e07e7007bf0974d0",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xe26e2ce05bff670e917df683def0f06389aecf61",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x3f845796ca5ad167645775402209d6e212d1b2ef",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x1360f6fff88a156238eb713520e74de4b2b5acb2",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x620da072b8fd40099726451a700144868f1401e7",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xd1177989cee2ac3d74e8a7df3ba68d525363d8b1",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xeee926b436b5fcbb6bb399bf961dcb7506c0c41f",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x3ce6f34e0380ff2e9b867bbfcd5b7e7aca4ad3a5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xb0b16d97d7b930711d23f6fa2d9a03e44cbc0343",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xd8521d28271b16d4f7aa4b626157f21d7b2540bf",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xb6c0305978e9f0c595afdceaa5a8602507d2ec37",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x9ef8f5c97f82cf2fbab69ec20a2fdaa7f60cacdf",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x63385b7768e850bef88bd6ed169dce91ad11c987",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x1dd774b7b617d9ca362a5c71933549a28ec12bf7",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x6c58c3180caeedad50e7d8e04324b120fc6c4f65",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x55da39d7a2b4d503dde267441e3a4b31231b03b5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xb46f9d6581d5c696147aa2bf249503a5f863798b",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xafb45d248105b54a22f7e06643daf81182b3ced2",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x34349ec7ce6fdb3deb122fad157f72dad641bf50",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xcda3f1eef1b724af1d9f7bb2ef23da2d0d15bd8c",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x6e7f92d2498785f903a80d5ec908b99044e53f94",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x73eb23e8f18143691f60f0ff2f3edf85ca5463a2",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x12894825457e645a74b7bade4d3e4ca97661c97f",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x3bbd1b4b1e0a867893b01720718ac02cd65c1efe",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x53407b1cea6eea19b0060e50eabbacb302a6dab5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xee41195c6bfc1ab6dcef783c77ba684a54f5635f",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xa90167966c33fc0a256228288f1d71f5f778624b",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xdad74f947a76c30dea4aab69c95bf56e2fd9fd6b",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x535a33e4b5b7836301b476292d4f219df8222d35",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xabd80d30504d9f22a01684878b52c61e625f28a5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xbe6393dbaad7b4985069655f333283304641f7a7",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x994234837b86f17155bf3de38e394c577dcff0be",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x05ce374701929427ff7eae76ffe803a82cbec93b",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x1abe40ac56267d169fb9651e1117660a65633d08",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xf58e05b40e38f06c84cb36dbd1113107885b587b",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x288f3bf6153bd6f936bc497b14a6cf29c7e1f4c0",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x24658ee3521371945b11b8efa8e49e1d9bc49736",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x2aa108e51a850d8d51c002d5f8ff4980fb9b37c1",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x88b794dafbb6f97b5090305fbd71ec06297a11af",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xc7a7aeb25ccc42b26b0317bc9a9dc4e982fb2957",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0x06e57d2a755234feb975f0064f76f44bc7ba679f",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xfc2c398b3b4858e85ca0c02f9af35ffa3e35adf5",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    },
+    {
+      "address": "0xd7799fe8f15084dc5d04585074b1bf8fc75deae7",
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyLength": 2592,
+      "possessionProven": true
+    }
+  ],
+  "errorAddresses": []
+}

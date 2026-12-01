@@ -146,9 +146,9 @@ export function LandingPage() {
                 <p>passed · block {PASS_BLOCK.toLocaleString('en-US')}</p>
                 <a href={`${EXPLORER_TX}${PASS_TX}`} target="_blank" rel="noreferrer">Open the pass tx →</a>
               </WallBlock>
-              <WallBlock span={7} dark k="The account today — a later run" tag={{ kind: 'RECORDED', title: 'A live `rekey status` run after the recorded rotation, 2026-11-29' }} testid="terminal-log">
+              <WallBlock span={7} dark k="The account today — rotated a second time" tag={{ kind: 'RECORDED', title: 'A live `rekey status` run after a second rotation, 2026-11-29' }} testid="terminal-log">
                 <pre className="rk-wall__pre">{TERMINAL_VERBATIM}</pre>
-                <p className="rk-wall__note">Later run — 2026-11-29, block {STATUS_RUN_BLOCK.toLocaleString('en-US')}. The key on chain now (sha256…{CURRENT_KEY_FP.slice(0, 8)}…) is newer than the rotation&rsquo;s key (sha256…{PROVEN_KEY_FP.slice(0, 8)}…).</p>
+                <p className="rk-wall__note">Second rotation — 2026-11-29, block {STATUS_RUN_BLOCK.toLocaleString('en-US')}. The account was rotated again after the recorded rotation, so the key on chain now (sha256…{CURRENT_KEY_FP.slice(0, 8)}…) is newer than the rotation&rsquo;s key (sha256…{PROVEN_KEY_FP.slice(0, 8)}…).</p>
               </WallBlock>
               <WallBlock span={5} k="REST proxy" testid="proxy-status" tag={proxyQ.data === true ? { kind: 'LIVE', title: 'GET /health on the proxy, this visit' } : proxyQ.data === false ? { kind: 'LIVE', title: 'Checked on this visit' } : undefined}>
                 {proxyQ.isPending ? (
@@ -212,8 +212,8 @@ export function LandingPage() {
                   'Check the address — read pqcKeyStatus. Four values; possessionProven decides.',
                   'Make the new key — ML-DSA-87, generated locally in QoreX or the CLI. It never leaves your device.',
                   'Rotate — MsgRotatePQCKey, dual-signed: the old key signs and the new key signs; the transaction itself is hybrid-signed by the old key.',
-                  'Re-check — possessionProven reads true, the gate accepts, the registry counter goes up by one.',
-                  'Retire the old key — it no longer opens anything. Rotation closes any EVM window and deletes 7702 consent.',
+                  'Record — sign the record text in QoreX; the registry checks the signature on chain and the counter goes up by one. You pay nothing.',
+                  'Re-check and retire — possessionProven reads true, the gate accepts, the old key no longer opens anything. Rotation closes any EVM window and deletes 7702 consent.',
                 ].map((t, i) => (
                   <li key={t}><span className="rk-verify__n" aria-hidden>{i + 1}</span> <span>{t}</span></li>
                 ))}

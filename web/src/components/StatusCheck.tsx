@@ -94,8 +94,8 @@ export function StatusCheck({ initialAddress = '', compact = false, onFlowState 
   // above reads from the same truth as this card — never a second copy.
   const hasShown = shown !== null;
   useEffect(() => {
-    onFlowState?.({ checked: valid, reading: valid && statusQ.isPending, proven, hasStatus: hasShown });
-  }, [valid, statusQ.isPending, proven, hasShown, onFlowState]);
+    onFlowState?.({ checked: valid, reading: valid && statusQ.isPending, proven, hasStatus: hasShown, registered: shown ? shown.registered : null });
+  }, [valid, statusQ.isPending, proven, hasShown, shown, onFlowState]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -310,7 +310,8 @@ export function UpgradePanel() {
       <p className="rk-warn" role="note">
         Rotation closes any open EVM window and deletes any EIP-7702 consent.
         Re-open the window and re-grant consent after rotating. If the old key is
-        lost, the account cannot be upgraded by anyone.
+        lost, the account cannot be upgraded by anyone. QoreX also locks after a
+        few idle minutes — unlock it before each step; unlocking can take ~30 seconds.
       </p>
     </div>
   );

@@ -33,6 +33,10 @@ export interface FlowInput {
   proven: boolean | null;
   /** A key status (live or snapshot) is on screen. */
   hasStatus: boolean;
+  /** Whether any PQC key is registered for the checked address: false means
+   *  no key at all (rotation is impossible — the first send registers one),
+   *  null means unknown / no status on screen yet. */
+  registered: boolean | null;
 }
 
 /** Pure step computation — unit-tested in __tests__/flow.test.tsx. */
@@ -60,12 +64,12 @@ export function computeFlowSteps({ checked, reading, proven, hasStatus }: FlowIn
     },
     {
       id: 'rotate',
-      title: 'Rotate if legacy',
+      title: 'Rotate & record if legacy',
       sub:
         proven === true
-          ? 'Already proven — nothing to rotate'
+          ? 'Already proven — record it in the check tab'
           : proven === false
-            ? 'Legacy — rotate in QoreX or the CLI'
+            ? 'Legacy — rotate in QoreX, then record it'
             : 'In QoreX or the CLI — never on this page',
       state: proven === true ? 'done' : proven === false ? 'current' : 'next',
       href: '#rotate',

@@ -17,14 +17,14 @@ function initialTab(address: string | undefined): AppTabId {
 export function AppPage() {
   const { address } = useParams();
   const [dismissed, setDismissed] = useState(false);
-  const [flow, setFlow] = useState<FlowInput>({ checked: false, reading: false, proven: null, hasStatus: false });
+  const [flow, setFlow] = useState<FlowInput>({ checked: false, reading: false, proven: null, hasStatus: false, registered: null });
   const [activeTab, setActiveTab] = useState<AppTabId>(() => initialTab(address));
   const flowRef = useRef(flow);
   // The check card reports its real state; the guard keeps the stepper
   // from re-rendering the page on every identical report.
   const onFlowState = useCallback((next: FlowInput) => {
     const prev = flowRef.current;
-    if (prev.checked === next.checked && prev.reading === next.reading && prev.proven === next.proven && prev.hasStatus === next.hasStatus) return;
+    if (prev.checked === next.checked && prev.reading === next.reading && prev.proven === next.proven && prev.hasStatus === next.hasStatus && prev.registered === next.registered) return;
     flowRef.current = next;
     setFlow(next);
   }, []);
@@ -80,8 +80,8 @@ export function AppPage() {
 
             {!dismissed && (
               <div className="rk-starthere" data-testid="start-here">
-                <p><strong>One minute, start to finish — no wallet needed.</strong>{' '}
-                  Paste an address, read the key, rotate only if it is legacy.</p>
+                <p><strong>One minute for the check — no wallet needed.</strong>{' '}
+                  Paste an address, read the key, rotate only if it is legacy, then record the fix.</p>
                 <button type="button" className="rk-linklike" onClick={() => setDismissed(true)}>Dismiss</button>
               </div>
             )}
@@ -97,7 +97,18 @@ export function AppPage() {
           >
             <StatusCheck initialAddress={address ?? ''} onFlowState={onFlowState} />
             <p className="rk-tabs__next">
-              <a href="#rotate">Legacy key? See how to rotate →</a>
+              {!flow.checked && (
+                <a href="#rotate">Legacy key? See how to rotate →</a>
+              )}
+              {flow.checked && flow.registered === false && (
+                <span>No key yet — your first send from QoreX registers a proven key automatically. No rotation needed.</span>
+              )}
+              {flow.checked && flow.registered === true && flow.proven === false && (
+                <a href="#rotate">Legacy key? See how to rotate →</a>
+              )}
+              {flow.checked && flow.proven === true && (
+                <span>Proven key — record the upgrade in the panel above.</span>
+              )}
             </p>
           </section>
 

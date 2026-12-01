@@ -16,7 +16,7 @@ happened, and records it on chain — by reading chain state, never by
 taking anyone's word for it. The technical terms for all of this — proof
 of possession, key rotation, ML-DSA-87 — are explained further down.
 
-- **Live site:** <https://rekey-v4.vercel.app> (landing + `/app` + `/check/:address`)
+- **Live site:** <https://rekey-app.vercel.app> (landing + `/app` + `/check/:address`)
 - **Featured image (project page):** [`docs/cover.webp`](docs/cover.webp) — 2048×1152, the cover uploaded to build.qorechain.io.
 - **Live deployment evidence (addresses, tx hashes, receipts):** [`docs/EVIDENCE.md`](docs/EVIDENCE.md)
 - **Signed-record design (Part B1):** [`docs/PART_B.md`](docs/PART_B.md)

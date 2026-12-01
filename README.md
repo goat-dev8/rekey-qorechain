@@ -5,14 +5,16 @@
 **Testnet only** — `qorechain-diana`, EVM chain id 9800. Nothing here claims
 mainnet status.
 
-Some accounts registered their post-quantum key with the old message and
-never proved possession, so `possessionProven = false` — and any app that
-enforces proof of possession refuses them. Re-registering the same key is
-refused. One rotation (`MsgRotatePQCKey`) to a fresh ML-DSA-87 key flips
-`possessionProven` to `true` and keeps the address. Rekey is the status,
-proof and registry layer for that rotation: it checks the key, proves the
-rotation happened, and records it — by reading chain state, never by
-taking anyone's word for it.
+Some apps refuse my account because its quantum-safe key was never
+checked, and I want one tap to fix it. That is what Rekey does. Some
+accounts were set up with the old registration, which never proved the
+owner actually holds the key — so apps that demand that proof turn those
+accounts away, and registering the same key again is refused. Rekey
+checks the account, walks the owner through replacing the old key with
+a fresh one (the account address stays the same), proves the replacement
+happened, and records it on chain — by reading chain state, never by
+taking anyone's word for it. The technical terms for all of this — proof
+of possession, key rotation, ML-DSA-87 — are explained further down.
 
 - **Live site:** <https://rekey-v4.vercel.app> (landing + `/app` + `/check/:address`)
 - **Featured image (project page):** [`docs/cover.webp`](docs/cover.webp) — 2048×1152, the cover uploaded to build.qorechain.io.

@@ -67,7 +67,7 @@ import {
   DerivationError,
   type Derivation,
 } from "./derivation.js";
-import { isDegeneratePqcPublicKey } from "@qorechain/sdk";
+import { isDegeneratePqPublicKey } from "@qorechain/qoresign";
 
 export class UpgradeError extends Error {}
 
@@ -176,7 +176,7 @@ export async function runUpgrade(opts: UpgradeOptions): Promise<UpgradeResult> {
   // Fresh new keypair. The classical key is unchanged by a rotation.
   const newSeed = randomBytes(32);
   const newPqc = mldsa87.keygen(new Uint8Array(newSeed));
-  if (isDegeneratePqcPublicKey(newPqc.publicKey)) {
+  if (isDegeneratePqPublicKey(newPqc.publicKey)) {
     throw new UpgradeError("generated new public key is degenerate; aborting");
   }
   if (Buffer.from(newPqc.publicKey).equals(Buffer.from(oldKeys.pqcPublicKey))) {

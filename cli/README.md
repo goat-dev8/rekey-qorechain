@@ -165,11 +165,13 @@ bytes, signature 4627 bytes.
   newPublicKey, oldSignature, newSignature})`,
   `signAndBroadcastHybrid(...)`, `qorechainRegistry()`,
   `directSignerFromPrivateKey(...)`, `canonicalAccount(...)`,
-  `isDegeneratePqcPublicKey(...)`, `unifiedAccountFromSeed(seed32,
+  `unifiedAccountFromSeed(seed32,
   {pqcSecret})`, `EthNativeSigner`, `evmToQor(...)`.
 - `@qorechain/pqc` 0.2.3: `mldsa87.keygen(seed?)`, `.sign(secretKey,
   message)`, `.verify(publicKey, message, signature)`.
-- `@qorechain/qoresign` 0.2.0: `isDegeneratePqPublicKey`,
+- `@qorechain/qoresign` 0.2.0: `isDegeneratePqPublicKey` (imported by
+  `src/keys.ts` + `src/upgrade.ts` — the degenerate-key guard on every
+  key load and on every freshly generated rotation keypair),
   `resolveSignBytesVersion` (used inside the SDK's hybrid builder).
 
 No hand-rolled protobuf fallback was needed: the SDK rotation helper

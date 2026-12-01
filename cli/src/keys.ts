@@ -22,7 +22,7 @@
 // - New key files are written with mode 0600 BEFORE any transaction is built.
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { isDegeneratePqcPublicKey } from "@qorechain/sdk";
+import { isDegeneratePqPublicKey } from "@qorechain/qoresign";
 import {
   PUBKEY_BYTES,
   SECRET_KEY_BYTES,
@@ -83,7 +83,7 @@ export function validateKeyMaterial(pubkey: Uint8Array, secretKey: Uint8Array): 
       `secret key must be ${SECRET_KEY_BYTES} bytes, got ${secretKey.length}`,
     );
   }
-  if (isDegeneratePqcPublicKey(pubkey)) {
+  if (isDegeneratePqPublicKey(pubkey)) {
     throw new KeyError("public key is degenerate (refused by the chain)");
   }
 }

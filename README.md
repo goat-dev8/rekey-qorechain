@@ -280,22 +280,25 @@ setting. Cost: 150 QOR.
 
 Stage 2 (29 Nov 2026): **85/100 MEDIUM** (0 Critical, 0 High, 1 Medium, 1 Low, 1 Info) on the same unchanged source — the same three themes reworded, **0 real findings** (unrestricted `record()` by design, replay by design, ERC not applicable); report: <https://dashboard.qorechain.io/audits/QCAIA-1795980014741-B28EB2E9> (profile short ID #B2E9); authentic dashboard PDF: [`docs/audit/stage-2-2026-11-29.pdf`](docs/audit/stage-2-2026-11-29.pdf), per-finding verdicts: [`docs/AUDIT.md`](docs/AUDIT.md).
 
-## Test results — re-run 30 Nov 2026 (this README round)
+## Test results — re-run 1 Dec 2026 (this README round)
 
 | Suite | Command | Result |
 |---|---|---|
 | Contracts | `cd contracts && forge test` | **46 passed, 0 failed** (4 suites: RekeyRegistry 15, Signed 15, PopGate 10, AttackSurface 6) |
 | CLI | `cd cli && npm test` | **52 passed, 0 failed** (6 files) |
-| Server (proxy + relayer) | `cd server && npm test` | **21 passed, 0 failed** (4 suites) |
-| Web (vitest) | `cd web && npm test` | **123 passed, 0 failed** (9 files) |
+| Server (proxy + relayer) | `cd server && npm test` | **26 passed, 0 failed** (4 suites) |
+| Web (vitest) | `cd web && npm test` | **128 passed, 0 failed** (9 files) |
 | End-to-end | `cd web && npm run test:e2e` | **60 passed, 0 failed** (desktop 1280 + mobile 390, local preview build) |
-| **Total** | | **302 passed, 0 failed** |
+| **Total** | | **312 passed, 0 failed** |
 
 Note: the web suite has grown since the earlier 68-test count quoted in
-older notes — 123 is the count from this run (was 102 in the 29 Nov round;
-the tabbed /app rebuild added the tab tests). The CLI count (52) is from
-the 30 Nov derivation-fix round; the other counts are from the 30 Nov
-gap-closure round earlier the same day.
+older notes — 128 is the count from this run (was 123 on 30 Nov, 102 in
+the 29 Nov round; the tabbed /app rebuild added the tab tests). The CLI
+count (52) is unchanged since the 30 Nov derivation-fix round; the
+server count (26) is up from 21 on 30 Nov. All four unit suites were
+re-run 1 Dec 2026 for this README round (forge 46/46, web 128/128, CLI
+52/52, server 26/26); the end-to-end count (60) is carried from the
+30 Nov round and was not re-run in this round.
 
 ## Honesty table — what is live, what is recorded, what is not
 
@@ -306,7 +309,7 @@ gap-closure round earlier the same day.
 | Rotation tx, new 2,592-byte key | RECORDED | Cosmos tx code 0, height 10940416; key bytes in `web/src/data/provenKey.ts` |
 | QCAI 85/100, 0C/0H/1M/1L/1I | RECORDED | Dashboard report + committed JSON copy (see verification note) |
 | QCAI Stage 2 85/100, 0 real findings | RECORDED | Same unchanged source, 29 Nov 2026 — [report](https://dashboard.qorechain.io/audits/QCAIA-1795980014741-B28EB2E9) (profile short ID #B2E9), authentic dashboard PDF in `docs/audit/stage-2-2026-11-29.pdf`, verdicts in `docs/AUDIT.md` |
-| Harsh QA defects, 29 Nov 2026 (VM) | FIXED — 20/20, LIVE | All 20 defects fixed in the round and live on Vercel (fix commits `471035b`, `12b6ec6`, `6308351`, `8b9f446`, `ecda273` — #1–#20, every one named). Suites re-run 29 Nov 2026: forge 46/46, web 102/102, CLI 38/38, server 21/21. Full report: `~/workspace/qorechain-friend/harsh-qa-vm-2026-11-29-rekey.md` (outside this repo). |
+| Harsh QA defects, 29 Nov 2026 (VM) | FIXED — 20/20, LIVE | All 20 defects fixed in the round and live on Vercel (fix commits `471035b`, `12b6ec6`, `6308351`, `8b9f446`, `ecda273` — #1–#20, every one named). Suites re-run 29 Nov 2026: forge 46/46, web 102/102, CLI 38/38, server 21/21. Re-run 1 Dec 2026: forge 46/46, web 128/128, CLI 52/52, server 26/26 — see the test table. Full report: `~/workspace/qorechain-friend/harsh-qa-vm-2026-11-29-rekey.md` (outside this repo). |
 | signArbitrary 4,627-byte sig, on-chain `pqcVerify = true` | RECORDED | Probe A, 29 Nov 2026, tx `B181F4AC8…` (receipt re-read: code 0, height 10957400) |
 | "17 of 190" legacy sample | RECORDED (sample) | One walk of recent signers, 28 Nov 2026 — a sample, not a census |
 | Counter / status shown on the site when the chain is unreachable | SNAPSHOT | Committed `snapshot.json` fallback, always labelled "Recorded snapshot", never shown as live |
@@ -316,7 +319,7 @@ gap-closure round earlier the same day.
 | QoreX's own "Rotate post-quantum key" screen exists | CONFIRMED (clicked through) | QoreX's home menu lists a "Rotate post-quantum key" button — captured in the outside-user sim, `~/workspace/qorechain-friend/outside-sim/shots/r2-home-before-switch.png` (R2 wallet, 29 Nov 2026; see also `~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md` §6). The button has since been clicked through end to end in the same sim (29 Nov 2026 ~21:35 EET): the rotate screen requires a second tap ("Tap again to rotate the key"), then broadcasts the rotation — R2 rotation tx `11259680A9FB969D0073F00B3F89FEA7E3C51296686C5937567673DFD2C14686`, height 10986192, on-chain key changed, still possessionProven=true (see `docs/EVIDENCE.md`). |
 | Clean install of the CLI from npm | NOT YET | The npm name `@qorechain/rekey-cli` is not published (registry 404, 29 Nov 2026); the clean-install test needs the publish first. Local install: `cd cli && npm install && npm run build`. |
 | End-to-end signed record via relayer for a team-owned proven account | RECORDED | First signed record via relayer: tx [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d), block 10986086, counter 1 → 2 (proof tables row 8 + `docs/EVIDENCE.md`). Honest scope: the signature was produced with the account's own ML-DSA-87 key via the CLI crypto library over the exact bytes QoreX `signArbitrary` signs. The browser QoreX click-through of the same flow is now proven as well (row 9, R3, 30 Nov 2026). Latest: eighth record via the relayer 30 Nov 2026, tx [`0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee`](https://explore.qore.network/tx/0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee), block 11016596, counter 7 → 8 (row 14). |
-| `forge`/`npm`/`playwright` counts above | RE-RUN 29 Nov 2026 | This README round, commands in the table |
+| `forge`/`npm`/`playwright` counts above | RE-RUN 1 Dec 2026 | This README round, commands in the table |
 
 ## The one rule: a web page must never rotate a key
 

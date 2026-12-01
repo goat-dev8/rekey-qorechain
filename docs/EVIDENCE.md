@@ -514,3 +514,34 @@ Fix committed in `cli/scripts/gap-self-record.mjs`.
 ≈ 2.6 QOR from test wallets (testkey 1.5 QOR → ~0.149; acct-5 0.4 →
 ~0.031; accounts 6/7 retain ~0.219 each). Deployer untouched
 (balance 4,213.2 QOR, 30 Nov 2026). Env seed never used or read.
+
+### Live state, 1 Dec 2026 — upgradeCount 9 → 10 (RECORDED)
+
+- `upgradeCount()` re-read live = **10** (eth_call, registry v2
+  `0xbe6ee0e5d274498f57b4673ad27a9e0bf3b940dd`, head 11,108,609, 1 Dec
+  2026 ~23:08 EET). The brief for this fix said 9 — that was the live
+  value at v19 time (1 Dec ~18:46 EET); the counter moved to 10 before
+  this re-read, so 10 is what is written here, not 9.
+- Tenth record: `record(tenth proven)` tx
+  [`0xc717b975360b6c9050fa3c15477334051d4226092b02c830607157976d18b3ed`](https://explore.qore.network/tx/0xc717b975360b6c9050fa3c15477334051d4226092b02c830607157976d18b3ed),
+  block 11106688, status `0x1`, gasUsed 250,000, from the relayer key
+  `0xB9c49f02…` to registry v2, 1 log (`Upgraded`). Input selector
+  `0x3465d6d5` = `record(address)` — the unsigned path via the
+  relayer, same shape as the ninth record. Account
+  `qor1x9h05upvd35v0pus68rx2dg3h4auc9772nry9j`
+  (`0x316Efa702C6c68C78790D1c6653511Bd7bcC17de`),
+  `upgraded()` = true, `pubkeyHash` =
+  `0xfa710d3407da52297cb316abd1def403379b866d00468cce265150b7066df7e0`,
+  `upgradedAt` 1796156410 (verified independently via eth_call; the
+  `Upgraded` events between blocks 11019745 and 11108624 are exactly
+  two — this tx and the ninth record's).
+- The same account's rotation came first: the R5 live CLI rotation
+  `DB876E0EF4CFC4BE7CB51E8198C3EF651B20325E326D1CE91ED66B9E6F461041`
+  is a Cosmos tx, not an EVM one (no EVM receipt exists for it):
+  `MsgRotatePQCKey`, height 11099435, code 0, sender
+  `qor1x9h05upvd35v0pus68rx2dg3h4auc9772nry9j`. The rotation is what
+  the tenth record records.
+- The historical rows above that say `upgradeCount` = 1 (blocks
+  10941431, 10941651) and the 30 Nov snapshots that say live = 7
+  (head 11,015,580; block 11,016,066) are left as written: they were
+  true at their blocks, and this note is the current value.

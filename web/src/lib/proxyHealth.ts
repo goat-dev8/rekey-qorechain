@@ -6,14 +6,17 @@
 // (net::ERR_ABORTED on /health) on most page loads. Two causes, both
 // fixed here:
 //
-//  1. The abort timeout was 30s. The proxy is a Render starter-plan
-//     service (always on — no free-plan cold sleep; the "free-plan"
-//     wording here was stale, N-6 round 3, 29 Nov 2026) and a slow or
-//     restarting service can still take tens of seconds to answer, so
-//     the timeout aborted a healthy-but-slow fetch that would
-//     otherwise have succeeded (nightly QA R-2 saw the same abort).
-//     The timeout is now 90s, and an aborted/timed-out attempt is
-//     retried once after 5s instead of giving up.
+//  1. The abort timeout was 30s. A slow or restarting service can
+//     still take tens of seconds to answer, so the timeout aborted a
+//     healthy-but-slow fetch that would otherwise have succeeded
+//     (nightly QA R-2 saw the same abort). The timeout is now 90s,
+//     and an aborted/timed-out attempt is retried once after 5s
+//     instead of giving up. (The old "free-plan cold sleep" wording
+//     here was stale — N-3 round 3, 29 Nov 2026, not N-6;
+//     server/render.yaml says starter since 1 Dec 2026, but whether
+//     the live service has picked the new plan up is a dashboard-side
+//     fact this probe cannot tell, so the comment no longer asserts
+//     the live plan — only the timeout behaviour the code controls.)
 //  2. The probe fired on mount even though its result is only shown in
 //     the proof wall, deep below the fold — so a quick landing → /app
 //     navigation aborted a probe nobody was looking at yet. The
@@ -59,9 +62,9 @@ export async function fetchProxyHealth(
         clearTimeout(t);
       }
       if (!res.ok) {
-        // A 502/503/504 is the gateway in front of a waking proxy, not
-        // the proxy answering — retry it once. Any other non-200 is
-        // the proxy's answer, so report it.
+        // A 502/503/504 is the gateway in front of a restarting or
+        // redeploying proxy, not the proxy answering — retry it once.
+        // Any other non-200 is the proxy's answer, so report it.
         if (
           (res.status === 502 || res.status === 503 || res.status === 504) &&
           attempt < PROXY_HEALTH_MAX_ATTEMPTS - 1

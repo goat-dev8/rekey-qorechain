@@ -117,14 +117,23 @@ auto-reconnect + live `pqcKeyStatus`) — not rewritten.
 - 10 POSTs/min per IP, 64 KB body cap, `POST /record` +
   `POST /record-unsigned` + `GET /health`.
 
-### QoreX's own rotate screen — UNCONFIRMED
-- The decision doc lists it as an alternative "if the day-1 probe
-  confirms it exists". **No probe step checks it**: probes A–D cover
-  signArbitrary, EVM send, MsgRevoke, feegrant — none opens or records
-  a QoreX rotate screen, and no doc in the repo evidences one. The site
-  now says so in the upgrade panel ("unconfirmed — do not assume it
-  exists"). Do NOT claim QoreX can rotate from its own screen until a
-  probe records it.
+### QoreX's own rotate screen — CONFIRMED (correction 29 Nov 2026)
+- CORRECTION (29 Nov 2026): the outside-user simulation (see
+  `~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md`
+  §6) SAW the button in the QoreX popup home menu — **"Rotate
+  post-quantum key"** — in two separate fresh wallets, and it has
+  since been clicked through end to end in the same sim (29 Nov 2026
+  ~21:35 EET): the rotate screen requires a second tap ("Tap again to
+  rotate the key"), then broadcasts the rotation — R2 rotation tx
+  `11259680A9FB969D0073F00B3F89FEA7E3C51296686C5937567673DFD2C14686`,
+  height 10986192, on-chain key changed, still possessionProven=true
+  (see README.md live-state table + `docs/EVIDENCE.md`).
+- History: the decision doc listed it as an alternative "if the day-1
+  probe confirms it exists", and probes A–D never covered it
+  (signArbitrary, EVM send, MsgRevoke, feegrant). That gap is closed by
+  the outside-user sim above, not by a probe — and the site's upgrade
+  panel still carries the old "unconfirmed" wording, which is now stale
+  next to the confirmed record.
 
 ## Redeploy checklist — DONE 29 Nov 2026 (v2)
 
@@ -202,7 +211,7 @@ Commits (when green, as goat-dev8
 | `@qorechain/rekey-cli` not published | LIVE | registry 404, 29 Nov 2026 |
 | Signed record verifies on chain | UNIT-TESTED, RUN PENDING | forge tests written, not run |
 | Record via live QoreX signature | VERIFIED (probe A, 29 Nov 2026) | 4,627-byte ML-DSA-87 sig, on-chain pqcVerify TRUE, tx B181F4AC8…; end-to-end record still needs a team-owned proven account |
-| QoreX rotate screen exists | UNCONFIRMED | no probe covers it |
+| QoreX rotate screen exists | CONFIRMED (clicked through) | QoreX home menu lists a "Rotate post-quantum key" button — captured in the outside-user sim (R2 wallet, 29 Nov 2026); clicked through end to end the same day (~21:35 EET): rotation tx 11259680A9…, height 10986192 (see README.md) |
 | Relayer design / key in env only | LIVE | `rekey-record-relayer.onrender.com` — `/health` ok, bad-signature `/record` → 400 from the chain pre-flight (29 Nov 2026); key in Render env only |
 | CLI sends no secret anywhere | CODE (reviewed) | key-file only, no mnemonic input |
 | Tests green / Vercel READY | NOT VERIFIED | runs blocked (see above) |

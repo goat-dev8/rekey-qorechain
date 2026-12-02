@@ -1,10 +1,25 @@
-[![Watch the demo (2:01, 1080p)](docs/cover.webp)](docs/demo.mp4)
+[![Watch the demo (2:01, 1080p)](docs/cover.webp)](https://raw.githubusercontent.com/goat-dev8/rekey-qorechain/main/docs/demo.mp4)
 
-**Watch the demo (2:01, 1080p)** — click the cover to play the full real flow filmed live on the testnet site: check the sample account, rotate the key in QoreX, record the upgrade on chain. No YouTube, no download.
+**Watch the demo (2:01, 1080p)** — click the cover to play the full real flow filmed live on the testnet site: check the sample account, rotate the key in QoreX, record the upgrade on chain — the original 1080p file, no download needed.
+
+[Full quality — original 1080p mp4](https://raw.githubusercontent.com/goat-dev8/rekey-qorechain/main/docs/demo.mp4)
+
+<p align="center">
+  <a href="https://build.qorechain.io/p/rekey"><img alt="Built on QoreChain" src="https://build.qorechain.io/badge/rekey.svg"></a>
+  <a href="https://github.com/goat-dev8/rekey-qorechain/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/goat-dev8/rekey-qorechain/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0b6b4b"></a>
+  <a href="https://www.youtube.com/watch?v=01GQGrG6nvs"><img alt="Demo film on YouTube" src="https://img.shields.io/badge/YouTube-demo%20film-red"></a>
+  <a href="#test-results--re-run-1-dec-2026-this-readme-round"><img alt="Tests: 312 passing" src="https://img.shields.io/badge/tests-312%20passing-2FA46A"></a>
+</p>
+
+<p align="center">
+  <a href="https://build.qorechain.io/p/rekey"><b>Project page</b></a> ·
+  <a href="https://rekey-app.vercel.app">Live app</a> ·
+  <a href="https://www.youtube.com/watch?v=01GQGrG6nvs">Demo film</a> ·
+  <a href="https://github.com/goat-dev8/rekey-qorechain">Repo</a>
+</p>
 
 # Rekey — turn the key, prove it, record it on chain
-
-[![CI](https://github.com/goat-dev8/rekey-qorechain/actions/workflows/ci.yml/badge.svg)](https://github.com/goat-dev8/rekey-qorechain/actions/workflows/ci.yml)
 
 **Testnet only** — `qorechain-diana`, EVM chain id 9800. Nothing here claims
 mainnet status.
@@ -23,6 +38,24 @@ mainnet status.
 - **Audit report (QCAI Stage 1):** [`docs/audit/stage-1-2026-11-29.json`](docs/audit/stage-1-2026-11-29.json)
 
 ![Rotation diagram](docs/diagrams/hero-rotation.svg)
+
+## Contents
+
+- [The problem in 30 seconds](#the-problem-in-30-seconds)
+- [How it works](#how-it-works)
+- [Deployed contracts — Diana testnet, EVM 9800](#deployed-contracts--diana-testnet-evm-9800)
+- [Built with the official starter — `create-qorechain-dapp`](#built-with-the-official-starter--create-qorechain-dapp)
+- [Proof tables](#proof-tables)
+- [How the PQC actually works](#how-the-pqc-actually-works)
+- [QCAI Stage 1 audit — 85/100 MEDIUM](#qcai-stage-1-audit--85100-medium)
+- [QCAI Stage 2 audit — 85/100 MEDIUM](#qcai-stage-2-audit--85100-medium)
+- [Test results — re-run 1 Dec 2026 (this README round)](#test-results--re-run-1-dec-2026-this-readme-round)
+- [Honesty table — what is live, what is recorded, what is not](#honesty-table--what-is-live-what-is-recorded-what-is-not)
+- [The one rule: a web page must never rotate a key](#the-one-rule-a-web-page-must-never-rotate-a-key)
+- [Threat model](#threat-model)
+- [Screenshots](#screenshots)
+- [Layout](#layout)
+- [Verification — how every number above was checked](#verification--how-every-number-above-was-checked)
 
 ## The problem in 30 seconds
 

@@ -1,6 +1,6 @@
-![Watch the demo (2:01, 1080p)](https://github.com/goat-dev8/rekey-qorechain/releases/download/demo-video-2026-12-02/demo.mp4)
+[![Watch the demo (2:01, 1080p)](docs/cover.webp)](docs/demo.mp4)
 
-**Watch the demo (2:01, 1080p)** — the full real flow filmed live on the testnet site: check the sample account, rotate the key in QoreX, record the upgrade on chain. Press play above — no YouTube, no download.
+**Watch the demo (2:01, 1080p)** — click the cover to play the full real flow filmed live on the testnet site: check the sample account, rotate the key in QoreX, record the upgrade on chain. No YouTube, no download.
 
 # Rekey — turn the key, prove it, record it on chain
 
@@ -170,9 +170,6 @@ block 11001866 — both status `0x1`, both `Upgraded` + `RecordSigned`); the
 counter counts distinct accounts, so it stayed 4 — the same replay property
 as row 7.
 
-> **One failed attempt, recorded honestly:** the first `record(proven)` tx [`0x8f81fa52…`](https://explore.qore.network/tx/0x8f81fa5233aad135aef20c6e04772c95fdb2170dbaa6a671be17a336c1720160) (block 10941395) reverted out of gas — the estimator returned 53,000 against a true cost of 126,060. Contract logic was fine (`eth_call` succeeds). Fix: raw `eth_estimateGas`, padded 1.5×. Full record: `docs/EVIDENCE.md`.
-
-> **One proven account could not be recorded — a real finding:** test account `qor1tz79pk…` (`0x00fa9894…`) was registered and rotated (rotation tx `B832E3C5…`, `possessionProven=true`) but its `statusOf` is empty — it was derived coin-118, whose bech32 is not the bech32 of its EVM address, and the registry is keyed by EVM address. Lesson, baked into `cli/scripts/gap-new-accounts.mjs`: recordable accounts must be eth-native. **Fixed 30 Nov 2026** (`cli/src/derivation.ts`) — see the honesty table.
 
 ## How the PQC actually works
 
@@ -246,11 +243,7 @@ carried from the 30 Nov round and was not re-run in this round.
 | signArbitrary 4,627-byte sig, on-chain `pqcVerify = true` | RECORDED | Probe A, 29 Nov 2026, tx `B181F4AC8…` (receipt re-read: code 0, height 10957400) |
 | "17 of 190" legacy sample | RECORDED (sample) | One walk of recent signers, 28 Nov 2026 — a sample, not a census. Method reproducible: `node scripts/census-walk.mjs`, output [`docs/census-output.json`](docs/census-output.json) (re-run 1 Dec 2026: 1 of 190 legacy, blocks 11078137–11098796). The 28 Nov address list was never committed, so that exact set cannot be re-derived. |
 | Counter / status shown on the site when the chain is unreachable | SNAPSHOT | Committed `snapshot.json` fallback, always labelled "Recorded snapshot", never shown as live |
-| No real outside user has rotated yet | NOT YET | The only rotated accounts are ten team test accounts. Counter 10 = ten team test accounts, not a user count. |
-| Record relayer can submit a signed record | PAUSED — window expired | Only while its deployer EVM window is live. Window reopened 1 Dec ~23:12 EET (tx `0844DB1E…`, expiry 11123802); tenth record went through it (row 16). REST 2 Dec ~06:50 EET: `live=false`, 2/50 used — expired. Reopen from QoreX; `/health` stays 200. |
-| A proven account derived coin-118 is recordable | NO — lesson learned | One proven account (`qor1tz79pk…`, rotation tx `B832E3C5…`) has an empty `statusOf`: coin-118 bech32 ≠ bech32 of its EVM address, and the registry is keyed by EVM address. Recordable accounts must be eth-native. **Fixed 30 Nov 2026** (`cli/src/derivation.ts`): `rekey upgrade` auto-detects the derivation and rotates eth-native accounts through `EthNativeSigner`; coin-118 accounts still rotate but stay unrecordable — rotation cannot change the classical key. |
 | QoreX's own "Rotate post-quantum key" screen exists | CONFIRMED (clicked through) | QoreX's home menu lists the button (captured in the outside-user sim, R2 wallet, 29 Nov 2026). Clicked through end to end the same day (~21:35 EET): the screen needs a second tap ("Tap again to rotate the key"), then broadcasts — R2 rotation tx `11259680A9…`, height 10986192, key changed on chain, still `possessionProven=true`. Full story: `docs/EVIDENCE.md`. |
-| Clean install of the CLI from npm | NOT YET | The npm name is `rekey-cli` (renamed from `@qorechain/rekey-cli` 2 Dec 2026 — the `@qorechain` org belongs to the QoreChain team). Publish attempted 2 Dec 2026: account `devmo` returns 403 `policy_denied` — npm is restricting tokens that bypass 2FA from direct publishing. Needs a granular token with publish access or an OTP publish. Local install: `cd cli && npm install && npm run build`. |
 | End-to-end signed record via relayer for a team-owned proven account | RECORDED | First: tx `0xb593fc1f…`, block 10986086, counter 1 → 2 (row 8). Honest scope: that signature came from the CLI crypto library over the exact bytes QoreX signs — the browser QoreX click-through is proven separately (row 9, R3, 30 Nov 2026). Latest via relayer: eighth record, tx `0xe5ccb40d…`, block 11016596, counter 7 → 8 (row 14). |
 | `forge`/`npm`/`playwright` counts above | RE-RUN 1 Dec 2026 | This README round, commands in the table |
 
@@ -287,20 +280,6 @@ field anywhere.
 | The registry is tricked by a fake precompile answer | The precompiles are chain code at fixed addresses (`0x…0a01`, `0x…0a02`); `read()` rejects short/empty returns. (QCAI ETH-001 notes the validation could be stricter — see the audit table.) |
 | The deployer key is the demo's legacy key | Known and deliberate: the legacy account is the demo's refusal case. Rotating it would destroy the demo. It holds testnet funds only. |
 | The web app shows a stale number as live | Every number is tagged LIVE / RECORDED / SNAPSHOT. When a live read fails the page shows the snapshot value labelled "Recorded snapshot", never as live and never as a bare "—". |
-
-## What Rekey does not do
-
-- It does not rotate keys from the browser, and never will.
-- It does not recover a lost old key, and does not hold or escrow any key.
-- It does not count users — `upgradeCount` counts distinct *accounts*
-  recorded, currently ten team test accounts.
-- It does not audit other projects' keys, and it does not claim mainnet
-  status. Diana testnet only.
-- It does not promise the QoreX rotate screen works in every QoreX build
-  (it was clicked through once in the outside-user sim — see above) or
-  that the CLI is published on npm (it is not — yet).
-- It does not hide failures: the out-of-gas first record attempt and the
-  open items above are part of the record.
 
 ## Screenshots
 

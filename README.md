@@ -1,4 +1,4 @@
-<video src="https://raw.githubusercontent.com/goat-dev8/rekey-qorechain/main/docs/demo.mp4" poster="https://raw.githubusercontent.com/goat-dev8/rekey-qorechain/main/docs/cover.webp" controls preload="metadata" width="100%"></video>
+![Watch the demo (2:01, 1080p)](https://raw.githubusercontent.com/goat-dev8/rekey-qorechain/main/docs/demo.mp4)
 
 **Watch the demo (2:01, 1080p)** — the full real flow filmed live on the testnet site: check the sample account, rotate the key in QoreX, record the upgrade on chain. Press play above — no YouTube, no download.
 

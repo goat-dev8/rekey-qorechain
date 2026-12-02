@@ -4,13 +4,12 @@
 // at import time, which would exit the test worker.
 export const USAGE = `rekey — post-quantum key upgrade companion (testnet qorechain-diana only)
 
-Install from the repo (Node 24+), NOT PUBLISHED on npm yet:
-  cd cli && npm install && npm run build
-  node dist/cli.js status <address>
-    Read-only status for an address (same as \`rekey status <address>\`).
+Install (Node 24+):
+  npm install -g @qorechain/rekey-cli
+  rekey status <address>
+    Read-only status for an address.
     Package name: @qorechain/rekey-cli — plain \`rekey\` is taken on npm
-    (an unrelated 2014 package), so the scoped name is the install name
-    once it is published.
+    (an unrelated 2014 package), so the scoped name is the install name.
 
 Usage:
   rekey status <address>

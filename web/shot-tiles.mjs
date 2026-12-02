@@ -64,12 +64,14 @@ async function viewportShot(name, url, setup, need) {
   await page.close();
 }
 
-async function elementShot(name, url, selector, need) {
+async function elementShot(name, url, selector, need, tab, setup) {
   const page = await context.newPage();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(url, { waitUntil: 'load', timeout: 60000 });
   await page.waitForSelector('h1', { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(6000);
+  if (tab) { await page.click(tab); await page.waitForTimeout(2000); }
+  if (setup) await setup(page);
   const loc = page.locator(selector);
   await loc.waitFor({ timeout: 30000 });
   await loc.scrollIntoViewIfNeeded();
@@ -84,15 +86,15 @@ async function elementShot(name, url, selector, need) {
 
 // Landing hero — rotation diagram + recorded rotation.
 await viewportShot('tile-hero', BASE + '/', null, ['liveBlockTag', 'liveCounterTag']);
-// /app with the sample account — key status read live.
-await viewportShot('tile-check', BASE + '/app', async (page) => {
+// /app is tabbed now (Overview / Check a key / Rotate / Proof / Questions):
+// open the tab first, then crop its panel tight.
+// /app Check-a-key tab with the sample account — key status read live.
+await elementShot('tile-check', BASE + '/app', '#check-key', ['liveStatusTag'], '#tab-check-key', async (page) => {
   await page.click('button:has-text("Try the sample account")').catch(() => {});
   await page.waitForTimeout(8000);
-}, ['liveStatusTag']);
-// /app sections as tight element crops (the live deploy serves the
-// pre-tabs flow-first build, so these are sections of one page).
-await elementShot('tile-rotate', BASE + '/app', '#rotate', ['liveCounterTag']);
-await elementShot('tile-proof', BASE + '/app', '[data-testid="proof-band"]', ['liveCounterTag']);
+});
+await elementShot('tile-rotate', BASE + '/app', '#rotate', ['liveCounterTag'], '#tab-rotate');
+await elementShot('tile-proof', BASE + '/app', '[data-testid="proof-band"]', ['liveCounterTag'], '#tab-proof');
 
 await browser.close();
 if (failures) { console.error(`LIVE GATES FAILED: ${failures}`); process.exit(1); }

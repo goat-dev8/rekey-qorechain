@@ -1,3 +1,7 @@
+<video src="https://raw.githubusercontent.com/goat-dev8/rekey-qorechain/main/docs/demo.mp4" poster="https://raw.githubusercontent.com/goat-dev8/rekey-qorechain/main/docs/cover.webp" controls preload="metadata" width="100%"></video>
+
+**Watch the demo (2:01, 1080p)** — the full real flow filmed live on the testnet site: check the sample account, rotate the key in QoreX, record the upgrade on chain. Press play above — no YouTube, no download.
+
 # Rekey — turn the key, prove it, record it on chain
 
 [![CI](https://github.com/goat-dev8/rekey-qorechain/actions/workflows/ci.yml/badge.svg)](https://github.com/goat-dev8/rekey-qorechain/actions/workflows/ci.yml)
@@ -112,16 +116,23 @@ Live services: record relayer
 [`https://rekey-record-relayer.onrender.com`](https://rekey-record-relayer.onrender.com)
 (`/health` ok) and read proxy
 [`https://rekey-rest-proxy.onrender.com`](https://rekey-rest-proxy.onrender.com)
-(`/health` ok) — both verified live 29 Nov 2026, 21:08 EET. The
-relayer is live again: its deployer EVM window was reopened 30 Nov 2026
-~09:47 EET from QoreX's own EVM-window screen (tx
+(`/health` ok) — both re-verified live 2 Dec 2026 by
+`node scripts/verify-readme.mjs` (all checks passed). The relayer's
+deployer EVM window was reopened 1 Dec 2026 ~23:12 EET from QoreX's own
+EVM-window screen (tx `0844DB1E…`, 17,280 blocks / 50 txs / 10 QOR cap,
+expiry height 11123802); the tenth record went through it (row 16 below,
+counter 9 → 10). That window has since **EXPIRED** — REST read 2 Dec 2026
+~06:50 EET: `live=false`, expiry height 11123802, 2/50 txs used, chain head
+~11,127,663. Until a fresh window is opened from QoreX's EVM-window
+screen the relayer cannot broadcast (its `/health` stays 200 — health is
+not a window check); the unsigned record path and self-submit still work.
+The earlier 30 Nov window (tx
 [`6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE`](https://explore.qore.network/tx/6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE),
 block 11016378, code 0, gas 187,242/300,000, fee 45,000 uqor — 17,280
-blocks / 50 txs / 1,200,000 uqor, expiry 11033658, scope "Any contract"),
-and the eighth record went through it the same morning (row 14 below,
-counter 7 → 8). Records 5–7 were self-submitted while the window was
-exhausted — same function, same signature check, same events — and are
-labelled as such.
+blocks / 50 txs / 1,200,000 uqor, expiry 11033658, scope "Any contract")
+carried the eighth record the same morning (row 14 below, counter 7 → 8).
+Records 5–7 were self-submitted while a window was exhausted — same
+function, same signature check, same events — and are labelled as such.
 
 ## Proof tables
 
@@ -135,7 +146,7 @@ labelled as such.
 | What it did | `MsgRotatePQCKey`: legacy key → fresh ML-DSA-87 key, same address `qor1flgnfr632m45n02ag5ghv5chvalr09wvtwjvxu` |
 | New public key | 2,592 bytes, `f3d461e9…` (full bytes in [`web/src/data/provenKey.ts`](web/src/data/provenKey.ts), recorded from this tx) |
 
-### Live state, read from chain 1 Dec 2026 (head 11,108,609; `upgradeCount` re-read live, accounts 5–10 recorded 30 Nov–1 Dec 2026 — see rows 11–16 below)
+### Live state, re-verified 2 Dec 2026 (`node scripts/verify-readme.mjs` passed all checks; counter still 10, head ~11,127,6xx at capture — see rows 11–16 below)
 
 | Call | Result |
 |---|---|
@@ -307,14 +318,15 @@ the 29 Nov round; the tabbed /app rebuild added the tab tests). The CLI
 count (52) is unchanged since the 30 Nov derivation-fix round; the
 server count (26) is up from 21 on 30 Nov. All four unit suites were
 re-run 1 Dec 2026 for this README round (forge 46/46, web 128/128, CLI
-52/52, server 26/26); the end-to-end count (60) is carried from the
-30 Nov round and was not re-run in this round.
+52/52, server 26/26); the CLI suite was re-run 2 Dec 2026 after the
+npm-rename commits and still passes 52/52. The end-to-end count (60) is
+carried from the 30 Nov round and was not re-run in this round.
 
 ## Honesty table — what is live, what is recorded, what is not
 
 | Claim | Label | Evidence |
 |---|---|---|
-| Registry v2 + PopGate deployed, counter = 8 | LIVE | Re-read from RPC 30 Nov 2026, head 11,016,596 (tables above) |
+| Registry v2 + PopGate deployed, counter = 10 | LIVE | Re-read live 2 Dec 2026 — `node scripts/verify-readme.mjs` passed all checks; proof tile reads 10 live at head 11,127,632 (tables above) |
 | All tx hashes, blocks, gas in the proof tables | RECORDED | Receipts re-read from `eth_getTransactionReceipt` / Cosmos REST 29 Nov 2026 |
 | Rotation tx, new 2,592-byte key | RECORDED | Cosmos tx code 0, height 10940416; key bytes in `web/src/data/provenKey.ts` |
 | QCAI 85/100, 0C/0H/1M/1L/1I | RECORDED | Dashboard report + committed JSON copy (see verification note) |
@@ -324,10 +336,10 @@ re-run 1 Dec 2026 for this README round (forge 46/46, web 128/128, CLI
 | "17 of 190" legacy sample | RECORDED (sample) | One walk of recent signers, 28 Nov 2026 — a sample, not a census. Method reproducible: `node scripts/census-walk.mjs`, output [`docs/census-output.json`](docs/census-output.json) (re-run 1 Dec 2026: 1 of 190 legacy, blocks 11078137–11098796). The 28 Nov address list was never committed, so that exact set cannot be re-derived. |
 | Counter / status shown on the site when the chain is unreachable | SNAPSHOT | Committed `snapshot.json` fallback, always labelled "Recorded snapshot", never shown as live |
 | No real outside user has rotated yet | NOT YET | The only rotated accounts are ten team test accounts. Counter 10 = ten team test accounts, not a user count. |
-| Record relayer can submit a signed record | LIVE | Window reopened 30 Nov 2026 ~09:47 EET from QoreX's own EVM-window screen (tx [`6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE`](https://explore.qore.network/tx/6CCA9BFCED15648209E5DFAD0EF672A1A669808657D4C03799C4A13BCE6F67DE), block 11016378, code 0, fee 45,000 uqor — 17,280 blocks / 50 txs / 1,200,000 uqor, expiry 11033658, scope "Any contract"); eighth record went through it the same morning (tx [`0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee`](https://explore.qore.network/tx/0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee), block 11016596, counter 7 → 8, proof tables row 14), and the ninth record the same morning via the unsigned path — live click-through of the stale-signer escape hatch (tx [`0x2cd87f2a432a5fd7f7132f013aa2a8f3dddce01291aebb527ad60e4fea869db4`](https://explore.qore.network/tx/0x2cd87f2a432a5fd7f7132f013aa2a8f3dddce01291aebb527ad60e4fea869db4), block 11019745, counter 8 → 9, proof tables row 15; the signed attempt failed live with the exact stale-signer error, zero relay POSTs, then the unsigned button submitted). `/health` 200. Window after the ninth record: 2/50 txs used, 13,913 blocks left at the record block. |
+| Record relayer can submit a signed record | PAUSED — window expired | The relayer submits only while its deployer EVM window is live. Window reopened 1 Dec 2026 ~23:12 EET (tx `0844DB1E…`, expiry height 11123802); the tenth record went through it (row 16, tx [`0xc717b975360b6c9050fa3c15477334051d4226092b02c830607157976d18b3ed`](https://explore.qore.network/tx/0xc717b975360b6c9050fa3c15477334051d4226092b02c830607157976d18b3ed), block 11106688, counter 9 → 10). REST read 2 Dec 2026 ~06:50 EET: `live=false`, 2/50 txs used, head ~11,127,663 — expired. Reopen from QoreX's EVM-window screen; `/health` stays 200. |
 | A proven account derived coin-118 is recordable | NO — lesson learned | One proven account (`qor1tz79pk…`, rotation tx `B832E3C5…`) has an empty `statusOf`: coin-118 bech32 ≠ bech32 of its EVM address, and the registry is keyed by EVM address. Recordable accounts must be eth-native. The CLI `rekey upgrade` path used the same coin-118-only derivation — **fixed 30 Nov 2026** (`cli/src/derivation.ts`): it now auto-detects the derivation and rotates eth-native accounts through `EthNativeSigner` (recordable); coin-118 accounts still rotate via the legacy lane but stay unrecordable, because rotation cannot change the classical key. The `qor1tz79pk…` account itself remains unrecordable. See the note under the proof tables. |
 | QoreX's own "Rotate post-quantum key" screen exists | CONFIRMED (clicked through) | QoreX's home menu lists a "Rotate post-quantum key" button — captured in the outside-user sim, `~/workspace/qorechain-friend/outside-sim/shots/r2-home-before-switch.png` (R2 wallet, 29 Nov 2026; see also `~/workspace/qorechain-friend/outside-user-sim-rekey-2026-11-29.md` §6). The button has since been clicked through end to end in the same sim (29 Nov 2026 ~21:35 EET): the rotate screen requires a second tap ("Tap again to rotate the key"), then broadcasts the rotation — R2 rotation tx `11259680A9FB969D0073F00B3F89FEA7E3C51296686C5937567673DFD2C14686`, height 10986192, on-chain key changed, still possessionProven=true (see `docs/EVIDENCE.md`). |
-| Clean install of the CLI from npm | NOT YET | The npm name `rekey-cli` is not published (registry 404, 29 Nov 2026); the clean-install test needs the publish first. Local install: `cd cli && npm install && npm run build`. |
+| Clean install of the CLI from npm | NOT YET | The npm name is `rekey-cli` (renamed from `@qorechain/rekey-cli` 2 Dec 2026 — the `@qorechain` org belongs to the QoreChain team). Publish attempted 2 Dec 2026: account `devmo` returns 403 `policy_denied` — npm is restricting tokens that bypass 2FA from direct publishing. Needs a granular token with publish access or an OTP publish. Local install: `cd cli && npm install && npm run build`. |
 | End-to-end signed record via relayer for a team-owned proven account | RECORDED | First signed record via relayer: tx [`0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d`](https://explore.qore.network/tx/0xb593fc1f3bf79674bb81c0cdcdd6bfcbbc7273c895ab87c150b5eefed99ec11d), block 10986086, counter 1 → 2 (proof tables row 8 + `docs/EVIDENCE.md`). Honest scope: the signature was produced with the account's own ML-DSA-87 key via the CLI crypto library over the exact bytes QoreX `signArbitrary` signs. The browser QoreX click-through of the same flow is now proven as well (row 9, R3, 30 Nov 2026). Latest: eighth record via the relayer 30 Nov 2026, tx [`0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee`](https://explore.qore.network/tx/0xe5ccb40db9fae0dd6263ff8ba1a43f929379c14a20fbd5d8bb97ab6f631359ee), block 11016596, counter 7 → 8 (row 14). |
 | `forge`/`npm`/`playwright` counts above | RE-RUN 1 Dec 2026 | This README round, commands in the table |
 
@@ -381,26 +393,23 @@ field anywhere.
 
 ## Screenshots
 
-Captured 30 Nov 2026 ~03:40 EET from the **live site at capture time**
+Captured 2 Dec 2026 ~06:47 EET from the **live site at capture time**
 (`https://rekey-app.vercel.app`) — no wallet connected, no transaction
-approved. The registry counter reads LIVE from RekeyRegistry on chain
-(3 accounts upgraded at capture, latest block 11,001,453); the live counter
-is **10** since 1 Dec 2026 (accounts 3–10 recorded after capture — see the
-proof tables above). The tabbed rebuild (commit `a9f63e0`) is now live on
-the main domain (see the live-site link above). The /app
-check reads the sample account's key status live from evm-testnet. The
-/app tiles below still show the pre-tabs flow-first dashboard captured
-30 Nov — Check, Rotate and Proof are sections of one page,
-not tabs. Re-capture: `node web/shot-tiles.mjs` (VM Chrome over CDP,
-viewport 1440x900, tight element crops for the /app sections, with live
-gates that fail the run if a read falls back to the snapshot).
+approved. The /app is tabbed now (Overview / Check a key / Rotate / Proof
+/ Questions); each tile is a tight crop of its tab, captured with live
+gates — the registry counter reads LIVE from RekeyRegistry on chain
+(**10 accounts upgraded**, latest block 11,127,632 at capture) and the
+sample-account check reads LIVE from evm-testnet (block 11,127,610).
+Re-capture: `node web/shot-tiles.mjs` (VM Chrome over CDP, viewport
+1440x900, tight element crops per tab, with live gates that fail the run
+if a read falls back to the snapshot).
 
 | Screenshot | What it proves |
 |---|---|
 | ![Landing hero](docs/screenshots/tile-hero.webp) | Landing hero — the rotation diagram: the recorded rotation tx `322794CE…` at height 10,940,416, gate closed until rotation. |
-| ![Check the sample account](docs/screenshots/tile-check.webp) | Sample account checked live — ML-DSA-87 key, possession proven, all 4 steps done, no wallet connected. |
+| ![Check the sample account](docs/screenshots/tile-check.webp) | Sample account checked live — ML-DSA-87 key, 2,592 bytes, `possessionProven=true`, PopGate accepts, block 11,127,610, no wallet connected. |
 | ![How to rotate](docs/screenshots/tile-rotate.webp) | How to rotate — in QoreX or the local CLI; the page never asks for a secret and never rotates from the browser. |
-| ![Proof on chain](docs/screenshots/tile-proof.webp) | Proof on chain — registry counter reads 3 accounts upgraded LIVE at capture (latest block 11,001,453; the live counter is 10 now — see the proof tables), 17 of 190 legacy keys in the recorded sample. |
+| ![Proof on chain](docs/screenshots/tile-proof.webp) | Proof on chain — registry counter reads **10 accounts upgraded LIVE** (latest block 11,127,632), 17 of 190 legacy keys in the recorded sample. |
 
 ## Layout
 
@@ -410,7 +419,7 @@ gates that fail the run if a read falls back to the snapshot).
   secret.
 - `cli/` — local companion CLI that holds the old key on the user's own
   device and performs the rotation. See [`cli/README.md`](cli/README.md).
-  Install: from the repo — `cd cli && npm install && npm run build` (NOT PUBLISHED on npm yet; publishing needs access to the `@qorechain` npm org).
+  Install: from the repo — `cd cli && npm install && npm run build` (NOT PUBLISHED on npm yet — package renamed to unscoped `rekey-cli` 2 Dec 2026; publish blocked, see the honesty table).
 - `server/` — tiny read-only GET proxy so the browser can read REST/RPC
   endpoints that send no CORS headers, plus the separate POST-only record
   relayer. See [`server/README.md`](server/README.md) and
@@ -429,7 +438,7 @@ gates that fail the run if a read falls back to the snapshot).
 
 ## Verification — how every number above was checked
 
-**Last verification: 1 Dec 2026 — EVM head 11,099,188 (144 checks, 0 failures)**
+**Last verification: 2 Dec 2026 ~06:47 EET — `node scripts/verify-readme.mjs` passed all checks against chain + live services (counter 10, receipts, relayer/proxy `/health`, live site, QCAI 85/100).**
 Re-run the check any time with:
 
 ```sh

@@ -17,8 +17,15 @@ secret: this CLI runs on the user's own device and holds the old key there.
 
 ## Install
 
-From the repo (Node 24+) — this is the working path. **NOT PUBLISHED** on
-npm yet:
+Published on npm as **`rekey-cli`** (v0.1.0, 2 Dec 2026 —
+[npmjs.com/package/rekey-cli](https://www.npmjs.com/package/rekey-cli)):
+
+```sh
+npm install -g rekey-cli
+rekey --help
+```
+
+Or from the repo (Node 24+):
 
 ```sh
 cd cli
@@ -29,12 +36,8 @@ npm test        # 52 tests (6 files), no network needed
 
 Package name: **`rekey-cli`**. Plain `rekey` is taken on npm
 by an unrelated package (`rekey@0.9.0`, 2014, forbesmyester — verified
-against the npm registry 29 Nov 2026), so the scoped name is the install
-name once it is published. `rekey-cli` returned 404 from the
-registry on the same day (not published) — publishing it still needs
-access to the `@qorechain` npm org, which is a pending decision (see
-`../docs/PART_B.md`). Until it is published there is no one-line
-install; use the local install above.
+against the npm registry 29 Nov 2026), so the install name is
+`rekey-cli` while the binary is `rekey`.
 
 Node 24+. The binary is `rekey` (`node dist/cli.js`).
 

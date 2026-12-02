@@ -349,7 +349,7 @@ if a read falls back to the snapshot).
   secret.
 - `cli/` — local companion CLI that holds the old key on the user's own
   device and performs the rotation. See [`cli/README.md`](cli/README.md).
-  Install: from the repo — `cd cli && npm install && npm run build` (NOT PUBLISHED on npm yet — package renamed to unscoped `rekey-cli` 2 Dec 2026; publish blocked, see the honesty table).
+  Install: [`rekey-cli` v0.1.0 on npm](https://www.npmjs.com/package/rekey-cli) — `npm install -g rekey-cli` (published 2 Dec 2026); or from the repo — `cd cli && npm install && npm run build`.
 - `server/` — tiny read-only GET proxy so the browser can read REST/RPC
   endpoints that send no CORS headers, plus the separate POST-only record
   relayer. See [`server/README.md`](server/README.md) and

@@ -274,7 +274,7 @@ carried from the 30 Nov round and was not re-run in this round.
 
 | Claim | Label | Evidence |
 |---|---|---|
-| Registry v2 + PopGate deployed, counter = 10 | LIVE | Re-read live 2 Dec 2026 — `node scripts/verify-readme.mjs` passed all checks; proof tile reads 10 live at head 11,127,632 (tables above) |
+| Registry v2 + PopGate deployed, counter = 10 | LIVE | Re-read live 2 Dec 2026 — `node scripts/verify-readme.mjs` passed all checks; proof tile reads 10 live at head 11,147,075 (tables above) |
 | All tx hashes, blocks, gas in the proof tables | RECORDED | Receipts re-read from `eth_getTransactionReceipt` / Cosmos REST 29 Nov 2026 |
 | Rotation tx, new 2,592-byte key | RECORDED | Cosmos tx code 0, height 10940416; key bytes in `web/src/data/provenKey.ts` |
 | QCAI 85/100, 0C/0H/1M/1L/1I | RECORDED | Dashboard report + committed JSON copy (see verification note) |
@@ -368,7 +368,7 @@ if a read falls back to the snapshot).
 
 ## Verification — how every number above was checked
 
-**Last verification: 2 Dec 2026 ~06:47 EET — `node scripts/verify-readme.mjs` passed all checks against chain + live services (counter 10, receipts, relayer/proxy `/health`, live site, QCAI 85/100).**
+**Last verification: 2 Dec 2026 ~14:45 EET — `node scripts/verify-readme.mjs` passed all checks against chain + live services (counter 10, receipts, relayer/proxy `/health`, live site, QCAI 85/100).**
 Re-run the check any time with:
 
 ```sh

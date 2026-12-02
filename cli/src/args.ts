@@ -5,11 +5,11 @@
 export const USAGE = `rekey — post-quantum key upgrade companion (testnet qorechain-diana only)
 
 Install (Node 24+):
-  npm install -g @qorechain/rekey-cli
+  npm install -g rekey-cli
   rekey status <address>
     Read-only status for an address.
-    Package name: @qorechain/rekey-cli — plain \`rekey\` is taken on npm
-    (an unrelated 2014 package), so the scoped name is the install name.
+    Package name: rekey-cli — plain \`rekey\` is taken on npm
+    (an unrelated 2014 package), so the CLI installs as rekey-cli.
 
 Usage:
   rekey status <address>

@@ -1,1 +1,36 @@
-{"bin":{"rekey":"./dist/cli.js"},"dependencies":{"@cosmjs/proto-signing":"^0.34.1","@cosmjs/stargate":"^0.34.0","@qorechain/pqc":"0.2.3","@qorechain/qoresign":"0.2.0","@qorechain/sdk":"0.14.0"},"description":"Local companion CLI for upgrading a post-quantum key on QoreChain testnet (qorechain-diana). Holds the old key on the user's own device; the web app never sees a secret.","devDependencies":{"@types/node":"^26.6.11","typescript":"^5.9.0","vitest":"^3.2.0"},"engines":{"node":">=24"},"files":["dist","README.md"],"license":"MIT","name":"@qorechain/rekey-cli","publishConfig":{"access":"public"},"scripts":{"build":"tsc -p tsconfig.json","prepublishOnly":"npm run build","start":"node dist/cli.js","test":"vitest run","test:watch":"vitest"},"type":"module","version":"0.1.0"}
+{
+  "bin": {
+    "rekey": "./dist/cli.js"
+  },
+  "dependencies": {
+    "@cosmjs/proto-signing": "^0.34.1",
+    "@cosmjs/stargate": "^0.34.0",
+    "@qorechain/pqc": "0.2.3",
+    "@qorechain/qoresign": "0.2.0",
+    "@qorechain/sdk": "0.14.0"
+  },
+  "description": "Local companion CLI for upgrading a post-quantum key on QoreChain testnet (qorechain-diana). Holds the old key on the user's own device; the web app never sees a secret.",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "license": "MIT",
+  "name": "rekey-cli",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build",
+    "start": "node dist/cli.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

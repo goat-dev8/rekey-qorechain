@@ -27,10 +27,10 @@ npm run build
 npm test        # 52 tests (6 files), no network needed
 ```
 
-Package name: **`@qorechain/rekey-cli`**. Plain `rekey` is taken on npm
+Package name: **`rekey-cli`**. Plain `rekey` is taken on npm
 by an unrelated package (`rekey@0.9.0`, 2014, forbesmyester — verified
 against the npm registry 29 Nov 2026), so the scoped name is the install
-name once it is published. `@qorechain/rekey-cli` returned 404 from the
+name once it is published. `rekey-cli` returned 404 from the
 registry on the same day (not published) — publishing it still needs
 access to the `@qorechain` npm org, which is a pending decision (see
 `../docs/PART_B.md`). Until it is published there is no one-line

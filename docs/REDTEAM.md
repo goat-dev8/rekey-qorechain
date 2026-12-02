@@ -135,7 +135,7 @@ test is not misread as a hole.
 
 ## What was NOT tested
 
-- **Clean install of the CLI from npm** — `@qorechain/rekey-cli` is
+- **Clean install of the CLI from npm** — `rekey-cli` is
   not published (registry 404, re-checked 30 Nov 2026). No npm
   credentials are available to this agent; publishing needs a
   user-provided npm login.

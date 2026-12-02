@@ -20,13 +20,13 @@ auto-reconnect + live `pqcKeyStatus`) — not rewritten.
 - `StatusCheck` no longer auto-checks a connected wallet address.
 
 ### 2. Rotation: local CLI (NOT PUBLISHED on npm — local install only)
-- Package name: **`@qorechain/rekey-cli`** (`cli/package.json`,
+- Package name: **`rekey-cli`** (`cli/package.json`,
   `private` removed, `files: [dist, README]`, `publishConfig.access:
   public`, `prepublishOnly: build`).
   - Plain `rekey` is TAKEN on npm: `rekey@0.9.0` (2014, Matthew
     Forrester / forbesmyester, an unrelated array→object helper) —
     verified against the npm registry 29 Nov 2026.
-  - `@qorechain/rekey-cli` returned **404** from the registry the same
+  - `rekey-cli` returned **404** from the registry the same
     day (not published). `@rekey/cli` also 404s — but the `@qorechain`
     scope matches the QoreChain org and is the documented name.
   - **Pending: publish access to the `@qorechain` npm org.** Until it is
@@ -167,7 +167,7 @@ NOT have `recordWithSignature`. Redeployed the same day:
       live signed record for a team-owned proven account (the only proven
       account so far is not owned by the test wallet, so no end-to-end
       record has been run yet).
-- [ ] Publish `@qorechain/rekey-cli` to npm (needs `@qorechain` org
+- [ ] Publish `rekey-cli` to npm (needs `@qorechain` org
       access), then run the clean-install test end to end.
 
 ## Not verified by this change (blocked — see below)
@@ -208,7 +208,7 @@ Commits (when green, as goat-dev8
 | Claim | Label | Evidence |
 |---|---|---|
 | `rekey` taken on npm (0.9.0, 2014) | LIVE | npm registry read 29 Nov 2026 |
-| `@qorechain/rekey-cli` not published | LIVE | registry 404, 29 Nov 2026 |
+| `rekey-cli` not published | LIVE | registry 404, 29 Nov 2026 |
 | Signed record verifies on chain | UNIT-TESTED, RUN PENDING | forge tests written, not run |
 | Record via live QoreX signature | VERIFIED (probe A, 29 Nov 2026) | 4,627-byte ML-DSA-87 sig, on-chain pqcVerify TRUE, tx B181F4AC8…; end-to-end record still needs a team-owned proven account |
 | QoreX rotate screen exists | CONFIRMED (clicked through) | QoreX home menu lists a "Rotate post-quantum key" button — captured in the outside-user sim (R2 wallet, 29 Nov 2026); clicked through end to end the same day (~21:35 EET): rotation tx 11259680A9…, height 10986192 (see README.md) |

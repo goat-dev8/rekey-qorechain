@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // Rekey companion CLI entry point.
 //
 // Usage:

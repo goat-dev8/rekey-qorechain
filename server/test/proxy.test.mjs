@@ -2,7 +2,7 @@
 // and one live proxied read against the real testnet REST endpoint.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createRateLimiter, createServerInstance, rateLimitKey, routeFor } from "../server.mjs";
+import { createRateLimiter, createServerInstance, createWatcherChecker, rateLimitKey, routeFor, watcherStatusFromEvents } from "../server.mjs";
 
 function withServer(fn) {
   return async () => {
@@ -77,6 +77,124 @@ describe("createRateLimiter (pure)", () => {
   });
 });
 
+describe("watcherStatusFromEvents (pure)", () => {
+  const ev = (type, timestamp) => ({ event: { type, timestamp } });
+  it("200 ok when the newest lifecycle event is server_available", () => {
+    const r = watcherStatusFromEvents([ev("server_available", "2026-12-05T06:05:06Z")]);
+    assert.equal(r.http, 200);
+    assert.equal(r.body.status, "ok");
+    assert.equal(r.body.at, "2026-12-05T06:05:06Z");
+  });
+  it("503 down when the newest lifecycle event is server_failed", () => {
+    const r = watcherStatusFromEvents([ev("server_failed", "2026-12-05T05:53:28Z")]);
+    assert.equal(r.http, 503);
+    assert.equal(r.body.status, "down");
+  });
+  it("skips non-lifecycle events (plan_changed on top of a crash)", () => {
+    // Real shape from 5 Dec: plan_changed 06:06:25, server_failed 06:06:25.
+    const r = watcherStatusFromEvents([
+      ev("plan_changed", "2026-12-05T06:06:25Z"),
+      ev("server_failed", "2026-12-05T06:06:25Z"),
+    ]);
+    assert.equal(r.http, 503);
+    assert.equal(r.body.status, "down");
+    const ok = watcherStatusFromEvents([
+      ev("plan_changed", "2026-12-05T06:06:25Z"),
+      ev("server_available", "2026-12-05T06:05:06Z"),
+    ]);
+    assert.equal(ok.http, 200);
+    assert.equal(ok.body.status, "ok");
+  });
+  it("503 unknown when there is no lifecycle event", () => {
+    assert.equal(watcherStatusFromEvents([]).body.status, "unknown");
+    assert.equal(
+      watcherStatusFromEvents([ev("plan_changed", "2026-12-05T06:06:25Z")])
+        .body.status,
+      "unknown",
+    );
+    assert.equal(watcherStatusFromEvents(null).body.status, "unknown");
+  });
+});
+
+describe("createWatcherChecker", () => {
+  const savedKey = process.env.RENDER_API_KEY;
+  const setKey = (v) => {
+    if (v === undefined) delete process.env.RENDER_API_KEY;
+    else process.env.RENDER_API_KEY = v;
+  };
+  const stubFetch = (events, calls) => async () => {
+    calls.push(1);
+    return { ok: true, json: async () => events };
+  };
+  const ev = (type) => ({ event: { type, timestamp: "2026-12-05T06:05:06Z" } });
+
+  it("returns 200 on server_available and caches for 60 s", async () => {
+    setKey("test-key");
+    try {
+      let t = 0;
+      const calls = [];
+      const check = createWatcherChecker({
+        fetchImpl: stubFetch([ev("server_available")], calls),
+        now: () => t,
+      });
+      assert.equal((await check()).http, 200);
+      assert.equal((await check()).http, 200);
+      assert.equal(calls.length, 1); // second call served from cache
+      t += 61_000; // past the TTL
+      assert.equal((await check()).http, 200);
+      assert.equal(calls.length, 2); // refetched
+    } finally {
+      setKey(savedKey);
+    }
+  });
+
+  it("serves the stale cache when Render blips, 503 unknown with no cache", async () => {
+    setKey("test-key");
+    try {
+      let t = 0;
+      let calls = 0;
+      let fail = false;
+      const fetchImpl = async () => {
+        calls++;
+        if (fail) throw new Error("boom");
+        return { ok: true, json: async () => [ev("server_available")] };
+      };
+      const check = createWatcherChecker({ fetchImpl, now: () => t });
+      assert.equal((await check()).http, 200);
+      assert.equal(calls, 1);
+      fail = true;
+      t += 61_000; // past the TTL, so it refetches — and Render fails
+      const stale = await check();
+      assert.equal(stale.http, 200); // stale cache served, not a flap
+      assert.equal(stale.body.status, "ok");
+      assert.equal(calls, 2);
+      // A fresh checker with no cache and a failing fetch -> unknown.
+      const fresh = createWatcherChecker({ fetchImpl, now: () => t });
+      const r = await fresh();
+      assert.equal(r.http, 503);
+      assert.equal(r.body.status, "unknown");
+    } finally {
+      setKey(savedKey);
+    }
+  });
+
+  it("503 unknown when RENDER_API_KEY is not configured", async () => {
+    setKey(undefined);
+    try {
+      const check = createWatcherChecker({
+        fetchImpl: async () => {
+          throw new Error("must not be called");
+        },
+      });
+      const r = await check();
+      assert.equal(r.http, 503);
+      assert.equal(r.body.status, "unknown");
+    } finally {
+      setKey(savedKey);
+    }
+  });
+});
+
 describe("live server", () => {
   it(
     "serves /health",
@@ -134,6 +252,26 @@ describe("live server", () => {
       const get = () =>
         fetch(`${base}/health`, { headers: { "x-forwarded-for": "1.2.3.4" } });
       for (let i = 0; i < 65; i++) assert.equal((await get()).status, 200);
+    }),
+  );
+
+  it(
+    "GET /watcher-health returns a watcher status, never a 429",
+    withServer(async (base) => {
+      const get = () =>
+        fetch(`${base}/watcher-health`, {
+          headers: { "x-forwarded-for": "1.2.3.4" },
+        });
+      // Without RENDER_API_KEY in the test env this is 503 unknown; with
+      // a key it is the live watcher state (200 ok / 503 down). Either
+      // way the route must answer JSON and never hit the rate limiter.
+      for (let i = 0; i < 65; i++) {
+        const res = await get();
+        assert.notEqual(res.status, 429);
+        const body = await res.json();
+        assert.ok(["ok", "down", "unknown"].includes(body.status));
+        assert.equal(body.service, "clawback-watcher");
+      }
     }),
   );
 });

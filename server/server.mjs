@@ -8,6 +8,10 @@
 //
 // Routes:
 //   GET /health            -> { ok: true }
+//   GET /watcher-health    -> clawback-watcher liveness via the Render API
+//                            (newest lifecycle event: server_available -> 200,
+//                            server_failed -> 503; 60 s in-memory cache;
+//                            needs RENDER_API_KEY in the server env)
 //   GET /rest/*            -> https://api-testnet.qore.host/*
 //                            allow-listed prefixes: /qorechain/, /cosmos/
 //   GET /rpc/*             -> https://rpc-testnet.qore.host/*
@@ -46,6 +50,20 @@ const RPC_SEGMENTS = new Set([
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 15_000;
+
+// clawback-watcher liveness (GET /watcher-health). The watcher is a Render
+// background_worker with no public URL, so UptimeRobot cannot check it
+// directly; this route asks the Render events API instead. The newest
+// lifecycle event decides: server_available -> up (200), server_failed ->
+// down (503). Other event types (plan_changed, deploys) are skipped — the
+// scan looks back for the newest server_available/server_failed, so a
+// plan change in flight still reports the pre-change state (down while
+// the crashed instance has not come back yet). UptimeRobot treats any
+// non-200 as down, so the status code IS the signal.
+const WATCHER_SERVICE_ID = "srv-dc6ijh95efls73907dog";
+const WATCHER_EVENTS_URL = `https://api.render.com/v1/services/${WATCHER_SERVICE_ID}/events?limit=10`;
+const WATCHER_CACHE_TTL_MS = 60_000;
+const WATCHER_FETCH_TIMEOUT_MS = 10_000;
 
 export function rateLimitPerMinute() {
   const v = Number(process.env.RATE_LIMIT_PER_MINUTE ?? "60");
@@ -92,6 +110,8 @@ export function createRateLimiter(perMinute, now = Date.now) {
 export function routeFor(method, pathname) {
   if (method !== "GET") return { status: 405, reason: "only GET is proxied" };
   if (pathname === "/health") return { status: 200, health: true };
+  if (pathname === "/watcher-health")
+    return { status: 200, watcherHealth: true };
   if (pathname.startsWith("/rest/")) {
     const upstreamPath = pathname.slice("/rest".length);
     if (!REST_PREFIXES.some((p) => upstreamPath.startsWith(p))) {
@@ -108,6 +128,104 @@ export function routeFor(method, pathname) {
     return { status: 200, upstream: UPSTREAMS.rpc + upstreamPath };
   }
   return { status: 404, reason: "unknown path" };
+}
+
+/**
+ * Decide the watcher status from a Render events list (newest first).
+ * Pure. Scans for the newest lifecycle event (server_available /
+ * server_failed); any other event type is skipped. Returns the HTTP
+ * status to send and the JSON body.
+ */
+export function watcherStatusFromEvents(events) {
+  const list = Array.isArray(events) ? events : [];
+  for (const entry of list) {
+    const ev = entry?.event;
+    if (!ev || typeof ev.type !== "string") continue;
+    if (ev.type === "server_available") {
+      return {
+        http: 200,
+        body: {
+          status: "ok",
+          service: "clawback-watcher",
+          lastEvent: "server_available",
+          at: ev.timestamp ?? null,
+        },
+      };
+    }
+    if (ev.type === "server_failed") {
+      return {
+        http: 503,
+        body: {
+          status: "down",
+          service: "clawback-watcher",
+          lastEvent: "server_failed",
+          at: ev.timestamp ?? null,
+        },
+      };
+    }
+  }
+  return {
+    http: 503,
+    body: {
+      status: "unknown",
+      service: "clawback-watcher",
+      error: "no lifecycle event in recent Render events",
+    },
+  };
+}
+
+/**
+ * Cached checker for GET /watcher-health. The Render API result is held
+ * in memory for 60 s so UptimeRobot's 5-minute polls never hit Render
+ * rate limits, and a transient Render blip serves the last good result
+ * instead of flapping. The API key is read from the server env only and
+ * is never logged or included in any response. fetchImpl/now are
+ * injectable for tests.
+ */
+export function createWatcherChecker({
+  fetchImpl = fetch,
+  now = Date.now,
+} = {}) {
+  let cached = null; // { at, result }
+  return async function checkWatcher() {
+    const t = now();
+    if (cached && t - cached.at < WATCHER_CACHE_TTL_MS) return cached.result;
+    const key = process.env.RENDER_API_KEY;
+    if (!key) {
+      return {
+        http: 503,
+        body: {
+          status: "unknown",
+          service: "clawback-watcher",
+          error: "RENDER_API_KEY not configured",
+        },
+      };
+    }
+    try {
+      const res = await fetchImpl(WATCHER_EVENTS_URL, {
+        headers: {
+          Authorization: `Bearer ${key}`,
+          accept: "application/json",
+        },
+        signal: AbortSignal.timeout(WATCHER_FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) throw new Error(`Render API HTTP ${res.status}`);
+      const events = await res.json();
+      const result = watcherStatusFromEvents(events);
+      cached = { at: t, result };
+      return result;
+    } catch {
+      if (cached) return cached.result; // stale beats a flap on a blip
+      return {
+        http: 503,
+        body: {
+          status: "unknown",
+          service: "clawback-watcher",
+          error: "Render API unreachable",
+        },
+      };
+    }
+  };
 }
 
 function sendJson(res, status, obj) {
@@ -132,6 +250,7 @@ function sendJson(res, status, obj) {
 
 export function createServerInstance() {
   const allow = createRateLimiter(rateLimitPerMinute());
+  const checkWatcher = createWatcherChecker();
   const server = createServer((req, res) => {
     // Top-level guard (N-3 round 3): an async http handler's
     // rejection is an unhandled rejection, and Node exits on one — a
@@ -168,6 +287,14 @@ export function createServerInstance() {
       sendJson(res, 200, { ok: true, service: "rekey-rest-proxy" });
       return;
     }
+    // /watcher-health BEFORE the rate limiter, same as /health: UptimeRobot
+    // polls it on a fixed schedule and must never get a 429 (a 429 would
+    // read as "down" even though the watcher is fine).
+    if ((req.method ?? "GET") === "GET" && url.pathname === "/watcher-health") {
+      const result = await checkWatcher();
+      sendJson(res, result.http, result.body);
+      return;
+    }
     const ip = rateLimitKey(req);
     if (!allow(ip)) {
       res.writeHead(429, {
@@ -181,6 +308,11 @@ export function createServerInstance() {
     const route = routeFor(req.method ?? "GET", url.pathname);
     if (route.health) {
       sendJson(res, 200, { ok: true, service: "rekey-rest-proxy" });
+      return;
+    }
+    if (route.watcherHealth) {
+      const result = await checkWatcher();
+      sendJson(res, result.http, result.body);
       return;
     }
     if (route.status !== 200 || !route.upstream) {
